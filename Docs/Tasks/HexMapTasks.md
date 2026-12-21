@@ -18,7 +18,7 @@ Draft
 | VS-002 | 링 1 나무 최소 보장 | VS-001 | Done |
 | VS-003 | 맞닿은 타일 획득으로 영토 넓히기 | VS-001 | Done |
 | VS-004 | 가장자리 도달 시 링 확장 | VS-003 | Done |
-| VS-005 | 저장 데이터로 지도·영토 복원 | VS-004 | Pending |
+| VS-005 | 저장 데이터로 지도·영토 복원 | VS-004 | Done |
 
 분해 기준: 시스템이 관찰할 수 있는 동작(지도 생성 → 보장 규칙 → 영토 확장 → 지도 성장 → 복원)으로 나눴다. VS-002와 VS-003은 서로 의존하지 않아 순서를 바꿔도 된다. 권장 순서는 VS-001 → VS-002 → VS-003 → VS-004 → VS-005다.
 
@@ -227,16 +227,18 @@ Draft
 - 제외: JSON/DTO 변환, 서버 호출(Network 작업)
 
 **Implementation Tasks**
-- [ ] T-021. `HexWorld.Restore(int seed, int savedRadius, IEnumerable<HexCoord> owned, MapConfig config)`
-  - 검증: savedRadius ≤ 0이면 예외(EC-014). 수도가 없으면 예외(EC-005).
+- [x] T-021. `HexWorld.Restore(int seed, int savedRadius, IEnumerable<HexCoord> owned, MapConfig config)`
+  - 검증: savedRadius ≤ 0이면 예외(EC-014). 수도가 없으면 예외(EC-005). 예외는 모두 `ArgumentException`이고, `ParamName`은 `savedRadius` 또는 `owned`다. 검증을 모두 끝낸 뒤 지도를 만든다.
   - 중복 좌표는 집합으로 하나 취급한다(EC-007).
   - 복원 반지름 = max(savedRadius, config.StartRadius, 소유 최대 중심 거리 + 2)(EC-008). 지도 밖 판정(EC-006)은 보정 전 savedRadius 기준이다. 저장된 반지름 밖 좌표는 잘못된 데이터로 보고 예외를 던진다.
-  - 연결성은 검사하지 않는다(EC-015). 이벤트를 발행하지 않는다.
-- [ ] T-022. 테스트 `HexWorldRestoreTests`
+  - 지도는 시작 반지름으로 만든 뒤 복원 반지름까지 `HexMap.AddRing`을 반복해 키운다. 플레이 중 링 확장과 같은 생성 경로다.
+  - 연결성은 검사하지 않는다(EC-015). 이벤트를 발행하지 않는다. 획득 경로를 쓰지 않고 반환 전에는 구독자가 없으므로 구조로 보장되며, 테스트로 단언하지 않는다.
+- [x] T-022. 테스트 `HexWorldRestoreTests`
   - AC-016: 새 게임에서 여러 칸 획득(링 확장 포함) 후 (Seed, Radius, OwnedTiles)로 복원한다. 타일 종류, 소유, 반지름이 같고 복원 중 이벤트가 없다.
   - AC-017: 수도 없음, 저장 반지름 밖 좌표, 반지름 0·음수 → 예외.
   - AC-022: 저장 반지름 4 + 시작 반지름 5 주입 → 반지름 5. 거리 3 소유가 있는 반지름 4 저장 → 반지름 5. 두 경우 모두 링 0~4 불변, 이벤트 없음.
   - AC-023: 끊긴 영토 입력이 복원되고, 확장 가능 타일 = 각 조각 이웃 비소유 타일의 합집합.
+  - EC-007: 중복 좌표가 하나로 합쳐진다. EC-006 경계: 저장 반지름과 같은 거리의 좌표는 거부하지 않는다.
 
 **Acceptance Criteria**
 - AC-016, AC-017, AC-022, AC-023이 통과한다.
