@@ -84,4 +84,4 @@ classDiagram
 | VS-002 링 1 나무 최소 보장 | `HexMapDesign_VS002.md` | 작성됨 |
 | VS-003 맞닿은 타일 획득으로 영토 넓히기 | `HexMapDesign_VS003.md` | 작성됨 |
 | VS-004 가장자리 도달 시 링 확장 | `HexMapDesign_VS004.md` | 작성됨 |
-| VS-005 저장 데이터로 지도·영토 복원 | `HexMapDesign_VS005.md` | VS-004 구현 후 작성 |
+| VS-005 저장 데이터로 지도·영토 복원 | `HexMapDesign_VS005.md` | 작성됨 |
