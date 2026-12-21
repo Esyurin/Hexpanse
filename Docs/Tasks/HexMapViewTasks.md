@@ -16,7 +16,7 @@ Draft
 | ID | Slice | Dependencies | Status |
 | --- | --- | --- | --- |
 | VS-001 | 고정 시드 지도를 화면에 그리기 | - | Done |
-| VS-002 | 카메라로 지도 둘러보기 | VS-001 | Pending |
+| VS-002 | 카메라로 지도 둘러보기 | VS-001 | Done |
 | VS-003 | 클릭으로 영토 넓히기 | VS-002 | Pending |
 | VS-004 | 링 확장을 화면에 반영 | VS-003 | Pending |
 | VS-005 | 저장 데이터로 시작하기 | VS-001 | Pending |
@@ -128,19 +128,20 @@ Draft
 - 제외: 클릭 판정과 획득(VS-003), 링 확장 시 한계 갱신(VS-004)
 
 **Implementation Tasks**
-- [ ] T-012. `MapCameraRig` 조작 (ADR-003)
+- [x] T-012. `MapCameraRig` 조작 (ADR-003)
   - `SetMapRadius(int radius, float tileSize)`: 경계 원 반지름과 최대 거리를 계산한다. 피벗·거리는 그 범위 안으로만 고정(clamp)하고 다른 변경은 하지 않는다.
   - `Pan(Vector2 screenFrom, Vector2 screenTo)`: 두 화면 점을 지면 평면에 투영해 차이만큼 피벗을 옮긴 뒤 경계 원 안으로 제한한다.
   - `Zoom(float scrollDelta)`: 거리를 바꾸고 [최소, 최대]로 제한한다.
-- [ ] T-013. `MapPointerInput` MonoBehaviour
+- [x] T-013. `MapPointerInput` MonoBehaviour
   - `Mouse.current`로 왼쪽 버튼 누름·이동·뗌과 휠 값을 읽는다.
   - 누른 위치에서 임계값(픽셀, 설계에서 정함) 이상 움직이면 드래그 상태가 되고, 이후 프레임마다 `Pan`을 호출한다.
   - 휠 값이 있으면 `Zoom`을 호출한다.
   - `EventSystem.current`가 있고 포인터가 UI 위면 누름·휠을 무시한다(EC-009). 지금은 EventSystem이 없으므로 검사만 둔다.
   - 버튼을 누른 채 포커스를 잃거나 창 밖에서 떼면 드래그를 끝내고 클릭으로 처리하지 않는다(EC-010).
-- [ ] T-014. `MapBootstrap`에서 시작 시 `ResetView` 뒤에 `SetMapRadius(world.Radius, tileSize)`를 호출한다. 입력은 Main Camera에 리그와 함께 붙이고 Inspector로 리그를 연결한다.
-- [ ] T-015. 검증
+- [x] T-014. `MapBootstrap`에서 시작 시 `ResetView` 뒤에 `SetMapRadius(world.Radius, tileSize)`를 호출한다. 입력은 Main Camera에 리그와 함께 붙이고 Inspector로 리그를 연결한다.
+- [x] T-015. 검증
   - Play 모드 체크리스트: 드래그 이동, 지도 경계에서 멈춤(EC-007), 휠 최소·최대에서 멈춤(EC-006), 창 밖에서 뗌(EC-010).
+  - 구현 메모(2026-12-21): 컴파일·콘솔 오류 0, EditMode 100개 통과. Play 모드 S-03~S-11을 `script_eval`로 확인했다(잡은 점 오차 0, 경계 6.928에서 멈춤, 줌 5와 최대 거리에서 멈춤, 한 칸 1.15배, `SetMapRadius(5)` 뒤 위치·줌 유지와 경계 8.660). 현재 Game 뷰가 세로(가로세로비 0.45)라 최대 거리는 같은 공식으로 31.529였다. 가로 화면 기준 15.856은 확인하지 않았다. 수동 확인 M-01~M-05는 사용자가 완료했다.
 
 **Acceptance Criteria**
 - AC-010: 드래그로 이동하되 지도 경계를 넘지 않고, 휠 줌이 최소·최대 한계에서 멈춘다.

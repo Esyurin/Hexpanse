@@ -89,7 +89,7 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 고정 시드 지도를 화면에 그리기 | `HexMapViewDesign_VS001.md` | 구현 완료 |
-| VS-002 카메라로 지도 둘러보기 | `HexMapViewDesign_VS002.md` | 작성됨 |
+| VS-002 카메라로 지도 둘러보기 | `HexMapViewDesign_VS002.md` | 구현 완료 |
 | VS-003 클릭으로 영토 넓히기 | `HexMapViewDesign_VS003.md` | VS-002 구현 후 작성 |
 | VS-004 링 확장을 화면에 반영 | `HexMapViewDesign_VS004.md` | VS-003 구현 후 작성 |
 | VS-005 저장 데이터로 시작하기 | `HexMapViewDesign_VS005.md` | VS-001 구현 후 작성 |
