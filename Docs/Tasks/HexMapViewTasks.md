@@ -15,7 +15,7 @@ Draft
 
 | ID | Slice | Dependencies | Status |
 | --- | --- | --- | --- |
-| VS-001 | 고정 시드 지도를 화면에 그리기 | - | Pending |
+| VS-001 | 고정 시드 지도를 화면에 그리기 | - | Done |
 | VS-002 | 카메라로 지도 둘러보기 | VS-001 | Pending |
 | VS-003 | 클릭으로 영토 넓히기 | VS-002 | Pending |
 | VS-004 | 링 확장을 화면에 반영 | VS-003 | Pending |
@@ -56,42 +56,43 @@ Draft
 - 제외: 카메라 조작(VS-002), 픽킹·클릭·이벤트 갱신(VS-003), 링 추가 반영(VS-004), 복원 시작(VS-005)
 
 **Implementation Tasks**
-- [ ] T-001. `HexLayout` 정적 클래스 (ADR-002)
+- [x] T-001. `HexLayout` 정적 클래스 (ADR-002)
   - `Vector3 ToWorld(HexCoord coord, float size)`: pointy-top. x = size·√3·(q + r/2), z = −size·1.5·r, y = 0. (0,0) → 원점.
   - `HexCoord FromWorld(Vector3 position, float size)`: 분수 axial을 구한 뒤 cube 반올림. y는 무시한다.
   - 반올림은 세 성분을 각각 반올림하고 오차가 가장 큰 성분을 나머지로 다시 계산한다.
-- [ ] T-002. 테스트 어셈블리 참조 추가
+- [x] T-002. 테스트 어셈블리 참조 추가
   - `Hexpanse.Tests.EditMode.asmdef`의 `references`에 `Hexpanse.Game`을 추가한다.
-- [ ] T-003. `HexLayoutTests`
+- [x] T-003. `HexLayoutTests`
   - AC-001: 반지름 6 이내 모든 좌표의 `FromWorld(ToWorld(c))` == c.
   - AC-003: (0,0)과 (1,0)의 z가 같고, (0,0)과 (0,1)의 z가 다르다. 이웃 6개의 중심 거리가 모두 size·√3이다.
-- [ ] T-004. `HexPrismMesh` 정적 클래스 (ADR-001)
+- [x] T-004. `HexPrismMesh` 정적 클래스 (ADR-001)
   - `Mesh Create(float size, float height)`: pointy-top 육각 기둥(윗면, 옆면 6장). 피벗은 윗면 중심이 y = height가 되게 바닥 중심(y=0)에 둔다. 노멀은 면별로 분리한다.
   - 감는 순서: 윗면은 (중심, k+1번, k번), 옆면은 법선이 바깥을 향하게. `HexPrismMeshTests`로 삼각형 수 18, 법선 방향, 경계 상자를 검증한다.
   - 타일 사이 틈을 위해 그릴 때 size에 간격 비율을 곱한 값을 쓴다(값은 설계에서 정한다). 좌표 배치에는 원래 size를 쓴다.
-- [ ] T-005. 머티리얼 7종 (ADR-001)
+- [x] T-005. 머티리얼 7종 (ADR-001)
   - 바닥 3종(기본, 확장 가능, 국가), 표식 4종(수도, 자원 tier1(나무)·tier2(돌)·tier3(금)). 같은 URP 셰이더를 쓴다. 확장 가능 강조는 바닥 머티리얼로 표현한다(ADR-001). 색은 설계에서 정한다.
-- [ ] T-006. `HexTileView` MonoBehaviour와 타일 프리팹
+- [x] T-006. `HexTileView` MonoBehaviour와 타일 프리팹
   - 바닥 `MeshRenderer`와 표식 자식 하나(수도·자원 공용) 참조. 프리팹 `02_Prefabs/Map/HexTile.prefab`.
   - `Initialize(...)`: 좌표, 공유 메시, 표식 머티리얼(없으면 표식 끔)을 받는다. 표식은 이후 바뀌지 않는다.
   - `SetBaseMaterial(Material)`: 바닥 머티리얼 교체(기본/확장 가능/국가).
   - 게임 규칙을 계산하지 않고 받은 값만 그린다(NFR-001). 머티리얼 선택은 `HexMapView`가 도메인 조회 결과로 한다.
-- [ ] T-007. `HexMapView` MonoBehaviour
+- [x] T-007. `HexMapView` MonoBehaviour
   - 직렬화: 타일 프리팹, 타일 크기, 높이, 그리기 배율, 머티리얼 7종.
   - `Bind(HexWorld world)`: 공유 메시를 만들고 `HexCoord.Range(Zero, world.Radius)`의 각 좌표에 `HexTileView`를 만든다. 타일 종류·소유·수도는 `TryGetTile`·`IsOwned`·`IsCapital`로, 강조는 `GetExpandableTiles()`로 조회한다(초기 그리기는 조회, HexMap ADR-003).
   - 현재 강조 집합을 기억한다(VS-003에서 차이 갱신에 쓴다). 좌표 → 타일 사전은 VS-003(T-020)에서 추가한다.
-- [ ] T-008. `MapCameraRig` MonoBehaviour 초기 배치 (ADR-003)
+- [x] T-008. `MapCameraRig` MonoBehaviour 초기 배치 (ADR-003)
   - 상태: 피벗, 피치, 거리. `Apply()`로 카메라 위치·회전을 갱신한다.
   - 시작 시 피벗 = 원점(수도), 기본 거리로 배치한다. 조작은 VS-002.
-- [ ] T-009. `MapBootstrap` MonoBehaviour (시작 담당)
+- [x] T-009. `MapBootstrap` MonoBehaviour (시작 담당)
   - 직렬화: 시드(고정값), 시작 반지름 4, 자원 규칙 목록(HexMapSpec 5.2 기본값: 링1 나무 15% 최소 1, 링2 나무 15%, 링3 나무 15%·돌 10%, 링4+ 나무 14%·돌 10%·금 5%). 규칙은 직렬화 가능한 구조체 목록으로 두고 시작 시 `ResourceSpawnRule`/`MapConfig`로 바꾼다.
   - `Start`에서 `HexWorld.CreateNew` → `HexMapView.Bind` → 카메라 리그 초기화.
   - 공급원 교체 지점(FR-018): 시드·기획 데이터를 얻는 부분을 한 메서드로 모아 HEX-4·기획 데이터 연동에서 바꾼다.
-- [ ] T-010. 씬 구성
+- [x] T-010. 씬 구성
   - `SampleScene`에 `MapBootstrap`, `HexMapView`, Main Camera에 `MapCameraRig`를 배치하고 참조를 연결한다.
-- [ ] T-011. 검증
+- [x] T-011. 검증
   - EditMode 전체 테스트 통과.
   - Play 모드: 타일 61개, 사선 시점, 수도 표식, 확장 가능 강조 6개, 자원 표식 등급이 도메인과 일치(`script_eval`로 도메인 조회 결과와 대조).
+  - 구현 메모(2026-12-21): EditMode 100개 통과(기존 91 + `HexLayoutTests` 6 + `HexPrismMeshTests` 3). Play 모드 S-03~S-08 통과(타일 61, 표식 불일치 0, 바닥 국가 1·확장 6·기본 54, 피치 55°, 화면 중앙 = 원점, 콘솔 오류 0). S-07은 카메라 비율 16:9 기준으로 확인했다. 현재 Game 뷰가 세로(1080×2400)라 그 비율에서는 가로 끝 타일이 잘린다. `dotnet format`이 `MapBootstrap._spawnRules`의 Attribute를 선언 위 줄로 옮겼다(포매터 결과를 따름).
 
 **Acceptance Criteria**
 - AC-001, AC-003 테스트 통과.
