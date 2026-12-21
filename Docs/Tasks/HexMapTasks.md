@@ -16,7 +16,7 @@ Draft
 | --- | --- | --- | --- |
 | VS-001 | 시드로 새 게임 지도 만들기 | - | Done |
 | VS-002 | 링 1 나무 최소 보장 | VS-001 | Done |
-| VS-003 | 맞닿은 타일 획득으로 영토 넓히기 | VS-001 | Pending |
+| VS-003 | 맞닿은 타일 획득으로 영토 넓히기 | VS-001 | Done |
 | VS-004 | 가장자리 도달 시 링 확장 | VS-003 | Pending |
 | VS-005 | 저장 데이터로 지도·영토 복원 | VS-004 | Pending |
 
@@ -153,15 +153,16 @@ Draft
 - 제외: 링 확장(VS-004), 인구 조건(경제 작업)
 
 **Implementation Tasks**
-- [ ] T-014. `Territory.GetExpandable(HexMap)`: 소유 타일들의 이웃 중 비소유이면서 지도 안에 있는 좌표의 집합. 결과 순서는 테스트에 의존하지 않도록 집합으로 비교한다.
-- [ ] T-015. `HexWorld.TryClaim(HexCoord)` → bool
-  - 지도 안에 있고, 비소유이고, 소유 타일과 맞닿아 있는지 확인한다. 하나라도 아니면 false를 반환하고 상태를 바꾸지 않는다(EC-001~003, ADR-002 오류 처리).
+- [x] T-014. `Territory.GetExpandable(HexMap)`: 소유 타일들의 이웃 중 비소유이면서 지도 안에 있는 좌표의 집합. 결과 순서는 테스트에 의존하지 않도록 집합으로 비교한다.
+- [x] T-015. `HexWorld.TryClaim(HexCoord)` → bool
+  - `Territory.CanExpandTo(HexCoord, HexMap)` 결과로 판정한다(지도 안, 비소유, 소유 타일과 맞닿음). 확장 가능 규칙은 이 메서드 한 곳에만 두고, `GetExpandable`도 같은 판정을 쓴다. 지도 포함 판정을 위해 `HexMap.Contains`를 추가한다. 확장할 수 없으면 false를 반환하고 상태를 바꾸지 않는다(EC-001~003, ADR-002 오류 처리).
   - 성공하면 영토에 추가하고 `TileClaimed` 이벤트를 발행한다(ADR-003).
-- [ ] T-016. `HexWorld.GetExpandableTiles()` 공개 조회.
-- [ ] T-017. 테스트 `HexWorldClaimTests`
+- [x] T-016. `HexWorld.GetExpandableTiles()` 공개 조회.
+- [x] T-017. 테스트 `HexWorldClaimTests`, `TerritoryTests`
   - AC-011: 시작 직후 확장 가능 = 수도 이웃 6개. 하나를 획득하면 기대 집합 8개.
   - AC-012: 이웃 획득 → 영토 2, 이벤트 1회, 인자 일치.
   - AC-013: 소유 타일, 비인접 타일, 지도 밖 타일 → false, 영토·반지름 불변, 이벤트 0회.
+  - `TerritoryTests`: 가장자리까지 이은 영토에서 지도 밖 이웃이 확장 가능 집합과 판정에서 빠진다. VS-004 이후에는 `HexWorld`로 이 상태를 만들 수 없어 영토 단위로 검증한다.
 
 **Acceptance Criteria**
 - AC-011~013이 통과한다.
