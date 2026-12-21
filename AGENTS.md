@@ -13,7 +13,7 @@
 
 - 게임 규칙은 Domain에 두고 EditMode 테스트로 검증한다. 뷰는 도메인 이벤트를 구독해 화면만 갱신한다.
 - 비용, 기준 인구 같은 수치는 코드에 고정하지 않고 서버 기획 데이터(`GET /tables`)로 받는다.
-- 서버는 별도 저장소 `Esyurin/hexpanse-server`(FastAPI + Supabase)다. 엔드포인트나 응답 JSON 키를 바꾸면 양쪽을 함께 고친다.
+- 서버는 별도 저장소 `Esyurin/hexpanse-server`(FastAPI + Supabase)이고, https://hexpanse-server.onrender.com 에 배포돼 있다. 로컬 서버는 `http://127.0.0.1:8000`이다. 엔드포인트나 응답 JSON 키를 바꾸면 양쪽을 함께 고친다.
 
 ## 코드 리뷰
 
