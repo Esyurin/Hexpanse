@@ -3,6 +3,7 @@
     "rootNamespace": "Hexpanse.Tests.EditMode",
     "references": [
         "Hexpanse.Domain",
+        "Hexpanse.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

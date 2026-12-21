@@ -1,0 +1,50 @@
+﻿using System.Collections.Generic;
+using Hexpanse.Domain.Map;
+using UnityEngine;
+
+namespace Hexpanse.Game.Map
+{
+    /// <summary>
+    /// 시작 담당. 시드와 기획 데이터로 지도 도메인을 만들고 뷰와 카메라를 초기화한다.
+    /// 서버 연동 전에는 고정 시드와 HexMapSpec 5.2 기본값을 쓴다 (FR-018).
+    /// </summary>
+    public sealed class MapBootstrap : MonoBehaviour
+    {
+        [SerializeField] private HexMapView _mapView;
+        [SerializeField] private MapCameraRig _cameraRig;
+        [SerializeField] private int _seed = 12345;
+        [SerializeField, Min(1)] private int _startRadius = 4;
+        [SerializeField]
+        private List<ResourceSpawnRuleSettings> _spawnRules = new()
+        {
+            new ResourceSpawnRuleSettings(1, 1, ResourceTier.Tier1, 0.15, 1),
+            new ResourceSpawnRuleSettings(2, 3, ResourceTier.Tier1, 0.15, 0),
+            new ResourceSpawnRuleSettings(3, 3, ResourceTier.Tier2, 0.10, 0),
+            new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier1, 0.14, 0),
+            new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier2, 0.10, 0),
+            new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier3, 0.05, 0),
+        };
+
+        private HexWorld _world;
+
+        // 시드·기획 데이터의 공급원. 서버 연동 때 이 메서드와 시드 출처만 바꾼다.
+        private MapConfig CreateConfig()
+        {
+            var rules = new List<ResourceSpawnRule>(_spawnRules.Count);
+            foreach (ResourceSpawnRuleSettings settings in _spawnRules)
+            {
+                rules.Add(settings.ToRule());
+            }
+
+            return new MapConfig(_startRadius, rules);
+        }
+
+        private void Start()
+        {
+            MapConfig config = CreateConfig();
+            _world = HexWorld.CreateNew(_seed, config);
+            _mapView.Bind(_world);
+            _cameraRig.ResetView();
+        }
+    }
+}
