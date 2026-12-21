@@ -8,6 +8,9 @@ namespace Hexpanse.Domain.Map
     /// </summary>
     public static class TileGenerator
     {
+        // 보장 칸 선택 해시의 두 번째 입력 = (뽑기 번호 << GuaranteeDrawShift) | 등급 (ADR-001 고정)
+        private const int GuaranteeDrawShift = 8;
+
         public static IReadOnlyList<HexTile> GenerateRing(int seed, MapConfig config, int ring)
         {
             if (ring == 0)
@@ -24,6 +27,7 @@ namespace Hexpanse.Domain.Map
                 tiles.Add(new HexTile(coord, Classify(roll, rules)));
             }
 
+            ApplyGuarantees(seed, ring, rules, tiles);
             return tiles;
         }
 
@@ -40,6 +44,64 @@ namespace Hexpanse.Domain.Map
             }
 
             return ResourceTier.None;
+        }
+
+        private static int CountTier(IReadOnlyList<HexTile> tiles, ResourceTier tier)
+        {
+            int count = 0;
+            foreach (HexTile tile in tiles)
+            {
+                if (tile.Tier == tier)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        // 보장 개수보다 적은 등급을 그 링의 빈 땅에서 해시로 고른 칸으로 채운다 (FR-009).
+        // 빈 땅이 떨어지면 예외 없이 멈춘다 (EC-013).
+        private static void ApplyGuarantees(int seed, int ring, IReadOnlyList<ResourceSpawnRule> rules, List<HexTile> tiles)
+        {
+            List<int> emptyIndices = null;
+            foreach (ResourceSpawnRule rule in rules)
+            {
+                if (rule.Guaranteed == 0)
+                {
+                    continue;
+                }
+
+                int count = CountTier(tiles, rule.Tier);
+                if (count >= rule.Guaranteed)
+                {
+                    continue;
+                }
+
+                if (emptyIndices == null)
+                {
+                    emptyIndices = new List<int>(tiles.Count);
+                    for (int i = 0; i < tiles.Count; i++)
+                    {
+                        if (tiles[i].Tier == ResourceTier.None)
+                        {
+                            emptyIndices.Add(i);
+                        }
+                    }
+                }
+
+                int draw = 0;
+                while (count < rule.Guaranteed && emptyIndices.Count > 0)
+                {
+                    ulong hash = TileHash.Hash(seed, ring, (draw << GuaranteeDrawShift) | (int)rule.Tier, TileHash.GuaranteeSalt);
+                    int pick = (int)(hash % (ulong)emptyIndices.Count);
+                    int tileIndex = emptyIndices[pick];
+                    tiles[tileIndex] = new HexTile(tiles[tileIndex].Coord, rule.Tier);
+                    emptyIndices.RemoveAt(pick);
+                    count++;
+                    draw++;
+                }
+            }
         }
     }
 }
