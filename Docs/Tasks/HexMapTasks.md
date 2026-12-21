@@ -14,7 +14,7 @@ Draft
 
 | ID | Slice | Dependencies | Status |
 | --- | --- | --- | --- |
-| VS-001 | 시드로 새 게임 지도 만들기 | - | Pending |
+| VS-001 | 시드로 새 게임 지도 만들기 | - | Done |
 | VS-002 | 링 1 나무 최소 보장 | VS-001 | Pending |
 | VS-003 | 맞닿은 타일 획득으로 영토 넓히기 | VS-001 | Pending |
 | VS-004 | 가장자리 도달 시 링 확장 | VS-003 | Pending |
@@ -53,34 +53,34 @@ Draft
 - 제외: 최소 보장(VS-002), 획득(VS-003), 링 추가(VS-004), 복원(VS-005), 이벤트
 
 **Implementation Tasks**
-- [ ] T-001. `HexCoord` (readonly struct, `IEquatable<HexCoord>`)
+- [x] T-001. `HexCoord` (readonly struct, `IEquatable<HexCoord>`)
   - 필드 `Q`, `R`, 계산 속성 `S = -Q - R`.
   - `Directions`: 6방향 고정 순서. 링 순회 시작 방향과 함께 ADR-001 고정 대상이다.
   - `Neighbor(int direction)`, `Neighbors()`, `DistanceTo(HexCoord)` = max(|Δq|, |Δr|, |Δs|), 정적 `Ring(HexCoord center, int k)`(k=0이면 중심만, 순회 순서 고정), `Range(center, r)`.
   - `Equals`, `GetHashCode`(q, r 정수 조합. 사전 키 전용이라 ADR-001 해시와 별개), `==`, `ToString`.
-- [ ] T-002. `ResourceTier` enum(`Tier1`~`Tier3`), `TileType`(빈 땅 / 자원 + 등급) 표현.
-- [ ] T-003. `ResourceSpawnRule`(MinRing, MaxRing(null=무한), Tier, Chance, Guaranteed), `MapConfig`(StartRadius, Rules)
+- [x] T-002. `ResourceTier` enum(`Tier1`~`Tier3`), `TileType`(빈 땅 / 자원 + 등급) 표현.
+- [x] T-003. `ResourceSpawnRule`(MinRing, MaxRing(null=무한), Tier, Chance, Guaranteed), `MapConfig`(StartRadius, Rules)
   - 생성 시 검증(EC-011): StartRadius ≥ 1, Chance ∈ [0, 1], Guaranteed ≥ 0, MinRing ≥ 1, MaxRing ≥ MinRing.
   - 링별 확률 합 > 1 검사: 규칙 경계(각 MinRing, MaxRing+1)마다 그 링에 적용되는 규칙의 합을 확인한다. 무한 구간은 마지막 경계 하나로 충분하다.
   - 보장 합계 > 링 타일 수(6k) 검사도 여기서 한다(EC-013). 무한 구간은 MinRing 기준으로 검사한다.
   - 잘못되면 `ArgumentException`.
-- [ ] T-004. `TileHash` 정적 클래스(ADR-001)
+- [x] T-004. `TileHash` 정적 클래스(ADR-001)
   - `ulong Hash(int seed, int q, int r, uint salt)`: SplitMix64 finalizer, `unchecked`.
   - `double ToUnit(ulong)`: 상위 53비트 × 2^-53.
   - salt 상수 2개(타일 판정, 최소 보장)를 정의한다.
-- [ ] T-005. `TileGenerator` (상태 없음)
+- [x] T-005. `TileGenerator` (상태 없음)
   - `GenerateRing(int seed, MapConfig config, int k)` → 좌표와 TileType의 목록(링 순회 순서).
   - k=0이면 수도 빈 땅(FR-008). k≥1이면 그 링에 적용되는 규칙을 등급 오름차순으로 누적하고 `ToUnit(Hash(...))`와 비교한다. 규칙이 없으면 전부 빈 땅(EC-010).
-- [ ] T-006. `HexMap`
+- [x] T-006. `HexMap`
   - 반지름, `Dictionary<HexCoord, TileType>`. 생성 시 링 0~R을 `TileGenerator`로 채운다.
   - `Contains(HexCoord)`, `TryGetTile(HexCoord, out TileType)`, `Radius`, `TileCount`.
-- [ ] T-007. `Territory`: `HashSet<HexCoord>`, `IsOwned`, `Owned`(읽기 전용), 생성 시 수도 포함.
-- [ ] T-008. `HexWorld`(집합체)
+- [x] T-007. `Territory`: `HashSet<HexCoord>`, `IsOwned`, `Owned`(읽기 전용), 생성 시 수도 포함.
+- [x] T-008. `HexWorld`(집합체)
   - 정적 `CreateNew(int seed, MapConfig config)`: 반지름 = StartRadius, 영토 = {수도}.
   - 조회: `Seed`, `Radius`, `TryGetTile`, `IsOwned`, `IsCapital`, `OwnedTiles`.
   - 지도 밖 조회(EC-003)는 `TryGetTile`이 false를 반환한다. 예외를 던지지 않는다.
-- [ ] T-009. 테스트 헬퍼 `TestMapConfigs.Default`: 시작 반지름 4, 밸런스 설계서의 링별 비율(링 1 나무 15% 보장 1, 링 2 나무 15%, 링 3 나무 15%·돌 10%, 링 4+ 나무 14%·돌 10%·금 5%).
-- [ ] T-010. 테스트
+- [x] T-009. 테스트 헬퍼 `TestMapConfigs.Default`: 시작 반지름 4, 밸런스 설계서의 링별 비율(링 1 나무 15% 보장 1, 링 2 나무 15%, 링 3 나무 15%·돌 10%, 링 4+ 나무 14%·돌 10%·금 5%).
+- [x] T-010. 테스트
   - `HexCoordTests`: AC-001~005 (왕복 변환, 이웃 6개·거리 1, 거리 대칭·기대값, 링 개수 6k, 범위 개수 r=0~6).
   - `MapConfigTests`: AC-018 (확률 합 > 1, 범위 밖 확률, 음수·초과 보장 → 예외).
   - `TileGeneratorTests`: AC-006 (같은 시드 두 번, 다른 시드 다름), AC-007 (수도 빈 땅, 시드 여러 개), AC-009 (링별 등급 제한, 시드 수백 개), AC-020 (링 4+ 10,000타일 이상 분포 ±2%p), AC-021 (시작 반지름 5, 다른 확률 주입), EC-004 (시드 0, -1, int.MinValue, int.MaxValue).
