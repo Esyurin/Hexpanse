@@ -138,7 +138,7 @@ Draft
   - 휠 값이 있으면 `Zoom`을 호출한다.
   - `EventSystem.current`가 있고 포인터가 UI 위면 누름·휠을 무시한다(EC-009). 지금은 EventSystem이 없으므로 검사만 둔다.
   - 버튼을 누른 채 포커스를 잃거나 창 밖에서 떼면 드래그를 끝내고 클릭으로 처리하지 않는다(EC-010).
-- [ ] T-014. `MapBootstrap`에서 시작 시 `SetMapRadius(world.Radius, tileSize)`를 호출하고 입력을 리그에 연결한다.
+- [ ] T-014. `MapBootstrap`에서 시작 시 `ResetView` 뒤에 `SetMapRadius(world.Radius, tileSize)`를 호출한다. 입력은 Main Camera에 리그와 함께 붙이고 Inspector로 리그를 연결한다.
 - [ ] T-015. 검증
   - Play 모드 체크리스트: 드래그 이동, 지도 경계에서 멈춤(EC-007), 휠 최소·최대에서 멈춤(EC-006), 창 밖에서 뗌(EC-010).
 

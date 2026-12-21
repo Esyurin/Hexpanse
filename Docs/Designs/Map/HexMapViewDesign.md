@@ -48,6 +48,10 @@ classDiagram
     }
     class MapCameraRig {
         피벗·피치·거리
+        경계 원·최대 거리
+    }
+    class MapPointerInput {
+        누름·드래그 상태
     }
     class HexLayout {
         <<static>>
@@ -62,7 +66,8 @@ classDiagram
     }
     MapBootstrap --> HexWorld : 생성
     MapBootstrap --> HexMapView : Bind
-    MapBootstrap --> MapCameraRig : 초기화
+    MapBootstrap --> MapCameraRig : 초기화·한계 설정
+    MapPointerInput --> MapCameraRig : Pan·Zoom
     HexMapView --> HexWorld : 조회
     HexMapView --> HexTileView : 생성·갱신
     HexMapView --> HexLayout
@@ -73,7 +78,8 @@ classDiagram
 
 - 지도·영토 상태(반지름, 타일 종류, 소유, 확장 가능 여부)는 도메인 `HexWorld`가 소유한다. 뷰는 사본을 판정 근거로 쓰지 않는다.
 - `HexMapView`는 좌표 → `HexTileView` 사전과, 강조 차이 갱신용으로 마지막으로 조회한 확장 가능 집합을 소유한다. 이 집합은 도메인 조회 결과를 그대로 담은 표시용 기록이다.
-- `MapCameraRig`는 피벗, 피치, 거리를 소유한다.
+- `MapCameraRig`는 피벗, 피치, 거리와 이동·줌 한계(경계 원 반지름, 최대 거리)를 소유한다.
+- `MapPointerInput`은 마우스 누름·드래그 상태를 소유하고, 같은 오브젝트(Main Camera)의 리그를 Inspector 참조로 호출한다.
 - `MapBootstrap`은 `HexWorld` 인스턴스를 만들고 참조를 갖는다. 시드·기획 데이터를 정하는 곳은 여기 한 곳이며, 서버 연동 때 이곳만 바꾼다(FR-018).
 
 타일 표시(ADR-001): 바닥 머티리얼은 서로 겹치지 않는 세 상태(기본, 확장 가능, 국가) 중 하나다. 확장 가능 타일은 정의상 비소유이기 때문이다. 표식 자식 하나가 수도 또는 자원 등급(tier1~3)을 나타낸다. 수도는 항상 빈 땅이라 두 표식이 겹치지 않는다(HexMapSpec FR-008).
@@ -82,8 +88,8 @@ classDiagram
 
 | VS | 문서 | 상태 |
 | --- | --- | --- |
-| VS-001 고정 시드 지도를 화면에 그리기 | `HexMapViewDesign_VS001.md` | 작성됨 |
-| VS-002 카메라로 지도 둘러보기 | `HexMapViewDesign_VS002.md` | VS-001 구현 후 작성 |
+| VS-001 고정 시드 지도를 화면에 그리기 | `HexMapViewDesign_VS001.md` | 구현 완료 |
+| VS-002 카메라로 지도 둘러보기 | `HexMapViewDesign_VS002.md` | 작성됨 |
 | VS-003 클릭으로 영토 넓히기 | `HexMapViewDesign_VS003.md` | VS-002 구현 후 작성 |
 | VS-004 링 확장을 화면에 반영 | `HexMapViewDesign_VS004.md` | VS-003 구현 후 작성 |
 | VS-005 저장 데이터로 시작하기 | `HexMapViewDesign_VS005.md` | VS-001 구현 후 작성 |
