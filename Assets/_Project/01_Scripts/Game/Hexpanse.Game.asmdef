@@ -1,0 +1,19 @@
+{
+    "name": "Hexpanse.Game",
+    "rootNamespace": "Hexpanse.Game",
+    "references": [
+        "Hexpanse.Domain",
+        "Hexpanse.Network",
+        "UniTask",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

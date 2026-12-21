@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "esyurin-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "Esyurin/claude-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "feature-workflow@esyurin-plugins": true,
+    "unity-code-style@esyurin-plugins": true
+  }
+}
