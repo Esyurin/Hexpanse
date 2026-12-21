@@ -65,7 +65,7 @@ classDiagram
 | --- | --- | --- |
 | 시드 | `HexWorld` | 생성 후 불변 |
 | 반지름, 좌표별 타일 등급 | `HexMap` | 링 추가로만 늘어난다. 기존 항목은 바뀌지 않는다 |
-| 소유 좌표 | `Territory` | 획득으로만 늘어난다 |
+| 소유 좌표 | `Territory` | 획득·복원으로 늘어난다 |
 | 기획 데이터 | `MapConfig` | 생성 시 검증, 이후 불변 |
 
 외부 계층(Game, Network)은 `HexWorld`만 사용한다. `HexMap`, `Territory`, `TileGenerator`는 Domain 내부 협력자지만, 단독 테스트를 위해 `public`으로 둔다.
@@ -81,6 +81,6 @@ classDiagram
 | --- | --- | --- |
 | VS-001 시드로 새 게임 지도 만들기 | `HexMapDesign_VS001.md` | 작성됨 |
 | VS-002 링 1 나무 최소 보장 | `HexMapDesign_VS002.md` | 작성됨 |
-| VS-003 맞닿은 타일 획득으로 영토 넓히기 | `HexMapDesign_VS003.md` | VS-001 구현 후 작성 |
+| VS-003 맞닿은 타일 획득으로 영토 넓히기 | `HexMapDesign_VS003.md` | 작성됨 |
 | VS-004 가장자리 도달 시 링 확장 | `HexMapDesign_VS004.md` | VS-003 구현 후 작성 |
 | VS-005 저장 데이터로 지도·영토 복원 | `HexMapDesign_VS005.md` | VS-004 구현 후 작성 |
