@@ -45,6 +45,7 @@ namespace Hexpanse.Game.Map
             _world = HexWorld.CreateNew(_seed, config);
             _mapView.Bind(_world);
             _cameraRig.ResetView();
+            _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
         }
     }
 }
