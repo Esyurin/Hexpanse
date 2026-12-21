@@ -25,6 +25,11 @@ namespace Hexpanse.Domain.Map
         public int Radius { get; }
         public int TileCount => _tiles.Count;
 
+        public bool Contains(HexCoord coord)
+        {
+            return _tiles.ContainsKey(coord);
+        }
+
         public bool TryGetTile(HexCoord coord, out ResourceTier tier)
         {
             return _tiles.TryGetValue(coord, out tier);
