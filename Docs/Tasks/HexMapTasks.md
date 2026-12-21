@@ -17,7 +17,7 @@ Draft
 | VS-001 | 시드로 새 게임 지도 만들기 | - | Done |
 | VS-002 | 링 1 나무 최소 보장 | VS-001 | Done |
 | VS-003 | 맞닿은 타일 획득으로 영토 넓히기 | VS-001 | Done |
-| VS-004 | 가장자리 도달 시 링 확장 | VS-003 | Pending |
+| VS-004 | 가장자리 도달 시 링 확장 | VS-003 | Done |
 | VS-005 | 저장 데이터로 지도·영토 복원 | VS-004 | Pending |
 
 분해 기준: 시스템이 관찰할 수 있는 동작(지도 생성 → 보장 규칙 → 영토 확장 → 지도 성장 → 복원)으로 나눴다. VS-002와 VS-003은 서로 의존하지 않아 순서를 바꿔도 된다. 권장 순서는 VS-001 → VS-002 → VS-003 → VS-004 → VS-005다.
@@ -192,10 +192,10 @@ Draft
 - 제외: 복원 시 반지름 보정(VS-005)
 
 **Implementation Tasks**
-- [ ] T-018. `HexMap.AddRing()`: 반지름 + 1, `TileGenerator.GenerateRing(seed, config, 새 반지름)` 결과만 사전에 추가한다. 새 링 좌표 목록을 반환한다.
-- [ ] T-019. `HexWorld.TryClaim` 확장: 타일 획득됨 발행 후, `DistanceTo(수도) ≥ Radius − 1`이면 `AddRing` → `RingAdded(반지름, 좌표 목록)` 발행.
-- [ ] T-020. 테스트 `HexWorldRingTests`
-  - AC-014: 반지름 4에서 수도부터 한 방향으로 거리 3까지 연속 획득한다. 거리 2 획득은 반지름 불변이다. 거리 3 획득 → 반지름 5, 91타일, 이벤트 순서(획득 → 링), 링 좌표 30개.
+- [x] T-018. `HexMap.AddRing()`: 반지름 + 1, `TileGenerator.GenerateRing(seed, config, 새 반지름)` 결과만 사전에 추가한다. 새 링 좌표 목록(링 순회 순서)을 반환한다. 시드와 `MapConfig`는 `HexMap`이 생성자에서 받아 보관한다.
+- [x] T-019. `HexWorld.TryClaim` 확장: 타일 획득됨 발행 후, `DistanceTo(수도) ≥ Radius − 1`이면 `AddRing` → `RingAdded(반지름, 좌표 목록)` 발행. 이벤트 형식은 `Action<int, IReadOnlyList<HexCoord>>`이다.
+- [x] T-020. 테스트 `HexWorldRingTests`
+  - AC-014: 반지름 4에서 수도부터 한 방향으로 거리 3까지 연속 획득한다. 거리 2 획득은 반지름 불변이다. 거리 3 획득 → 반지름 5, 91타일, 이벤트 순서(획득 → 링), 링 좌표 30개. 타일 획득됨 핸들러 안에서는 아직 반지름 4다.
   - AC-015: 같은 시드로 반지름 4 지도를 만들고, 획득으로 반지름 6까지 키운 지도와 링 0~4 타일 종류를 비교해 모두 같다.
   - 한 번 획득에 링이 2개 늘지 않는다(불변식 확인).
 
