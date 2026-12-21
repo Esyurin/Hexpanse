@@ -21,6 +21,9 @@ namespace Hexpanse.Domain.Map
         // 영토에 추가한 직후 획득한 좌표로 발행한다 (FR-016, ADR-003).
         public event Action<HexCoord> TileClaimed;
 
+        // 링을 추가한 직후 새 반지름과 새 링 좌표(링 순회 순서)로 발행한다 (FR-017, ADR-003).
+        public event Action<int, IReadOnlyList<HexCoord>> RingAdded;
+
         public int Seed { get; }
         public int Radius => _map.Radius;
         public int TileCount => _map.TileCount;
@@ -63,6 +66,14 @@ namespace Hexpanse.Domain.Map
 
             _territory.Add(coord);
             TileClaimed?.Invoke(coord);
+
+            // 획득은 이웃으로만 일어나므로 한 번에 링은 최대 하나 늘어난다 (FR-013, Spec 5.3).
+            if (coord.DistanceTo(HexCoord.Zero) >= _map.Radius - 1)
+            {
+                IReadOnlyList<HexCoord> ring = _map.AddRing();
+                RingAdded?.Invoke(_map.Radius, ring);
+            }
+
             return true;
         }
     }
