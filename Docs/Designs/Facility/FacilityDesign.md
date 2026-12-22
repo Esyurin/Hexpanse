@@ -77,4 +77,4 @@ classDiagram
 | VS-002 신전, 시장, 광산으로 클릭과 수입 늘리기 | `FacilityDesign_VS002.md` | 구현 완료 |
 | VS-003 다시 접속해도 시설 유지하기 | `FacilityDesign_VS003.md` | 구현 완료 |
 | VS-004 자동 배치로 바로 놓기 | `FacilityDesign_VS004.md` | 구현 완료 |
-| VS-005 놓기 전에 효과 미리 보기 | VS-002 구현 뒤 작성 | - |
+| VS-005 놓기 전에 효과 미리 보기 | `FacilityDesign_VS005.md` | 구현 완료 |
