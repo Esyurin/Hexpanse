@@ -20,6 +20,15 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(CredentialRules.CheckLogin(email, password), Is.EqualTo(expected));
         }
 
+        [TestCase("a", "123456", CredentialIssue.EmailMalformed)]
+        [TestCase("a@b.c", "", CredentialIssue.PasswordMissing)]
+        [TestCase("a@b.c", "12345", CredentialIssue.PasswordTooShort)]
+        [TestCase("a@b.c", "123456", CredentialIssue.None)]
+        public void CheckSignUp_AlsoChecksPasswordLength(string email, string password, CredentialIssue expected)
+        {
+            Assert.That(CredentialRules.CheckSignUp(email, password), Is.EqualTo(expected));
+        }
+
         [Test]
         public void NormalizeEmail_TrimsOuterSpaces()
         {

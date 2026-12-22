@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hexpanse.Network;
 
@@ -9,19 +10,30 @@ namespace Hexpanse.Tests.EditMode.Network
     /// </summary>
     internal sealed class FakeServerTransport : IServerTransport
     {
+        private readonly Queue<ServerResponse> _queuedResponses = new();
+        private readonly List<string> _paths = new();
+
+        /// <summary>순서대로 넣어 둔 응답이 없을 때 돌려줄 응답</summary>
         public ServerResponse NextResponse { get; set; }
+        public IReadOnlyList<string> Paths => _paths;
         public int RequestCount { get; private set; }
         public string LastPath { get; private set; }
         public string LastJsonBody { get; private set; }
         public int LastTimeoutSeconds { get; private set; }
 
+        public void Enqueue(ServerResponse response)
+        {
+            _queuedResponses.Enqueue(response);
+        }
+
         public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
         {
             RequestCount++;
             LastPath = path;
+            _paths.Add(path);
             LastJsonBody = jsonBody;
             LastTimeoutSeconds = timeoutSeconds;
-            return UniTask.FromResult(NextResponse);
+            return UniTask.FromResult(_queuedResponses.Count > 0 ? _queuedResponses.Dequeue() : NextResponse);
         }
     }
 }

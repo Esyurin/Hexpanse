@@ -7,6 +7,9 @@
     {
         None,
         InvalidCredentials,
+        EmailTaken,
+        EmailRejected,
+        PasswordRejected,
         ConnectionFailed,
         RateLimited,
         Unknown,

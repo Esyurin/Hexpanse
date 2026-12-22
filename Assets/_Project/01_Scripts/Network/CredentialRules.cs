@@ -6,6 +6,7 @@
         EmailMissing,
         EmailMalformed,
         PasswordMissing,
+        PasswordTooShort,
     }
 
     /// <summary>
@@ -13,6 +14,9 @@
     /// </summary>
     public static class CredentialRules
     {
+        // Supabase의 비밀번호 최소 길이와 같은 값이다.
+        private const int MinPasswordLength = 6;
+
         /// <summary>영문, 숫자, 기호와 공백만 허용한다. 비밀번호의 공백은 그대로 보낸다.</summary>
         public static bool IsAllowedCharacter(char character)
         {
@@ -50,6 +54,18 @@
             }
 
             return password.Length == 0 ? CredentialIssue.PasswordMissing : CredentialIssue.None;
+        }
+
+        /// <param name="email">앞뒤 공백을 뺀 이메일</param>
+        public static CredentialIssue CheckSignUp(string email, string password)
+        {
+            CredentialIssue issue = CheckLogin(email, password);
+            if (issue != CredentialIssue.None)
+            {
+                return issue;
+            }
+
+            return password.Length < MinPasswordLength ? CredentialIssue.PasswordTooShort : CredentialIssue.None;
         }
     }
 }
