@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
@@ -29,7 +30,7 @@ namespace Hexpanse.Tests.EditMode.Development
             }
 
             _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
-            _development = new ResourceDevelopment(_world, _economy, config ?? TestDevelopmentConfigs.Default());
+            _development = new ResourceDevelopment(_world, _economy, config ?? TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
         }
 
         // VS-001 S-03 / AC-001, EC-001
@@ -101,7 +102,7 @@ namespace Hexpanse.Tests.EditMode.Development
             HexCoord empty = _world.GetExpandableTiles().First(coord => _world.TryGetTile(coord, out ResourceTier tier) && tier == ResourceTier.None);
             Assert.That(_world.TryClaim(empty), Is.True);
             _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), 0d, 100000d);
-            _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default());
+            _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
 
             AssertNotDevelopable(empty);
         }
@@ -183,6 +184,61 @@ namespace Hexpanse.Tests.EditMode.Development
             Assert.That(_development.TryDevelop(s_wood), Is.True);
             Assert.That((_economy.Money, _economy.IncomePerSecond), Is.EqualTo((89d, 0.5d)));
             Assert.That(_development.TryDevelop(s_wood), Is.False);
+        }
+
+        // 나무와 돌을 소유한 게임에 저장된 기록을 넣는다.
+        private void Restore(double population, double money, params DevelopedTile[] developedTiles)
+        {
+            Start(population, money, null, s_wood, s_stone);
+            _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), developedTiles);
+        }
+
+        // VS-002 S-02 / AC-008
+        [Test]
+        public void Restore_KeepsLevelMoneyAndIncome()
+        {
+            Restore(100d, 1285d, new DevelopedTile(s_wood, 2), new DevelopedTile(s_stone, 1));
+
+            Assert.That(_development.GetLevel(s_wood), Is.EqualTo(2));
+            Assert.That(_development.GetLevel(s_stone), Is.EqualTo(1));
+            Assert.That(_economy.Money, Is.EqualTo(1285d));
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(9d));
+
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That(_development.GetLevel(s_wood), Is.EqualTo(3));
+            Assert.That(_economy.Money, Is.EqualTo(5d));
+        }
+
+        // VS-002 S-03 / AC-009
+        [TestCase(1, 0, 0)]
+        [TestCase(1, 0, -1)]
+        [TestCase(0, 1, 1)]
+        [TestCase(9, 0, 1)]
+        public void Restore_WithBrokenRecord_Throws(int q, int r, int level)
+        {
+            Assert.Throws<ArgumentException>(() => Restore(0d, 0d, new DevelopedTile(new HexCoord(q, r), level)));
+        }
+
+        // VS-002 S-03 / AC-009. 버리는 기록도 중복이면 거부한다.
+        [TestCase(1, 0)]
+        [TestCase(0, 0)]
+        public void Restore_WithDuplicateRecord_Throws(int q, int r)
+        {
+            var tile = new DevelopedTile(new HexCoord(q, r), 1);
+
+            Assert.Throws<ArgumentException>(() => Restore(0d, 0d, tile, tile));
+        }
+
+        // VS-002 S-04 / AC-009, EC-006
+        [Test]
+        public void Restore_AfterDesignDataChanged_DropsOrLowersRecord()
+        {
+            Restore(0d, 0d, new DevelopedTile(HexCoord.Zero, 2), new DevelopedTile(s_wood, 4));
+
+            DevelopedTile restored = _development.GetDevelopedTiles().Single();
+            Assert.That((restored.Coord, restored.Level), Is.EqualTo((s_wood, 3)));
+            Assert.That(_development.GetLevel(HexCoord.Zero), Is.EqualTo(0));
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(9d));
         }
 
         private void AssertNotDevelopable(HexCoord coord)

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Map;
 
@@ -17,11 +18,15 @@ namespace Hexpanse.Domain.Development
         // 1단계 이상인 타일만 담는다.
         private readonly Dictionary<HexCoord, int> _levelByCoord = new();
 
-        public ResourceDevelopment(HexWorld world, NationEconomy economy, DevelopmentConfig config)
+        // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 이벤트도 발행하지 않는다 (Spec 5.5).
+        public ResourceDevelopment(HexWorld world, NationEconomy economy, DevelopmentConfig config, IEnumerable<DevelopedTile> developedTiles)
         {
             _world = world;
             _economy = economy;
             _config = config;
+
+            Restore(developedTiles);
+            _economy.SetResourceIncome(CalculateIncome());
         }
 
         /// <summary>타일이 한 단계 개발된 직후 그 좌표를 알린다. 돈과 초당 수입도 이미 바뀌어 있다.</summary>
@@ -31,6 +36,12 @@ namespace Hexpanse.Domain.Development
         public int GetLevel(HexCoord coord)
         {
             return _levelByCoord.TryGetValue(coord, out int level) ? level : 0;
+        }
+
+        /// <summary>1단계 이상인 타일의 기록. 나중에 개발해도 돌려준 값은 그대로다.</summary>
+        public DevelopedTile[] GetDevelopedTiles()
+        {
+            return _levelByCoord.Select(developed => new DevelopedTile(developed.Key, developed.Value)).ToArray();
         }
 
         // 개발할 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-003).
@@ -45,6 +56,37 @@ namespace Hexpanse.Domain.Development
             _economy.SetResourceIncome(CalculateIncome());
             TileDeveloped?.Invoke(coord);
             return true;
+        }
+
+        private void Restore(IEnumerable<DevelopedTile> developedTiles)
+        {
+            var restored = new HashSet<HexCoord>();
+            foreach (DevelopedTile tile in developedTiles)
+            {
+                if (tile.Level < 1)
+                {
+                    throw new ArgumentException($"{tile.Coord}의 개발 단계는 1 이상이어야 한다: {tile.Level}", nameof(developedTiles));
+                }
+
+                if (!_world.IsOwned(tile.Coord))
+                {
+                    throw new ArgumentException($"소유하지 않은 {tile.Coord}에 개발 기록이 있다", nameof(developedTiles));
+                }
+
+                if (!restored.Add(tile.Coord))
+                {
+                    throw new ArgumentException($"{tile.Coord}의 개발 기록이 두 번 이상 있다", nameof(developedTiles));
+                }
+
+                // 등장 규칙이나 단계 표가 바뀌어 생긴 차이로는 계정을 막지 않는다 (EC-006).
+                _world.TryGetTile(tile.Coord, out ResourceTier tier);
+                if (tier == ResourceTier.None)
+                {
+                    continue;
+                }
+
+                _levelByCoord.Add(tile.Coord, Math.Min(tile.Level, _config.GetMaxLevel(tier)));
+            }
         }
 
         private bool TryGetNextLevel(HexCoord coord, out ResourceLevel nextLevel)

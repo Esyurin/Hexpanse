@@ -65,6 +65,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
         [SerializeField] private double _savedMoney;
+        [SerializeField] private List<Vector3Int> _savedDeveloped = new(); // x = q, y = r, z = 단계
 
         private GameDesignData _designData;
         private HexWorld _world;
@@ -101,10 +102,12 @@ namespace Hexpanse.Game.Map
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
         private PlayerSaveData CreateDevSaveData()
         {
+            List<DevelopedTile> developedTiles = _savedDeveloped.ConvertAll(tile => new DevelopedTile(new HexCoord(tile.x, tile.y), tile.z));
+
             // 한쪽만 채운 입력은 실수이므로 그대로 넘겨 도메인이 거부하게 한다.
             if (_savedRadius == 0 && _savedOwned.Count == 0)
             {
-                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney);
+                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, developedTiles);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -113,7 +116,7 @@ namespace Hexpanse.Game.Map
                 ownedTiles.Add(new HexCoord(coord.x, coord.y));
             }
 
-            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney);
+            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, developedTiles);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -122,7 +125,7 @@ namespace Hexpanse.Game.Map
             {
                 HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
                 _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
-                _development = new ResourceDevelopment(world, _economy, _designData.Development);
+                _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
                 _world = world;
                 return true;
             }
@@ -177,8 +180,8 @@ namespace Hexpanse.Game.Map
 
             if (!AuthServices.IsLoginSkipped)
             {
-                var saver = new PlayerDataSaver(AuthServices.Session, new RealtimeClock(), () => PlayerSaveData.Capture(_world, _economy));
-                _autoSave.Bind(_world, _economy, saver);
+                var saver = new PlayerDataSaver(AuthServices.Session, new RealtimeClock(), () => PlayerSaveData.Capture(_world, _economy, _development));
+                _autoSave.Bind(_world, _economy, _development, saver);
             }
 
             _pointerInput.enabled = true;

@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
 using NUnit.Framework;
@@ -41,7 +43,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private PlayerSaveData CaptureState()
         {
-            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d);
+            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<DevelopedTile>());
         }
 
         private void LogIn(int number)

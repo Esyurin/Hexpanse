@@ -3717,6 +3717,7 @@ MonoBehaviour:
   _savedOwned: []
   _savedPopulation: 0
   _savedMoney: 0
+  _savedDeveloped: []
 --- !u!114 &1575495929
 MonoBehaviour:
   m_ObjectHideFlags: 0
