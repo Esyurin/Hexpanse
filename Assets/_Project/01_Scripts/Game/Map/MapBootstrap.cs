@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Economy;
 using UnityEngine;
@@ -32,6 +33,8 @@ namespace Hexpanse.Game.Map
         };
         [SerializeField, Header("Economy")] private double _populationPerClick = 1d;
         [SerializeField] private double _incomePerPopulation = 0.02d;
+        [SerializeField, Header("Expansion")] private double _expansionBase = 20d;
+        [SerializeField] private double _expansionExponent = 1.9d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
@@ -39,6 +42,7 @@ namespace Hexpanse.Game.Map
 
         private HexWorld _world;
         private NationEconomy _economy;
+        private TerritoryExpansion _expansion;
 
         // 시드·기획 데이터의 공급원. 서버 연동 때 이 메서드와 시드 출처만 바꾼다.
         private MapConfig CreateConfig()
@@ -56,6 +60,12 @@ namespace Hexpanse.Game.Map
         private EconomyConfig CreateEconomyConfig()
         {
             return new EconomyConfig(_populationPerClick, _incomePerPopulation);
+        }
+
+        // 확장 기준 인구 수치의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다 (Expansion FR-002).
+        private ExpansionConfig CreateExpansionConfig()
+        {
+            return new ExpansionConfig(_expansionBase, _expansionExponent);
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임, 있으면 복원으로 만든다 (FR-019).
@@ -118,9 +128,9 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            // 임시 연결 (FR-012). HEX-3에서 인구 조건 판정 뒤로 옮긴다.
-            // 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
-            _world.TryClaim(coord);
+            // 인구 조건과 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
+            // 조건을 채우지 못한 클릭은 아무 일도 일으키지 않는다 (Expansion FR-005).
+            _expansion.TryExpand(coord);
         }
 
         // 이동·줌 한계만 넓히고 카메라 위치와 줌은 유지한다 (FR-017).
@@ -146,7 +156,9 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            _mapView.Bind(_world);
+            _expansion = new TerritoryExpansion(_world, _economy, CreateExpansionConfig());
+
+            _mapView.Bind(_world, _expansion);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);

@@ -1463,6 +1463,8 @@ MonoBehaviour:
     _guaranteed: 0
   _populationPerClick: 1
   _incomePerPopulation: 0.02
+  _expansionBase: 20
+  _expansionExponent: 1.9
   _savedRadius: 0
   _savedOwned: []
   _savedPopulation: 0

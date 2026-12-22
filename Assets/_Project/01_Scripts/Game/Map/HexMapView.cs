@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using UnityEngine;
 
@@ -28,26 +29,29 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _tier3MarkerMaterial;
 
         private readonly Dictionary<HexCoord, HexTileView> _tiles = new();
-        private readonly HashSet<HexCoord> _expandable = new();
+        private readonly HashSet<HexCoord> _claimable = new();
         private HexWorld _world;
+        private TerritoryExpansion _expansion;
         private Mesh _tileMesh;
 
         public float TileSize => _tileSize;
 
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
-        public void Bind(HexWorld world)
+        public void Bind(HexWorld world, TerritoryExpansion expansion)
         {
             _world = world;
+            _expansion = expansion;
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
 
-            _expandable.Clear();
-            _expandable.UnionWith(world.GetExpandableTiles());
+            _claimable.Clear();
+            _claimable.UnionWith(expansion.GetClaimableTiles());
 
             foreach (HexCoord coord in HexCoord.Range(HexCoord.Zero, world.Radius))
             {
                 CreateTile(coord);
             }
 
+            expansion.Changed += RefreshClaimable;
             world.TileClaimed += OnTileClaimed;
             world.RingAdded += OnRingAdded;
         }
@@ -81,16 +85,16 @@ namespace Hexpanse.Game.Map
             _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
         }
 
-        // 도메인에 다시 조회해 강조가 바뀐 타일만 갱신한다.
-        private void RefreshExpandable()
+        // 지금 얻을 수 있는 타일을 도메인에 다시 조회해 강조가 바뀐 타일만 갱신한다 (Expansion FR-007).
+        private void RefreshClaimable()
         {
-            IReadOnlyCollection<HexCoord> expandable = _world.GetExpandableTiles();
-            var changed = new HashSet<HexCoord>(_expandable);
-            changed.SymmetricExceptWith(expandable);
+            IReadOnlyCollection<HexCoord> claimable = _expansion.GetClaimableTiles();
+            var changed = new HashSet<HexCoord>(_claimable);
+            changed.SymmetricExceptWith(claimable);
 
             // GetBaseMaterial이 이 집합을 읽으므로 타일을 갱신하기 전에 바꾼다.
-            _expandable.Clear();
-            _expandable.UnionWith(expandable);
+            _claimable.Clear();
+            _claimable.UnionWith(claimable);
 
             foreach (HexCoord coord in changed)
             {
@@ -98,9 +102,9 @@ namespace Hexpanse.Game.Map
             }
         }
 
+        // 강조는 같은 획득에서 오는 확장 상태 알림이 갱신한다.
         private void OnTileClaimed(HexCoord coord)
         {
-            RefreshExpandable();
             RefreshBaseMaterial(coord);
         }
 
@@ -112,7 +116,7 @@ namespace Hexpanse.Game.Map
                 CreateTile(coord);
             }
 
-            RefreshExpandable();
+            RefreshClaimable();
         }
 
         private Material GetBaseMaterial(HexCoord coord)
@@ -122,7 +126,7 @@ namespace Hexpanse.Game.Map
                 return _ownedMaterial;
             }
 
-            return _expandable.Contains(coord) ? _expandableMaterial : _defaultMaterial;
+            return _claimable.Contains(coord) ? _expandableMaterial : _defaultMaterial;
         }
 
         private Material GetMarkerMaterial(HexCoord coord)
@@ -147,6 +151,7 @@ namespace Hexpanse.Game.Map
             // 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
             if (_world != null)
             {
+                _expansion.Changed -= RefreshClaimable;
                 _world.TileClaimed -= OnTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }
