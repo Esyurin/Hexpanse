@@ -12,6 +12,7 @@ namespace Hexpanse.Network
         private const string PlayerPath = "/player";
         private const double SaveIntervalSeconds = 30d;
         private const double RetryIntervalSeconds = 10d;
+        private const double FinalSaveTimeLimitSeconds = 10d;
 
         private readonly AuthSession _session;
         private readonly IClock _clock;
@@ -21,6 +22,9 @@ namespace Hexpanse.Network
         private bool _shouldSaveImmediately;
         private bool _isSaving;
         private double _nextSaveSeconds;
+        // 기다리는 마지막 저장이 있을 때만 값이 있다.
+        private UniTaskCompletionSource<bool> _finalSave;
+        private double _finalSaveDeadlineSeconds;
 
         /// <param name="captureState">요청을 보내는 순간의 게임 상태를 담는 함수</param>
         public PlayerDataSaver(AuthSession session, IClock clock, Func<PlayerSaveData> captureState)
@@ -52,6 +56,15 @@ namespace Hexpanse.Network
         public void Stop()
         {
             _stopSource.Cancel();
+            _finalSave?.TrySetCanceled();
+        }
+
+        private void CompleteFinalSave(bool isSaved)
+        {
+            // 결과를 받은 쪽이 바로 다시 요청할 수 있으므로 먼저 비운다.
+            UniTaskCompletionSource<bool> finalSave = _finalSave;
+            _finalSave = null;
+            finalSave.TrySetResult(isSaved);
         }
 
         private void SetFailed(bool hasFailed)
@@ -93,6 +106,7 @@ namespace Hexpanse.Network
             string jsonBody = PlayerDataSerializer.Write(_captureState());
             _hasUnsavedChanges = false;
             _shouldSaveImmediately = false;
+            UniTaskCompletionSource<bool> requestedFinalSave = _finalSave;
 
             ServerResponse response = await _session.PostJsonAsync(PlayerPath, jsonBody, _stopSource.Token);
             _isSaving = false;
@@ -102,17 +116,59 @@ namespace Hexpanse.Network
             }
 
             ApplyResponse(response, capturedAtSeconds);
+
+            // 앞서 보낸 자동 저장이나 시간이 지난 마지막 저장의 응답으로 지금 기다리는 것을 끝내지 않는다.
+            if (requestedFinalSave != null && requestedFinalSave == _finalSave)
+            {
+                CompleteFinalSave(response.IsSuccess);
+            }
+        }
+
+        /// <summary>
+        /// 로그아웃하기 전에 최신 상태를 저장한다. 진행 중인 요청을 기다리는 시간까지 합쳐 10초 안에 저장하지 못하면
+        /// false를 돌려준다 (PlayerData FR-008). 세션이 끝나거나 멈추면 취소된다.
+        /// </summary>
+        public UniTask<bool> SaveFinalAsync()
+        {
+            if (!_hasUnsavedChanges && !_isSaving)
+            {
+                return UniTask.FromResult(true);
+            }
+
+            _finalSave = new UniTaskCompletionSource<bool>();
+            _finalSaveDeadlineSeconds = _clock.NowSeconds + FinalSaveTimeLimitSeconds;
+            return _finalSave.Task;
         }
 
         /// <summary>지금 저장할 때인지 판단한다. 매 프레임 부른다.</summary>
         public void Tick()
         {
-            if (_stopSource.IsCancellationRequested || _isSaving || !_hasUnsavedChanges)
+            if (_stopSource.IsCancellationRequested)
             {
                 return;
             }
 
-            bool canSkipWait = _shouldSaveImmediately && !HasFailed;
+            if (_finalSave != null && _clock.NowSeconds >= _finalSaveDeadlineSeconds)
+            {
+                CompleteFinalSave(false);
+            }
+
+            if (_isSaving)
+            {
+                return;
+            }
+
+            if (!_hasUnsavedChanges)
+            {
+                if (_finalSave != null)
+                {
+                    CompleteFinalSave(true);
+                }
+
+                return;
+            }
+
+            bool canSkipWait = _finalSave != null || (_shouldSaveImmediately && !HasFailed);
             if (canSkipWait || _clock.NowSeconds >= _nextSaveSeconds)
             {
                 SaveAsync().Forget();

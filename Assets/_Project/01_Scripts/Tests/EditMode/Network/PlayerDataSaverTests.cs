@@ -75,6 +75,12 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(saved.OwnedTiles, Has.Count.EqualTo(tileCount));
         }
 
+        private static bool ResultOf(UniTask<bool> task)
+        {
+            Assert.That(task.Status, Is.EqualTo(UniTaskStatus.Succeeded));
+            return task.GetAwaiter().GetResult();
+        }
+
         [Test]
         public void Tick_WithChange_SavesOnceAfterInterval()
         {
@@ -280,6 +286,163 @@ namespace Hexpanse.Tests.EditMode.Network
             TickAfter(100d);
 
             Assert.That(SaveCount, Is.EqualTo(1));
+            Assert.That(_failureStates, Is.Empty);
+        }
+
+        [Test]
+        public void SaveFinal_WithoutChange_SucceedsWithoutRequest()
+        {
+            Assert.That(ResultOf(_saver.SaveFinalAsync()), Is.True);
+            Assert.That(SaveCount, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SaveFinal_WithChange_SavesOnceWithoutWaiting(bool hasFailedBefore)
+        {
+            ChangePopulation(1d);
+            if (hasFailedBefore)
+            {
+                _transport.Enqueue(ServerResponse.ConnectionFailure);
+                TickAfter(30d);
+            }
+
+            int saveCount = SaveCount;
+            UniTaskCompletionSource<ServerResponse> heldResponse = _transport.HoldNextResponse();
+            UniTask<bool> finalSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+            AssertLastSaved(1d, 1);
+
+            // 응답을 기다리는 동안 생긴 수입은 다시 저장하지 않는다.
+            ChangePopulation(2d);
+            _saver.Tick();
+            Assert.That(finalSave.Status, Is.EqualTo(UniTaskStatus.Pending));
+            heldResponse.TrySetResult(s_ok);
+
+            Assert.That(ResultOf(finalSave), Is.True);
+            Assert.That(SaveCount, Is.EqualTo(saveCount + 1));
+        }
+
+        [TestCase(200)]
+        [TestCase(503)]
+        public void SaveFinal_WhenChangedDuringRequest_SavesLatestStateAfterResponse(int statusCode)
+        {
+            UniTaskCompletionSource<ServerResponse> heldResponse = _transport.HoldNextResponse();
+            Expand(1);
+            _saver.Tick();
+            ChangePopulation(5d);
+
+            UniTask<bool> finalSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+            Assert.That(SaveCount, Is.EqualTo(1));
+            heldResponse.TrySetResult(new ServerResponse(statusCode, string.Empty));
+            Assert.That(finalSave.Status, Is.EqualTo(UniTaskStatus.Pending));
+            _saver.Tick();
+
+            Assert.That(ResultOf(finalSave), Is.True);
+            Assert.That(SaveCount, Is.EqualTo(2));
+            AssertLastSaved(5d, 2);
+        }
+
+        [Test]
+        public void SaveFinal_WhenRequestHoldsLatestState_SucceedsWithoutAnotherRequest()
+        {
+            UniTaskCompletionSource<ServerResponse> heldResponse = _transport.HoldNextResponse();
+            Expand(1);
+            _saver.Tick();
+
+            UniTask<bool> finalSave = _saver.SaveFinalAsync();
+            heldResponse.TrySetResult(s_ok);
+            _saver.Tick();
+
+            Assert.That(ResultOf(finalSave), Is.True);
+            Assert.That(SaveCount, Is.EqualTo(1));
+        }
+
+        [TestCase(0)]
+        [TestCase(400)]
+        [TestCase(503)]
+        public void SaveFinal_WhenSaveFails_ReturnsFalseAndCanRetryAtOnce(int statusCode)
+        {
+            ChangePopulation(1d);
+            _transport.NextResponse = new ServerResponse(statusCode, string.Empty);
+            UniTask<bool> firstSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+            Assert.That(ResultOf(firstSave), Is.False);
+
+            _transport.NextResponse = s_ok;
+            UniTask<bool> secondSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+
+            Assert.That(ResultOf(secondSave), Is.True);
+            Assert.That(SaveCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SaveFinal_WhenPreviousRequestTakesTime_FailsAtSharedTimeLimit()
+        {
+            UniTaskCompletionSource<ServerResponse> heldAutoSave = _transport.HoldNextResponse();
+            _transport.HoldNextResponse();
+            Expand(1);
+            _saver.Tick();
+            ChangePopulation(5d);
+
+            UniTask<bool> finalSave = _saver.SaveFinalAsync();
+            _clock.Advance(6d);
+            heldAutoSave.TrySetResult(s_ok);
+            _saver.Tick();
+            Assert.That(SaveCount, Is.EqualTo(2));
+
+            TickAfter(3.9d);
+            Assert.That(finalSave.Status, Is.EqualTo(UniTaskStatus.Pending));
+
+            TickAfter(0.1d);
+            Assert.That(ResultOf(finalSave), Is.False);
+        }
+
+        [Test]
+        public void SaveFinal_WhenRetriedAfterTimeLimit_IgnoresLateResponseAndSavesLatestState()
+        {
+            UniTaskCompletionSource<ServerResponse> heldResponse = _transport.HoldNextResponse();
+            ChangePopulation(1d);
+            UniTask<bool> firstSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+            TickAfter(10d);
+            Assert.That(ResultOf(firstSave), Is.False);
+
+            ChangePopulation(2d);
+            UniTask<bool> secondSave = _saver.SaveFinalAsync();
+            heldResponse.TrySetResult(s_ok);
+            Assert.That(secondSave.Status, Is.EqualTo(UniTaskStatus.Pending));
+            _saver.Tick();
+
+            Assert.That(ResultOf(secondSave), Is.True);
+            Assert.That(SaveCount, Is.EqualTo(2));
+            AssertLastSaved(2d, 1);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SaveFinal_WhenSessionEndsOrStopped_IsCanceledWithoutFailure(bool isSessionRejected)
+        {
+            UniTaskCompletionSource<ServerResponse> heldResponse = _transport.HoldNextResponse();
+            ChangePopulation(1d);
+            UniTask<bool> finalSave = _saver.SaveFinalAsync();
+            _saver.Tick();
+
+            if (isSessionRejected)
+            {
+                _transport.NextResponse = ServerResponse.Unauthorized;
+                heldResponse.TrySetResult(ServerResponse.Unauthorized);
+            }
+            else
+            {
+                _saver.Stop();
+                heldResponse.TrySetResult(s_ok);
+            }
+
+            TickAfter(20d);
+            Assert.That(finalSave.Status, Is.EqualTo(UniTaskStatus.Canceled));
             Assert.That(_failureStates, Is.Empty);
         }
     }
