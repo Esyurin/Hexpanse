@@ -34,6 +34,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
+        [SerializeField] private double _savedPopulation;
+        [SerializeField] private double _savedMoney;
 
         private HexWorld _world;
         private NationEconomy _economy;
@@ -87,6 +89,24 @@ namespace Hexpanse.Game.Map
             }
         }
 
+        // 개발용 시작 인구와 돈으로 경제를 만든다. 지도 저장 데이터와 따로 적용하며, 0이면 새 게임과 같다.
+        // HEX-4에서 시작 인구와 돈을 서버에서 받은 데이터로 바꾼다.
+        private bool TryCreateEconomy(HexWorld world, EconomyConfig config, out NationEconomy economy)
+        {
+            try
+            {
+                economy = new NationEconomy(world, config, _savedPopulation, _savedMoney);
+                return true;
+            }
+            catch (ArgumentException exception)
+            {
+                // 0으로 대신 시작하지 않는다 (Economy EC-005).
+                Debug.LogError($"저장 데이터로 시작할 수 없다: {exception.Message}", this);
+                economy = null;
+                return false;
+            }
+        }
+
         private void OnTileClicked(HexCoord coord)
         {
             // 인구가 바뀌기 전에 그때까지의 수입을 이전 인구로 반영한다 (Economy EC-002).
@@ -119,7 +139,12 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            _economy = new NationEconomy(_world, CreateEconomyConfig());
+            EconomyConfig economyConfig = CreateEconomyConfig();
+            if (!TryCreateEconomy(_world, economyConfig, out _economy))
+            {
+                _pointerInput.enabled = false;
+                return;
+            }
 
             _mapView.Bind(_world);
             _cameraRig.ResetView();

@@ -1465,6 +1465,8 @@ MonoBehaviour:
   _incomePerPopulation: 0.02
   _savedRadius: 0
   _savedOwned: []
+  _savedPopulation: 0
+  _savedMoney: 0
 --- !u!114 &1575495929
 MonoBehaviour:
   m_ObjectHideFlags: 0
