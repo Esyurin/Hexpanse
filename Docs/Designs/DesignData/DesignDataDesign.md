@@ -62,5 +62,5 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 서버가 준 수치로 게임 시작하기 | `DesignDataDesign_VS001.md` | 구현 완료(서버 배포 대기) |
-| VS-002 수치를 받지 못하면 알맞게 알리기 | `DesignDataDesign_VS002.md` | 설계 완료 |
-| VS-003 새 계정도 서버의 시작 반지름으로 시작하기 | VS-002 구현 뒤 작성 | - |
+| VS-002 수치를 받지 못하면 알맞게 알리기 | `DesignDataDesign_VS002.md` | 구현 완료 |
+| VS-003 새 계정도 서버의 시작 반지름으로 시작하기 | `DesignDataDesign_VS003.md` | 구현 완료(서버 배포 대기) |
