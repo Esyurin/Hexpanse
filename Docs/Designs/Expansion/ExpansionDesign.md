@@ -81,4 +81,4 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 인구를 채워야 영토 넓히기 | `ExpansionDesign_VS001.md` | 구현 완료 |
-| VS-002 다음 확장까지 남은 인구 보기 | `ExpansionDesign_VS002.md` | 설계 완료 |
+| VS-002 다음 확장까지 남은 인구 보기 | `ExpansionDesign_VS002.md` | 구현 완료 |
