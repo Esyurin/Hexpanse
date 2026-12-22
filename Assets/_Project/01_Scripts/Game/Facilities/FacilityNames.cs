@@ -12,6 +12,9 @@ namespace Hexpanse.Game.Facilities
             return kind switch
             {
                 FacilityKind.Farm => "농장",
+                FacilityKind.Temple => "신전",
+                FacilityKind.Market => "시장",
+                FacilityKind.Mine => "광산",
                 _ => string.Empty,
             };
         }

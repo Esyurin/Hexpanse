@@ -225,7 +225,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
         public void ClaimableTilesChanged_IsRaisedOnlyWhenConditionOrTerritoryChanges()
         {
             StartNew();
-            _economy.SetFacilityEffects(new FacilityEffects(1d));
+            _economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
             int changedCount = 0;
             var claimableChangedAt = new List<double>();
             _expansion.Changed += () => changedCount++;

@@ -143,7 +143,7 @@ namespace Hexpanse.Game.Map
                 HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
                 _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
-                _facilities = new NationFacilities(world, _economy, _designData.Facilities);
+                _facilities = new NationFacilities(world, _economy, _development, _designData.Facilities);
                 _world = world;
                 return true;
             }

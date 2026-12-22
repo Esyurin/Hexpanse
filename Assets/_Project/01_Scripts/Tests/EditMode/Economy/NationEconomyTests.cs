@@ -226,7 +226,7 @@ namespace Hexpanse.Tests.EditMode.Economy
         public void Advance_WithGrowingPopulation_IsIndependentOfStepCount(int stepCount)
         {
             var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d));
-            economy.SetFacilityEffects(new FacilityEffects(1d));
+            economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
 
             for (int i = 0; i < stepCount; i++)
             {
@@ -242,7 +242,7 @@ namespace Hexpanse.Tests.EditMode.Economy
         public void Advance_WithGrowingPopulation_NotifiesAfterBothValuesChange()
         {
             var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 100d);
-            economy.SetFacilityEffects(new FacilityEffects(1d));
+            economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
             var notified = new List<string>();
             void Record(string name)
             {
@@ -266,7 +266,7 @@ namespace Hexpanse.Tests.EditMode.Economy
         public void Advance_WithoutPopulationGrowth_NotifiesOnlyMoney()
         {
             var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 100d);
-            economy.SetFacilityEffects(new FacilityEffects(0d));
+            economy.SetFacilityEffects(new FacilityEffects(0d, 0d, 0d, 0d));
             int moneyCount = 0;
             economy.MoneyChanged += _ => moneyCount++;
             economy.PopulationChanged += _ => Assert.Fail("인구가 바뀌지 않았다");

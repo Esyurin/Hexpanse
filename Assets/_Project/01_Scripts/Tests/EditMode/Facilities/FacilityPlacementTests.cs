@@ -1,6 +1,9 @@
-﻿using Hexpanse.Domain.Economy;
+﻿using System;
+using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Tests.EditMode.Development;
 using NUnit.Framework;
 
 namespace Hexpanse.Tests.EditMode.Facilities
@@ -24,7 +27,8 @@ namespace Hexpanse.Tests.EditMode.Facilities
             }
 
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money);
-            _facilities = new NationFacilities(world, _economy, TestFacilityConfigs.Default());
+            var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
+            _facilities = new NationFacilities(world, _economy, development, TestFacilityConfigs.Default());
             _placement = new FacilityPlacement(_facilities);
             _changedCount = 0;
             _placement.Changed += () => _changedCount++;

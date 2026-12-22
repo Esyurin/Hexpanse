@@ -5,6 +5,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Tests.EditMode.Development;
+using Hexpanse.Tests.EditMode.Map;
 using NUnit.Framework;
 
 namespace Hexpanse.Tests.EditMode.Facilities
@@ -16,9 +17,16 @@ namespace Hexpanse.Tests.EditMode.Facilities
         private static readonly HexCoord s_east = new(1, 0);
         private static readonly HexCoord s_southEast = new(0, 1);
         private static readonly HexCoord s_west = new(-1, 0);
+        private static readonly HexCoord s_far = new(2, 0);
+
+        // 기본 지도의 나무 (2, 0)과 거기에 이웃한 빈 타일들. (1, 0)도 빈 이웃이다.
+        private static readonly HexCoord s_wood = new(2, 0);
+        private static readonly HexCoord s_northOfWood = new(2, -1);
+        private static readonly HexCoord s_eastOfWood = new(3, 0);
 
         private HexWorld _world;
         private NationEconomy _economy;
+        private ResourceDevelopment _development;
         private NationFacilities _facilities;
 
         private void Start(double population, double money, params HexCoord[] owned)
@@ -35,7 +43,8 @@ namespace Hexpanse.Tests.EditMode.Facilities
             }
 
             _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
-            _facilities = new NationFacilities(_world, _economy, TestFacilityConfigs.Default());
+            _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
+            _facilities = new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default());
         }
 
         private void PlaceFarms(params HexCoord[] coords)
@@ -94,10 +103,9 @@ namespace Hexpanse.Tests.EditMode.Facilities
         public void TryPlace_OnResourceTile_ChangesNothingEvenIfDeveloped()
         {
             Start(TestDevelopmentConfigs.TierByRing(), 0d, 100000d, s_east);
-            var development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
 
             Assert.That(_facilities.TryPlace(FacilityKind.Farm, s_east), Is.False);
-            Assert.That(development.TryDevelop(s_east), Is.True);
+            Assert.That(_development.TryDevelop(s_east), Is.True);
             double money = _economy.Money;
             Assert.That(_facilities.TryPlace(FacilityKind.Farm, s_east), Is.False);
 
@@ -161,6 +169,117 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_facilities.TryPlace(FacilityKind.Farm, s_east), Is.False);
 
             Assert.That(notified, Is.EqualTo(new[] { "money", "placed" }));
+        }
+
+        private void Place(FacilityKind kind, HexCoord coord)
+        {
+            Assert.That(_facilities.TryPlace(kind, coord), Is.True);
+        }
+
+        // 자원은 나무 하나만 소유한다.
+        private void StartNextToWood(double population, double money)
+        {
+            Start(TestMapConfigs.Default(), population, money, s_east, s_wood, s_northOfWood, s_eastOfWood);
+            Assert.That(_world.TryGetTile(s_wood, out ResourceTier tier), Is.True);
+            Assert.That(tier, Is.EqualTo(ResourceTier.Tier1));
+        }
+
+        private static IEnumerable<TestCaseData> TempleLayouts()
+        {
+            yield return new TestCaseData(new[] { s_far }, 2d).SetName("Temple_AwayFromCapital");
+            yield return new TestCaseData(new[] { s_east }, 3d).SetName("Temple_NextToCapital");
+            yield return new TestCaseData(new[] { s_east, s_far }, 4d).SetName("Temples_Both");
+        }
+
+        // VS-002 S-02 / AC-004
+        [TestCaseSource(nameof(TempleLayouts))]
+        public void Temples_AddPopulationPerClick(HexCoord[] temples, double expected)
+        {
+            Start(0d, 100000d, s_east, s_far);
+            foreach (HexCoord coord in temples)
+            {
+                Place(FacilityKind.Temple, coord);
+            }
+
+            Assert.That(_economy.TryClickTile(HexCoord.Zero), Is.True);
+            Assert.That(_economy.Population, Is.EqualTo(expected));
+        }
+
+        // VS-002 S-03 / AC-005
+        [Test]
+        public void MineAndMarket_RaiseIncomeOfDevelopedNeighbor()
+        {
+            StartNextToWood(100d, 100000d);
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+
+            Place(FacilityKind.Mine, s_northOfWood);
+            Place(FacilityKind.Market, s_eastOfWood);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(4.55d).Within(1e-9d));
+
+            Place(FacilityKind.Mine, s_east);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(5.2d).Within(1e-9d));
+        }
+
+        // VS-002 S-04 / AC-006, EC-008
+        [Test]
+        public void MineAndMarket_FollowLaterDevelopment()
+        {
+            StartNextToWood(100d, 100000d);
+            Place(FacilityKind.Mine, s_northOfWood);
+            Place(FacilityKind.Market, s_eastOfWood);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(2.5d).Within(1e-9d));
+
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(4.55d).Within(1e-9d));
+
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(8.45d).Within(1e-9d));
+        }
+
+        // VS-002 S-05 / AC-007
+        [Test]
+        public void Advance_WithEveryEffect_IsIndependentOfStepCount()
+        {
+            (double Population, double Money) Run(int stepCount)
+            {
+                StartNextToWood(100d, 100000d);
+                Assert.That(_world.TryClaim(s_southEast), Is.True);
+                Assert.That(_development.TryDevelop(s_wood), Is.True);
+                Place(FacilityKind.Mine, s_northOfWood);
+                Place(FacilityKind.Market, s_eastOfWood);
+                Place(FacilityKind.Farm, s_southEast);
+                for (int i = 0; i < stepCount; i++)
+                {
+                    _economy.Advance(100d / stepCount);
+                }
+
+                return (_economy.Population, _economy.Money);
+            }
+
+            (double Population, double Money) once = Run(1);
+            (double Population, double Money) divided = Run(1000);
+
+            Assert.That(divided.Population, Is.EqualTo(once.Population).Within(1e-9d).Percent);
+            Assert.That(divided.Money, Is.EqualTo(once.Money).Within(1e-9d).Percent);
+        }
+
+        // VS-002 S-06
+        [Test]
+        public void TryPlace_NotifiesIncomeOnlyWhenItChanges()
+        {
+            Start(100d, 100000d, s_east, s_far);
+            var notified = new List<double>();
+            _economy.IncomeChanged += income =>
+            {
+                Assert.That(_economy.IncomePerSecond, Is.EqualTo(income));
+                notified.Add(income);
+            };
+
+            Place(FacilityKind.Temple, s_far);
+            Assert.That(notified, Is.Empty);
+
+            Place(FacilityKind.Market, s_east);
+            Assert.That(notified, Is.EqualTo(new[] { 2.5d }));
         }
     }
 }

@@ -38,6 +38,19 @@ namespace Hexpanse.Domain.Development
             return _levelByCoord.TryGetValue(coord, out int level) ? level : 0;
         }
 
+        /// <summary>타일의 지금 초당 수입. 개발하지 않았으면 0이다. 시설 효과는 들어 있지 않다.</summary>
+        public double GetIncome(HexCoord coord)
+        {
+            int level = GetLevel(coord);
+            if (level == 0)
+            {
+                return 0d;
+            }
+
+            _world.TryGetTile(coord, out ResourceTier tier);
+            return _config.GetLevel(tier, level).Income;
+        }
+
         /// <summary>타일의 자원 등급이 가질 수 있는 최고 단계. 자원이 아니면 0이다.</summary>
         public int GetMaxLevel(HexCoord coord)
         {
@@ -123,14 +136,7 @@ namespace Hexpanse.Domain.Development
         // 더하고 빼며 고치지 않고 매번 전체를 다시 합한다 (ResourceDevelopment ADR-001).
         private double CalculateIncome()
         {
-            double income = 0d;
-            foreach (KeyValuePair<HexCoord, int> developed in _levelByCoord)
-            {
-                _world.TryGetTile(developed.Key, out ResourceTier tier);
-                income += _config.GetLevel(tier, developed.Value).Income;
-            }
-
-            return income;
+            return _levelByCoord.Keys.Sum(GetIncome);
         }
     }
 }

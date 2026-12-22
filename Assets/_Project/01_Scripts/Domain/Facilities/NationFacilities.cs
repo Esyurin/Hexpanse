@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Map;
 
@@ -13,14 +14,19 @@ namespace Hexpanse.Domain.Facilities
     {
         private readonly HexWorld _world;
         private readonly NationEconomy _economy;
+        private readonly ResourceDevelopment _development;
         private readonly FacilityConfig _config;
         private readonly Dictionary<HexCoord, FacilityKind> _kindByCoord = new();
 
-        public NationFacilities(HexWorld world, NationEconomy economy, FacilityConfig config)
+        public NationFacilities(HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityConfig config)
         {
             _world = world;
             _economy = economy;
+            _development = development;
             _config = config;
+
+            // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
+            _development.TileDeveloped += OnTileDeveloped;
         }
 
         /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈과 효과도 이미 바뀌어 있다.</summary>
@@ -82,6 +88,43 @@ namespace Hexpanse.Domain.Facilities
             return stats.Effect * (1d + (stats.AdjacencyBonus * neighborFarmCount));
         }
 
+        private double CalculateTempleOutput(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Temple);
+            return coord.Neighbors().Any(_world.IsCapital) ? stats.Effect * stats.AdjacencyBonus : stats.Effect;
+        }
+
+        // 단계가 높아도 개발된 자원 1개로 센다 (Spec 5.2).
+        private double CalculateMarketOutput(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Market);
+            int developedCount = coord.Neighbors().Count(neighbor => _development.GetLevel(neighbor) > 0);
+            return stats.Effect + (stats.AdjacencyBonus * developedCount);
+        }
+
+        // 광산마다 따로 더하므로 한 자원에 이웃한 광산이 여럿이면 효과가 더해진다 (Spec 5.2).
+        private double CalculateMineOutput(HexCoord coord)
+        {
+            return coord.Neighbors().Sum(_development.GetIncome) * _config.GetStats(FacilityKind.Mine).Effect;
+        }
+
+        private double CalculateOutput(FacilityKind kind, HexCoord coord)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm => CalculateFarmOutput(coord),
+                FacilityKind.Temple => CalculateTempleOutput(coord),
+                FacilityKind.Market => CalculateMarketOutput(coord),
+                FacilityKind.Mine => CalculateMineOutput(coord),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            };
+        }
+
+        private double SumOutput(FacilityKind kind)
+        {
+            return _kindByCoord.Where(facility => facility.Value == kind).Sum(facility => CalculateOutput(kind, facility.Key));
+        }
+
         private bool IsFacility(HexCoord coord, FacilityKind kind)
         {
             return _kindByCoord.TryGetValue(coord, out FacilityKind placedKind) && placedKind == kind;
@@ -90,16 +133,17 @@ namespace Hexpanse.Domain.Facilities
         // 더하고 빼며 고치지 않고 매번 전체를 다시 합한다 (Facility ADR-001).
         private FacilityEffects CalculateEffects()
         {
-            double populationPerSecond = 0d;
-            foreach (KeyValuePair<HexCoord, FacilityKind> facility in _kindByCoord)
-            {
-                if (facility.Value == FacilityKind.Farm)
-                {
-                    populationPerSecond += CalculateFarmOutput(facility.Key);
-                }
-            }
+            return new FacilityEffects(
+                SumOutput(FacilityKind.Farm),
+                SumOutput(FacilityKind.Temple),
+                SumOutput(FacilityKind.Market),
+                SumOutput(FacilityKind.Mine));
+        }
 
-            return new FacilityEffects(populationPerSecond);
+        // 시장과 광산의 효과는 이웃한 자원의 개발에 따라 달라진다 (EC-008).
+        private void OnTileDeveloped(HexCoord coord)
+        {
+            _economy.SetFacilityEffects(CalculateEffects());
         }
     }
 }
