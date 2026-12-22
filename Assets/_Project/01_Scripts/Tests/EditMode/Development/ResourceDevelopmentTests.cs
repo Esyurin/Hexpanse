@@ -186,6 +186,37 @@ namespace Hexpanse.Tests.EditMode.Development
             Assert.That(_development.TryDevelop(s_wood), Is.False);
         }
 
+        // VS-003 S-02 / AC-011
+        [TestCase(319.9d, false)]
+        [TestCase(320d, true)]
+        public void CanDevelop_FollowsNextCost(double money, bool expected)
+        {
+            Restore(0d, money, new DevelopedTile(s_wood, 1));
+
+            Assert.That(_development.TryGetNextLevel(s_wood, out ResourceLevel nextLevel), Is.True);
+            Assert.That((nextLevel.Level, nextLevel.Cost), Is.EqualTo((2, 320d)));
+            Assert.That(_development.GetMaxLevel(s_wood), Is.EqualTo(3));
+            Assert.That(_development.CanDevelop(s_wood), Is.EqualTo(expected));
+            Assert.That(_development.TryDevelop(s_wood), Is.EqualTo(expected));
+        }
+
+        // VS-003 S-02 / AC-011
+        [Test]
+        public void CanDevelop_WithoutNextLevel_IsFalse()
+        {
+            Restore(0d, 100000d, new DevelopedTile(s_wood, 3));
+            var gold = new HexCoord(3, 0);
+
+            foreach (HexCoord coord in new[] { s_wood, gold, HexCoord.Zero, new HexCoord(9, 0) })
+            {
+                Assert.That(_development.TryGetNextLevel(coord, out _), Is.False);
+                Assert.That(_development.CanDevelop(coord), Is.False);
+            }
+
+            Assert.That(_development.GetMaxLevel(HexCoord.Zero), Is.EqualTo(0));
+            Assert.That(_development.GetMaxLevel(new HexCoord(9, 0)), Is.EqualTo(0));
+        }
+
         // 나무와 돌을 소유한 게임에 저장된 기록을 넣는다.
         private void Restore(double population, double money, params DevelopedTile[] developedTiles)
         {

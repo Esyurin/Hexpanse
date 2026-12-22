@@ -29,6 +29,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private MapPointerInput _pointerInput;
         [SerializeField] private EconomyHudView _economyHud;
         [SerializeField] private ExpansionHudView _expansionHud;
+        [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -174,6 +175,7 @@ namespace Hexpanse.Game.Map
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);
             _expansionHud.Bind(_expansion);
+            _developmentLabels.Bind(_world, _economy, _development);
             _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;

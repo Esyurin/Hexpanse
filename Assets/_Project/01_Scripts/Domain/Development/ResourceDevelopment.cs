@@ -38,6 +38,37 @@ namespace Hexpanse.Domain.Development
             return _levelByCoord.TryGetValue(coord, out int level) ? level : 0;
         }
 
+        /// <summary>타일의 자원 등급이 가질 수 있는 최고 단계. 자원이 아니면 0이다.</summary>
+        public int GetMaxLevel(HexCoord coord)
+        {
+            return _world.TryGetTile(coord, out ResourceTier tier) && tier != ResourceTier.None ? _config.GetMaxLevel(tier) : 0;
+        }
+
+        /// <summary>다음 개발 단계. 소유한 자원 타일이 아니거나 최고 단계면 false를 돌려준다.</summary>
+        public bool TryGetNextLevel(HexCoord coord, out ResourceLevel nextLevel)
+        {
+            nextLevel = null;
+            if (!_world.IsOwned(coord) || !_world.TryGetTile(coord, out ResourceTier tier) || tier == ResourceTier.None)
+            {
+                return false;
+            }
+
+            int level = GetLevel(coord);
+            if (level >= _config.GetMaxLevel(tier))
+            {
+                return false;
+            }
+
+            nextLevel = _config.GetLevel(tier, level + 1);
+            return true;
+        }
+
+        /// <summary>지금 클릭하면 개발되는지 알린다.</summary>
+        public bool CanDevelop(HexCoord coord)
+        {
+            return TryGetNextLevel(coord, out ResourceLevel nextLevel) && _economy.CanSpend(nextLevel.Cost);
+        }
+
         /// <summary>1단계 이상인 타일의 기록. 나중에 개발해도 돌려준 값은 그대로다.</summary>
         public DevelopedTile[] GetDevelopedTiles()
         {
@@ -87,24 +118,6 @@ namespace Hexpanse.Domain.Development
 
                 _levelByCoord.Add(tile.Coord, Math.Min(tile.Level, _config.GetMaxLevel(tier)));
             }
-        }
-
-        private bool TryGetNextLevel(HexCoord coord, out ResourceLevel nextLevel)
-        {
-            nextLevel = null;
-            if (!_world.IsOwned(coord) || !_world.TryGetTile(coord, out ResourceTier tier) || tier == ResourceTier.None)
-            {
-                return false;
-            }
-
-            int level = GetLevel(coord);
-            if (level >= _config.GetMaxLevel(tier))
-            {
-                return false;
-            }
-
-            nextLevel = _config.GetLevel(tier, level + 1);
-            return true;
         }
 
         // 더하고 빼며 고치지 않고 매번 전체를 다시 합한다 (ResourceDevelopment ADR-001).

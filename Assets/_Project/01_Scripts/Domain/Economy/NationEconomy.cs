@@ -53,10 +53,15 @@ namespace Hexpanse.Domain.Economy
             return true;
         }
 
+        public bool CanSpend(double amount)
+        {
+            return amount <= Money;
+        }
+
         // 돈이 모자라면 상태를 바꾸지 않고 false를 돌려준다.
         public bool TrySpend(double amount)
         {
-            if (amount > Money)
+            if (!CanSpend(amount))
             {
                 return false;
             }
