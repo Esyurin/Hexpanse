@@ -17,7 +17,7 @@ Draft
 | --- | --- | --- | --- |
 | VS-001 | 고정 시드 지도를 화면에 그리기 | - | Done |
 | VS-002 | 카메라로 지도 둘러보기 | VS-001 | Done |
-| VS-003 | 클릭으로 영토 넓히기 | VS-002 | Pending |
+| VS-003 | 클릭으로 영토 넓히기 | VS-002 | Done |
 | VS-004 | 링 확장을 화면에 반영 | VS-003 | Pending |
 | VS-005 | 저장 데이터로 시작하기 | VS-001 | Pending |
 
@@ -173,26 +173,27 @@ Draft
 - 제외: `RingAdded` 처리(VS-004). 단, VS-003에서 중심 거리 3 타일을 획득하면 도메인은 링을 추가하므로 VS-004 전에는 새 링이 화면에 없다(임시 상태로 허용).
 
 **Implementation Tasks**
-- [ ] T-016. `HexLayoutTests`에 AC-002 추가
+- [x] T-016. `HexLayoutTests`에 AC-002 추가
   - 여러 좌표에 대해 중심에서 6방향 이웃 쪽으로 (중심 간 거리 × 0.49) 떨어진 점이 원래 좌표로 판정된다.
   - 같은 점을 두 번 판정하면 같은 결과다.
-- [ ] T-017. 픽킹
+- [x] T-017. 픽킹
   - `HexMapView.TryPickTile(Ray, out HexCoord)`: 카메라 광선 → 타일 윗면 높이 평면 교차 → `HexLayout.FromWorld` → `world.TryGetTile`로 지도 안인지 확인. 광선이 평면과 만나지 않으면 판정 없음.
-- [ ] T-018. 클릭 판정과 알림
+- [x] T-018. 클릭 판정과 알림
   - 뗄 때 드래그 상태가 아니었으면 클릭이다(EC-001).
   - `MapPointerInput`이 화면 점을 광선으로 바꿔 `HexMapView.TryPickTile`에 넘기고, 지도 안일 때만 `event Action<HexCoord> TileClicked`를 낸다(EC-002). `HexMapView`는 Inspector로 연결한다.
-- [ ] T-019. 임시 획득 연결 (FR-012)
+- [x] T-019. 임시 획득 연결 (FR-012)
   - `MapBootstrap`에서 `TileClicked`를 구독해 `world.TryClaim(coord)`를 호출한다. 확장 가능 여부는 도메인이 판정하고, 거부되면 아무 일도 없다(EC-003, EC-004). 뷰에서 확장 가능 여부를 다시 계산하지 않는다(NFR-001).
   - HEX-3에서 인구 조건 뒤로 옮길 임시 코드임을 주석과 Tasks에 남긴다.
-- [ ] T-020. `HexMapView`의 `TileClaimed` 처리
+- [x] T-020. `HexMapView`의 `TileClaimed` 처리
   - 좌표 → `HexTileView` 사전을 추가하고 `CreateTile`에서 채운다(VS-001 T-007에서 이동).
   - `Bind`에서 구독, `OnDestroy`에서 해제한다.
   - 획득 좌표 타일의 바닥을 국가 머티리얼로 바꾼다.
   - 강조 갱신: `GetExpandableTiles()`를 다시 조회해 이전 강조 집합과 비교하고, 바뀐 타일만 바닥 머티리얼을 다시 정한다.
-- [ ] T-021. 검증
+- [x] T-021. 검증
   - EditMode: AC-002 통과, 전체 회귀 없음.
   - Play 모드: 수도 이웃 클릭 → 국가색, 자원 표식 유지, 강조 집합 = 도메인 확장 가능 타일 8개(`script_eval` 대조). 드래그 끝이 확장 가능 타일이어도 획득 없음(AC-008). 지도 밖·소유 타일 클릭 시 변화 없음(AC-009).
   - 리뷰: 뷰 코드에 규칙 계산이 없다(AC-012).
+  - 구현 메모(2026-12-22): 컴파일·콘솔 오류 0, EditMode 전체 통과(AC-002 TestCase 3개 추가). Play 모드 S-03~S-07을 `script_eval`로 확인했다(지도 밖·소유·비인접 클릭 시 변화 없음, (1, 0) 획득 뒤 강조 8개 = 도메인, (2, 0) 나무 표식 유지, 타일 뷰가 없는 새 링 좌표에서도 오류 없음). 클릭·드래그 구분은 가상 마우스 입력으로도 확인했다(7px 이동 뒤 뗌과 같은 프레임 누름·뗌은 클릭, 30px 드래그와 40px 이동·뗌이 같은 프레임인 경우와 포커스 상실은 클릭 아님). AC-012는 `HexMapView`가 도메인 조회·이벤트만 쓰는 것을 코드로 확인했다. 수동 확인 M-01~M-07은 사용자가 완료했다. `MapBootstrap.OnTileClicked`의 획득 요청은 HEX-3 교체 대상이다.
 
 **Acceptance Criteria**
 - AC-002 테스트 통과.
