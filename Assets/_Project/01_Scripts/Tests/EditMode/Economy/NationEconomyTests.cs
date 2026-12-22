@@ -188,5 +188,36 @@ namespace Hexpanse.Tests.EditMode.Economy
 
             Assert.That(economy.Money, Is.EqualTo(50d).Within(1e-9));
         }
+
+        // ResourceDevelopment VS-001 S-10
+        [Test]
+        public void TrySpend_NeedsEnoughMoney()
+        {
+            var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 0d, 50d);
+            var notified = new List<double>();
+            economy.MoneyChanged += notified.Add;
+
+            Assert.That(economy.TrySpend(50.1d), Is.False);
+            Assert.That(economy.Money, Is.EqualTo(50d));
+            Assert.That(notified, Is.Empty);
+
+            Assert.That(economy.TrySpend(50d), Is.True);
+            Assert.That(economy.Money, Is.EqualTo(0d));
+            Assert.That(notified, Is.EqualTo(new[] { 0d }));
+        }
+
+        // ResourceDevelopment VS-001 S-10
+        [Test]
+        public void SetResourceIncome_AddsToPopulationIncome()
+        {
+            var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 100d);
+            var notified = new List<double>();
+            economy.IncomeChanged += notified.Add;
+
+            economy.SetResourceIncome(2d);
+
+            Assert.That(economy.IncomePerSecond, Is.EqualTo(4d));
+            Assert.That(notified, Is.EqualTo(new[] { 4d }));
+        }
     }
 }

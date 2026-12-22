@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Linq;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Map;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -57,6 +59,43 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
+            {
+                ResourceLevel actual = data.Development.GetLevel(expected.Tier, expected.Level);
+                Assert.That(data.Development.GetMaxLevel(expected.Tier), Is.EqualTo(3));
+                Assert.That((actual.Cost, actual.Income), Is.EqualTo((expected.Cost, expected.Income)));
+            }
+        }
+
+        // ResourceDevelopment VS-001 S-11
+        [Test]
+        public void TryRead_WithFewerLevels_LowersMaxLevel()
+        {
+            JObject tables = CreateTables();
+            tables["resource_levels"][2].Remove();
+
+            GameDesignData data = Read(ToBody(tables));
+
+            Assert.That(data.Development.GetMaxLevel(ResourceTier.Tier1), Is.EqualTo(2));
+            Assert.That(data.Development.GetMaxLevel(ResourceTier.Tier2), Is.EqualTo(3));
+        }
+
+        // ResourceDevelopment VS-001 S-11
+        [TestCase("tier", 4)]
+        [TestCase("level", 0)]
+        [TestCase("cost", 0)]
+        [TestCase("income", -1)]
+        public void TryRead_WithInvalidLevel_ReturnsError(string field, int value)
+        {
+            AssertRejected(tables => tables["resource_levels"].Last[field] = value);
+        }
+
+        // ResourceDevelopment VS-001 S-11
+        [Test]
+        public void TryRead_WithoutMiddleLevelOrRows_ReturnsError()
+        {
+            AssertRejected(tables => tables["resource_levels"][1].Remove());
+            AssertRejected(tables => tables["resource_levels"] = new JArray());
         }
 
         [TestCase(12345)]
@@ -123,6 +162,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         [TestCase("constants")]
         [TestCase("resource_spawns")]
+        [TestCase("resource_levels")]
         public void TryRead_WithoutUsedTable_ReturnsError(string table)
         {
             AssertRejected(tables => tables.Remove(table));
@@ -135,6 +175,10 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("resource_spawns", "tier")]
         [TestCase("resource_spawns", "chance")]
         [TestCase("resource_spawns", "guaranteed")]
+        [TestCase("resource_levels", "tier")]
+        [TestCase("resource_levels", "level")]
+        [TestCase("resource_levels", "cost")]
+        [TestCase("resource_levels", "income")]
         public void TryRead_WithoutField_ReturnsError(string table, string field)
         {
             AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));
@@ -142,6 +186,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         [TestCase("constants")]
         [TestCase("resource_spawns")]
+        [TestCase("resource_levels")]
         public void TryRead_WithNullRow_ReturnsError(string table)
         {
             AssertRejected(tables => ((JArray)tables[table]).Add(JValue.CreateNull()));

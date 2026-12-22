@@ -28,9 +28,16 @@ namespace Hexpanse.Domain.Economy
         /// <summary>돈이 바뀐 직후 새 돈을 알린다.</summary>
         public event Action<double> MoneyChanged;
 
+        /// <summary>초당 수입이 바뀐 직후 새 수입을 알린다.</summary>
+        public event Action<double> IncomeChanged;
+
         public double Population { get; private set; }
         public double Money { get; private set; }
-        public double IncomePerSecond => Population * _config.IncomePerPopulation;
+
+        /// <summary>개발한 자원 타일의 초당 수입 합.</summary>
+        public double ResourceIncomePerSecond { get; private set; }
+
+        public double IncomePerSecond => (Population * _config.IncomePerPopulation) + ResourceIncomePerSecond;
 
         // 소유 타일이 아니면 상태를 바꾸지 않고 false를 돌려준다 (FR-003).
         public bool TryClickTile(HexCoord coord)
@@ -42,10 +49,36 @@ namespace Hexpanse.Domain.Economy
 
             Population += _config.PopulationPerClick;
             PopulationChanged?.Invoke(Population);
+            IncomeChanged?.Invoke(IncomePerSecond);
             return true;
         }
 
-        // 지난 시간의 수입을 현재 인구로 반영한다. 인구가 바뀌기 전에 먼저 불러야 한다 (Spec 5.3).
+        public bool CanSpend(double amount)
+        {
+            return amount <= Money;
+        }
+
+        // 돈이 모자라면 상태를 바꾸지 않고 false를 돌려준다.
+        public bool TrySpend(double amount)
+        {
+            if (!CanSpend(amount))
+            {
+                return false;
+            }
+
+            Money -= amount;
+            MoneyChanged?.Invoke(Money);
+            return true;
+        }
+
+        // 바뀌기 전의 수입을 먼저 반영(Advance)한 뒤에 불러야 한다. 합계는 ResourceDevelopment만 계산해 넘긴다.
+        public void SetResourceIncome(double incomePerSecond)
+        {
+            ResourceIncomePerSecond = incomePerSecond;
+            IncomeChanged?.Invoke(IncomePerSecond);
+        }
+
+        // 지난 시간의 수입을 현재 초당 수입으로 반영한다. 인구나 개발 수입이 바뀌기 전에 먼저 불러야 한다 (Spec 5.3).
         public void Advance(double elapsedSeconds)
         {
             if (elapsedSeconds <= 0d)

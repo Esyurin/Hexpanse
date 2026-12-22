@@ -11,7 +11,7 @@ namespace Hexpanse.Tests.EditMode.Network
     {
         private const string PlayerPath = "/player";
         private const string ValidBody =
-            "{\"data\":{\"save_version\":1,\"population\":1,\"money\":2,\"map\":{\"seed\":7,\"radius\":4},\"owned_tiles\":[{\"q\":0,\"r\":0}]}}";
+            "{\"data\":{\"save_version\":1,\"population\":1,\"money\":2,\"map\":{\"seed\":7,\"radius\":4},\"owned_tiles\":[{\"q\":0,\"r\":0}],\"resources\":[]}}";
 
         private FakeServerTransport _transport;
         private AuthSession _session;

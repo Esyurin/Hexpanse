@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Map;
 using Newtonsoft.Json;
 
@@ -41,7 +42,18 @@ namespace Hexpanse.Network
                 ownedTiles.Add(new HexCoord(tile.Q, tile.R));
             }
 
-            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money);
+            var developedTiles = new List<DevelopedTile>(data.Resources.Count);
+            foreach (DevelopedTileDto tile in data.Resources)
+            {
+                if (tile == null)
+                {
+                    return false;
+                }
+
+                developedTiles.Add(new DevelopedTile(new HexCoord(tile.Q, tile.R), tile.Level));
+            }
+
+            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles);
             return true;
         }
 
@@ -54,6 +66,12 @@ namespace Hexpanse.Network
                 ownedTiles.Add(new TileCoordDto { Q = coord.Q, R = coord.R });
             }
 
+            var resources = new List<DevelopedTileDto>(saveData.DevelopedTiles.Count);
+            foreach (DevelopedTile tile in saveData.DevelopedTiles)
+            {
+                resources.Add(new DevelopedTileDto { Q = tile.Coord.Q, R = tile.Coord.R, Level = tile.Level });
+            }
+
             return JsonConvert.SerializeObject(new PlayerDataDto
             {
                 SaveVersion = CurrentSaveVersion,
@@ -61,6 +79,7 @@ namespace Hexpanse.Network
                 Money = saveData.Money,
                 Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
                 OwnedTiles = ownedTiles,
+                Resources = resources,
             });
         }
     }

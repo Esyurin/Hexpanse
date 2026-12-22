@@ -17,7 +17,17 @@
                     { ""key"": ""start_radius"", ""value"": 4 }
                 ],
                 ""facilities"": [ { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25 } ],
-                ""resource_levels"": [ { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 } ],
+                ""resource_levels"": [
+                    { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },
+                    { ""tier"": 1, ""level"": 2, ""cost"": 320, ""income"": 3 },
+                    { ""tier"": 1, ""level"": 3, ""cost"": 1280, ""income"": 9 },
+                    { ""tier"": 2, ""level"": 1, ""cost"": 320, ""income"": 4 },
+                    { ""tier"": 2, ""level"": 2, ""cost"": 1280, ""income"": 12 },
+                    { ""tier"": 2, ""level"": 3, ""cost"": 5120, ""income"": 36 },
+                    { ""tier"": 3, ""level"": 1, ""cost"": 1200, ""income"": 15 },
+                    { ""tier"": 3, ""level"": 2, ""cost"": 4800, ""income"": 45 },
+                    { ""tier"": 3, ""level"": 3, ""cost"": 19200, ""income"": 135 }
+                ],
                 ""resource_spawns"": [
                     { ""min_ring"": 1, ""max_ring"": 1, ""tier"": 1, ""chance"": 0.15, ""guaranteed"": 1 },
                     { ""min_ring"": 2, ""max_ring"": 3, ""tier"": 1, ""chance"": 0.15, ""guaranteed"": 0 },

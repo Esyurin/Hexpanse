@@ -89,7 +89,7 @@ flowchart TD
 | `population`, `money` | 저장하는 순간의 인구와 돈 |
 | `map.seed`, `map.radius` | 서버가 발급한 시드, 현재 반지름 |
 | `owned_tiles` | 수도를 포함한 모든 소유 타일 |
-| `resources`, `facilities` | 빈 목록 |
+| `resources`, `facilities` | 빈 목록 (HEX-6에서 `resources`는 개발한 자원 타일로 바뀐다. `ResourceDevelopmentSpec.md` 5.5) |
 | `settings.auto_expand`, `settings.auto_place` | `false` |
 
 - 초기 데이터는 수도 한 칸, 시작 반지름 4, 인구와 돈 0이다.
@@ -101,7 +101,7 @@ flowchart TD
 | 상황 | 동작 |
 | --- | --- |
 | 바뀐 내용이 있고 마지막 저장에서 30초가 지남 | 저장한다 |
-| 영토 확장 | 바로 저장한다 |
+| 영토 확장 | 바로 저장한다 (HEX-6에서 자원 개발을 더한다. `ResourceDevelopmentSpec.md` FR-009) |
 | 저장 요청 중에 저장할 일이 생김 | 요청이 끝난 뒤 최신 상태로 한 번 저장한다 |
 | 저장 실패 | 10초 뒤 최신 상태로 다시 저장한다. 기다리는 동안 영토를 넓혀도 바로 보내지 않고 다음 재시도에 함께 저장한다 |
 | 바뀐 내용이 없음 | 저장하지 않는다 |

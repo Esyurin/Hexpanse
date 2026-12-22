@@ -136,6 +136,7 @@ flowchart TD
 - `resource_spawns`가 비어 있음
 - `start_radius`가 정수가 아님
 - HexMap, Economy, Expansion의 수치 검증이 거부함
+- (HEX-6에서 `resource_levels`의 조건을 더한다. `ResourceDevelopmentSpec.md` 5.4)
 
 ## 6. Edge Cases
 

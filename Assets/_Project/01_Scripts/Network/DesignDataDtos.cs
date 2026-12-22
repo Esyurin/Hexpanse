@@ -17,6 +17,7 @@ namespace Hexpanse.Network
     {
         [Preserve, JsonProperty("constants", Required = Required.Always)] public List<DesignConstantDto> Constants { get; set; }
         [Preserve, JsonProperty("resource_spawns", Required = Required.Always)] public List<ResourceSpawnDto> ResourceSpawns { get; set; }
+        [Preserve, JsonProperty("resource_levels", Required = Required.Always)] public List<ResourceLevelDto> ResourceLevels { get; set; }
     }
 
     [Preserve]
@@ -35,5 +36,14 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("tier", Required = Required.Always)] public int Tier { get; set; }
         [Preserve, JsonProperty("chance", Required = Required.Always)] public double Chance { get; set; }
         [Preserve, JsonProperty("guaranteed", Required = Required.Always)] public int Guaranteed { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class ResourceLevelDto
+    {
+        [Preserve, JsonProperty("tier", Required = Required.Always)] public int Tier { get; set; }
+        [Preserve, JsonProperty("level", Required = Required.Always)] public int Level { get; set; }
+        [Preserve, JsonProperty("cost", Required = Required.Always)] public double Cost { get; set; }
+        [Preserve, JsonProperty("income", Required = Required.Always)] public double Income { get; set; }
     }
 }

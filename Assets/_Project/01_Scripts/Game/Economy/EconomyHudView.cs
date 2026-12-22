@@ -20,9 +20,10 @@ namespace Hexpanse.Game.Economy
             _economy = economy;
             ShowPopulation(_economy.Population);
             ShowMoney(_economy.Money);
-            ShowIncome();
-            _economy.PopulationChanged += OnPopulationChanged;
+            ShowIncome(_economy.IncomePerSecond);
+            _economy.PopulationChanged += ShowPopulation;
             _economy.MoneyChanged += ShowMoney;
+            _economy.IncomeChanged += ShowIncome;
         }
 
         private void ShowPopulation(double population)
@@ -35,16 +36,9 @@ namespace Hexpanse.Game.Economy
             _moneyText.text = EconomyNumberFormat.FormatAmount(money);
         }
 
-        private void ShowIncome()
+        private void ShowIncome(double incomePerSecond)
         {
-            _incomeText.text = EconomyNumberFormat.FormatRate(_economy.IncomePerSecond);
-        }
-
-        // 초당 수입은 인구가 바뀔 때만 달라진다.
-        private void OnPopulationChanged(double population)
-        {
-            ShowPopulation(population);
-            ShowIncome();
+            _incomeText.text = EconomyNumberFormat.FormatRate(incomePerSecond);
         }
 
         private void OnDestroy()
@@ -52,8 +46,9 @@ namespace Hexpanse.Game.Economy
             // 저장 데이터가 거부되면 연결 없이 파괴될 수 있다.
             if (_economy != null)
             {
-                _economy.PopulationChanged -= OnPopulationChanged;
+                _economy.PopulationChanged -= ShowPopulation;
                 _economy.MoneyChanged -= ShowMoney;
+                _economy.IncomeChanged -= ShowIncome;
             }
         }
     }
