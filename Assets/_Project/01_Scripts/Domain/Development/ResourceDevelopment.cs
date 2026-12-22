@@ -18,7 +18,7 @@ namespace Hexpanse.Domain.Development
         // 1단계 이상인 타일만 담는다.
         private readonly Dictionary<HexCoord, int> _levelByCoord = new();
 
-        // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 이벤트도 발행하지 않는다 (Spec 5.5).
+        // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 개발 알림도 내지 않는다 (Spec 5.5).
         public ResourceDevelopment(HexWorld world, NationEconomy economy, DevelopmentConfig config, IEnumerable<DevelopedTile> developedTiles)
         {
             _world = world;
