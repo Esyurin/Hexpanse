@@ -37,6 +37,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
         [SerializeField] private FacilityPreviewView _facilityPreview;
+        [SerializeField] private AutoExpandToggle _autoExpandToggle;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -200,6 +201,7 @@ namespace Hexpanse.Game.Map
         private void BeginGame()
         {
             _expansion = new TerritoryExpansion(_world, _economy, _designData.Expansion);
+            var autoExpansion = new AutoExpansion(_world, _economy, _expansion, count => UnityEngine.Random.Range(0, count));
 
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             _cameraRig.ResetView();
@@ -216,6 +218,7 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _placementPanel.Bind(_placement, _economyTicker);
             _autoPlaceToggle.Bind(_placement);
+            _autoExpandToggle.Bind(autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
