@@ -1,19 +1,23 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Auth;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Expansion;
+using Hexpanse.Game.PlayerData;
+using Hexpanse.Network;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Hexpanse.Game.Map
 {
     /// <summary>
-    /// 시작 담당. 시드와 기획 데이터로 지도 도메인을 만들고 뷰와 카메라를 초기화한다.
-    /// 서버 연동 전에는 고정 시드와 HexMapSpec 5.2 기본값을 쓴다 (FR-018).
+    /// 시작 담당. 유저 데이터를 불러와 도메인을 복원하고 뷰와 카메라를 연결한다 (PlayerData ADR-001).
+    /// 로그인을 생략하면 씬의 개발용 시작값을 쓴다. 기획 데이터 연동 전에는 HexMapSpec 5.2 기본값을 쓴다.
     /// </summary>
     public sealed class MapBootstrap : MonoBehaviour
     {
@@ -23,7 +27,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private EconomyHudView _economyHud;
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private EconomyTicker _economyTicker;
-        [SerializeField] private int _seed = 12345;
+        [SerializeField] private PlayerLoadScreen _loadScreen;
+        [SerializeField] private int _seed = 12345; // 로그인을 생략했을 때만 쓴다
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
         private List<ResourceSpawnRuleSettings> _spawnRules = new()
@@ -48,7 +53,7 @@ namespace Hexpanse.Game.Map
         private NationEconomy _economy;
         private TerritoryExpansion _expansion;
 
-        // 시드·기획 데이터의 공급원. 서버 연동 때 이 메서드와 시드 출처만 바꾼다.
+        // 지도 기획 데이터의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다.
         private MapConfig CreateConfig()
         {
             var rules = new List<ResourceSpawnRule>(_spawnRules.Count);
@@ -60,7 +65,7 @@ namespace Hexpanse.Game.Map
             return new MapConfig(_startRadius, rules);
         }
 
-        // 경제 수치의 공급원. 서버 연동 때 이 메서드만 바꾼다 (Economy FR-005).
+        // 경제 수치의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다 (Economy FR-005).
         private EconomyConfig CreateEconomyConfig()
         {
             return new EconomyConfig(_populationPerClick, _incomePerPopulation);
@@ -72,51 +77,40 @@ namespace Hexpanse.Game.Map
             return new ExpansionConfig(_expansionBase, _expansionExponent);
         }
 
-        // 개발용 저장 데이터 입력이 비어 있으면 새 게임, 있으면 복원으로 만든다 (FR-019).
-        // HEX-4에서 저장 데이터 입력을 서버에서 받은 데이터로 바꾼다.
-        private bool TryCreateWorld(MapConfig config, out HexWorld world)
+        // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
+        private PlayerSaveData CreateDevSaveData()
         {
-            // 한쪽만 채운 입력은 실수이므로 복원으로 넘겨 도메인이 거부하게 한다.
+            // 한쪽만 채운 입력은 실수이므로 그대로 넘겨 도메인이 거부하게 한다.
             if (_savedRadius == 0 && _savedOwned.Count == 0)
             {
-                world = HexWorld.CreateNew(_seed, config);
-                return true;
+                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney);
             }
 
-            var owned = new List<HexCoord>(_savedOwned.Count);
+            var ownedTiles = new List<HexCoord>(_savedOwned.Count);
             foreach (Vector2Int coord in _savedOwned)
             {
-                owned.Add(new HexCoord(coord.x, coord.y));
+                ownedTiles.Add(new HexCoord(coord.x, coord.y));
             }
 
-            try
-            {
-                world = HexWorld.Restore(_seed, _savedRadius, owned, config);
-                return true;
-            }
-            catch (ArgumentException exception)
-            {
-                // 새 게임으로 대신 시작하지 않는다 (EC-011).
-                Debug.LogError($"저장 데이터로 시작할 수 없다: {exception.Message}", this);
-                world = null;
-                return false;
-            }
+            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney);
         }
 
-        // 개발용 시작 인구와 돈으로 경제를 만든다. 지도 저장 데이터와 따로 적용하며, 0이면 새 게임과 같다.
-        // HEX-4에서 시작 인구와 돈을 서버에서 받은 데이터로 바꾼다.
-        private bool TryCreateEconomy(HexWorld world, EconomyConfig config, out NationEconomy economy)
+        private bool TryRestore(PlayerSaveData saveData)
         {
+            // 기획 수치의 오류를 저장 데이터의 문제로 기록하지 않도록 따로 만든다.
+            MapConfig mapConfig = CreateConfig();
+            EconomyConfig economyConfig = CreateEconomyConfig();
             try
             {
-                economy = new NationEconomy(world, config, _savedPopulation, _savedMoney);
+                HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, mapConfig);
+                _economy = new NationEconomy(world, economyConfig, saveData.Population, saveData.Money);
+                _world = world;
                 return true;
             }
-            catch (ArgumentException exception)
+            catch (Exception exception) when (exception is ArgumentException or OverflowException)
             {
-                // 0으로 대신 시작하지 않는다 (Economy EC-005).
+                // 새 게임으로 대신 시작하지 않는다 (PlayerData FR-004).
                 Debug.LogError($"저장 데이터로 시작할 수 없다: {exception.Message}", this);
-                economy = null;
                 return false;
             }
         }
@@ -143,31 +137,8 @@ namespace Hexpanse.Game.Map
             _cameraRig.SetMapRadius(newRadius, _mapView.TileSize);
         }
 
-        private void Start()
+        private void BeginGame()
         {
-            if (!AuthServices.CanEnterGame)
-            {
-                // 씬은 이번 프레임이 끝난 뒤에 바뀌므로 그 사이의 입력을 막는다 (Auth FR-005).
-                _pointerInput.enabled = false;
-                SceneManager.LoadScene(SceneNames.Login);
-                return;
-            }
-
-            MapConfig config = CreateConfig();
-            if (!TryCreateWorld(config, out _world))
-            {
-                // 도메인이 없는 동안 클릭과 카메라 조작을 막는다.
-                _pointerInput.enabled = false;
-                return;
-            }
-
-            EconomyConfig economyConfig = CreateEconomyConfig();
-            if (!TryCreateEconomy(_world, economyConfig, out _economy))
-            {
-                _pointerInput.enabled = false;
-                return;
-            }
-
             _expansion = new TerritoryExpansion(_world, _economy, CreateExpansionConfig());
 
             _mapView.Bind(_world, _expansion);
@@ -178,6 +149,55 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
+
+            _pointerInput.enabled = true;
+            _loadScreen.Hide();
+        }
+
+        private async UniTaskVoid LoadAndBeginAsync(CancellationToken cancellationToken)
+        {
+            PlayerSaveData saveData;
+            if (AuthServices.IsLoginSkipped)
+            {
+                saveData = CreateDevSaveData();
+            }
+            else
+            {
+                _loadScreen.ShowLoading();
+                PlayerLoadResult result = await new PlayerDataLoader(AuthServices.Session).LoadAsync(cancellationToken);
+                switch (result.Status)
+                {
+                    case PlayerLoadStatus.SessionEnded:
+                        // 로그인 씬으로 보내는 일은 SessionExpiryHandler가 한다.
+                        return;
+                    case PlayerLoadStatus.Failed:
+                        _loadScreen.ShowFailure();
+                        return;
+                }
+
+                saveData = result.SaveData;
+            }
+
+            if (!TryRestore(saveData))
+            {
+                _loadScreen.ShowFailure();
+                return;
+            }
+
+            BeginGame();
+        }
+
+        private void Start()
+        {
+            // 도메인이 없는 동안 클릭과 카메라 조작을 막는다.
+            _pointerInput.enabled = false;
+            if (!AuthServices.CanEnterGame)
+            {
+                SceneManager.LoadScene(SceneNames.Login);
+                return;
+            }
+
+            LoadAndBeginAsync(destroyCancellationToken).Forget();
         }
 
         private void OnDestroy()

@@ -25,20 +25,21 @@ namespace Hexpanse.Game.Auth
         public static ServerWakeUp WakeUp => s_wakeUp ??= new ServerWakeUp(Transport, StartupRetry);
         public static AuthSession Session => s_session ??= new AuthSession(Transport, new PlayerPrefsSessionStore());
 
-        /// <summary>게임 씬에 들어갈 수 있는지. 로그인 씬과 게임 씬이 같은 조건을 쓴다.</summary>
-        public static bool CanEnterGame
+        /// <summary>에디터에서 로그인을 생략했는지. 빌드에서는 항상 거짓이다.</summary>
+        public static bool IsLoginSkipped
         {
             get
             {
 #if UNITY_EDITOR
-                if (DevAuthOptions.ShouldSkipLogin)
-                {
-                    return true;
-                }
+                return DevAuthOptions.ShouldSkipLogin;
+#else
+                return false;
 #endif
-                return Session.IsLoggedIn;
             }
         }
+
+        /// <summary>게임 씬에 들어갈 수 있는지. 로그인 씬과 게임 씬이 같은 조건을 쓴다.</summary>
+        public static bool CanEnterGame => IsLoginSkipped || Session.IsLoggedIn;
 
         /// <summary>다음 로그인 화면에 세션 만료 안내를 남긴다.</summary>
         public static void LeaveExpiryNotice()
