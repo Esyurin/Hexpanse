@@ -28,6 +28,7 @@ Level 2
 | 구분 | 폴더 | 네임스페이스 |
 | --- | --- | --- |
 | 도메인 | `Assets/_Project/01_Scripts/Domain/Expansion/` | `Hexpanse.Domain.Expansion` |
+| 화면 | `Assets/_Project/01_Scripts/Game/Expansion/` | `Hexpanse.Game.Expansion` |
 | 테스트 | `Assets/_Project/01_Scripts/Tests/EditMode/Expansion/` | `Hexpanse.Tests.EditMode.Expansion` |
 
 ```mermaid
@@ -39,9 +40,12 @@ classDiagram
     class HexMapView {
         강조 집합
     }
+    class ExpansionHudView {
+        확장 문구
+    }
     class TerritoryExpansion {
         <<Domain>>
-        기준 인구·조건·확장
+        기준 인구·남은 인구·조건·확장
     }
     class ExpansionConfig {
         <<Domain>>
@@ -55,6 +59,8 @@ classDiagram
     }
     MapBootstrap --> TerritoryExpansion : 생성·클릭 전달
     MapBootstrap --> HexMapView : Bind
+    MapBootstrap --> ExpansionHudView : Bind
+    ExpansionHudView --> TerritoryExpansion : 조건·남은 인구 조회·이벤트 구독
     HexMapView --> TerritoryExpansion : 얻을 수 있는 타일 조회·이벤트 구독
     HexMapView --> HexWorld : 타일 조회·이벤트 구독
     TerritoryExpansion --> ExpansionConfig
@@ -75,4 +81,4 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 인구를 채워야 영토 넓히기 | `ExpansionDesign_VS001.md` | 구현 완료 |
-| VS-002 다음 확장까지 남은 인구 보기 | - | VS-001 구현 뒤 작성 |
+| VS-002 다음 확장까지 남은 인구 보기 | `ExpansionDesign_VS002.md` | 설계 완료 |
