@@ -66,5 +66,5 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 자원 타일을 개발해 수입 늘리기 | `ResourceDevelopmentDesign_VS001.md` | 구현 완료 |
-| VS-002 다시 접속해도 개발 상태 유지하기 | `ResourceDevelopmentDesign_VS002.md` | 설계 완료 |
-| VS-003 개발 단계와 비용을 지도에서 보기 | VS-002 구현 뒤 작성 | - |
+| VS-002 다시 접속해도 개발 상태 유지하기 | `ResourceDevelopmentDesign_VS002.md` | 구현 완료 |
+| VS-003 개발 단계와 비용을 지도에서 보기 | `ResourceDevelopmentDesign_VS003.md` | 설계 완료 |
