@@ -170,11 +170,11 @@ namespace Hexpanse.Game.Map
                 switch (designResult.Status)
                 {
                     case DesignLoadStatus.Unavailable:
-                        _loadScreen.ShowUnavailable();
+                        _loadScreen.ShowDesignUnavailable();
                         return;
                     case DesignLoadStatus.Unreadable:
                         Debug.LogError($"기획 데이터를 쓸 수 없다: {designResult.Error}", this);
-                        _loadScreen.ShowUnreadable();
+                        _loadScreen.ShowDesignUnreadable();
                         return;
                 }
 
