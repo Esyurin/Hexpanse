@@ -177,10 +177,10 @@ Draft
   - 여러 좌표에 대해 중심에서 6방향 이웃 쪽으로 (중심 간 거리 × 0.49) 떨어진 점이 원래 좌표로 판정된다.
   - 같은 점을 두 번 판정하면 같은 결과다.
 - [ ] T-017. 픽킹
-  - `MapPointerInput`(또는 별도 헬퍼): 화면 점 → 카메라 광선 → 타일 윗면 높이 평면 교차 → `HexLayout.FromWorld`. 광선이 평면과 만나지 않으면 판정 없음.
+  - `HexMapView.TryPickTile(Ray, out HexCoord)`: 카메라 광선 → 타일 윗면 높이 평면 교차 → `HexLayout.FromWorld` → `world.TryGetTile`로 지도 안인지 확인. 광선이 평면과 만나지 않으면 판정 없음.
 - [ ] T-018. 클릭 판정과 알림
   - 뗄 때 드래그 상태가 아니었으면 클릭이다(EC-001).
-  - 판정 좌표가 `world.TryGetTile`로 지도 안일 때만 `event Action<HexCoord> TileClicked`를 낸다(EC-002).
+  - `MapPointerInput`이 화면 점을 광선으로 바꿔 `HexMapView.TryPickTile`에 넘기고, 지도 안일 때만 `event Action<HexCoord> TileClicked`를 낸다(EC-002). `HexMapView`는 Inspector로 연결한다.
 - [ ] T-019. 임시 획득 연결 (FR-012)
   - `MapBootstrap`에서 `TileClicked`를 구독해 `world.TryClaim(coord)`를 호출한다. 확장 가능 여부는 도메인이 판정하고, 거부되면 아무 일도 없다(EC-003, EC-004). 뷰에서 확장 가능 여부를 다시 계산하지 않는다(NFR-001).
   - HEX-3에서 인구 조건 뒤로 옮길 임시 코드임을 주석과 Tasks에 남긴다.
