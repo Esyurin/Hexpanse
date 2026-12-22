@@ -16,6 +16,7 @@ namespace Hexpanse.Game.Auth
         private static IServerTransport s_transport;
         private static StartupRetry s_startupRetry;
         private static ServerWakeUp s_wakeUp;
+        private static DesignDataLoader s_designDataLoader;
         private static AuthSession s_session;
         private static bool s_hasExpiryNotice;
 
@@ -23,6 +24,7 @@ namespace Hexpanse.Game.Auth
 
         public static StartupRetry StartupRetry => s_startupRetry ??= new StartupRetry(new RealtimeClock());
         public static ServerWakeUp WakeUp => s_wakeUp ??= new ServerWakeUp(Transport, StartupRetry);
+        public static DesignDataLoader DesignDataLoader => s_designDataLoader ??= new DesignDataLoader(Transport, StartupRetry);
         public static AuthSession Session => s_session ??= new AuthSession(Transport, new PlayerPrefsSessionStore());
 
         /// <summary>에디터에서 로그인을 생략했는지. 빌드에서는 항상 거짓이다.</summary>
@@ -73,6 +75,7 @@ namespace Hexpanse.Game.Auth
             s_transport = null;
             s_startupRetry = null;
             s_wakeUp = null;
+            s_designDataLoader = null;
             s_session = null;
             s_hasExpiryNotice = false;
         }

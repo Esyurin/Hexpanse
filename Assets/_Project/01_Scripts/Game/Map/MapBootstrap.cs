@@ -16,8 +16,8 @@ using UnityEngine.SceneManagement;
 namespace Hexpanse.Game.Map
 {
     /// <summary>
-    /// 시작 담당. 유저 데이터를 불러와 도메인을 복원하고 뷰와 카메라를 연결한다 (PlayerData ADR-001).
-    /// 로그인을 생략하면 씬의 개발용 시작값을 쓴다. 기획 데이터 연동 전에는 HexMapSpec 5.2 기본값을 쓴다.
+    /// 시작 담당. 기획 데이터와 유저 데이터를 차례로 불러와 도메인을 복원하고 뷰와 카메라를 연결한다 (DesignData ADR-002).
+    /// 씬의 기획 수치와 저장 데이터는 에디터에서 로그인을 생략했을 때만 쓴다.
     /// </summary>
     public sealed class MapBootstrap : MonoBehaviour
     {
@@ -29,7 +29,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
-        [SerializeField] private int _seed = 12345; // 로그인을 생략했을 때만 쓴다
+        [SerializeField, Header("Dev (Login Skipped)")] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
         private List<ResourceSpawnRuleSettings> _spawnRules = new()
@@ -50,12 +50,12 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _savedPopulation;
         [SerializeField] private double _savedMoney;
 
+        private GameDesignData _designData;
         private HexWorld _world;
         private NationEconomy _economy;
         private TerritoryExpansion _expansion;
 
-        // 지도 기획 데이터의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다.
-        private MapConfig CreateConfig()
+        private MapConfig CreateDevMapConfig()
         {
             var rules = new List<ResourceSpawnRule>(_spawnRules.Count);
             foreach (ResourceSpawnRuleSettings settings in _spawnRules)
@@ -66,16 +66,13 @@ namespace Hexpanse.Game.Map
             return new MapConfig(_startRadius, rules);
         }
 
-        // 경제 수치의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다 (Economy FR-005).
-        private EconomyConfig CreateEconomyConfig()
+        // 로그인을 생략했을 때만 쓴다. 실제 로그인에서 받지 못한 수치를 대신하지 않는다 (DesignData FR-006).
+        private GameDesignData CreateDevDesignData()
         {
-            return new EconomyConfig(_populationPerClick, _incomePerPopulation);
-        }
-
-        // 확장 기준 인구 수치의 공급원. 기획 데이터 연동 때 이 메서드만 바꾼다 (Expansion FR-002).
-        private ExpansionConfig CreateExpansionConfig()
-        {
-            return new ExpansionConfig(_expansionBase, _expansionExponent);
+            return new GameDesignData(
+                CreateDevMapConfig(),
+                new EconomyConfig(_populationPerClick, _incomePerPopulation),
+                new ExpansionConfig(_expansionBase, _expansionExponent));
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -98,13 +95,10 @@ namespace Hexpanse.Game.Map
 
         private bool TryRestore(PlayerSaveData saveData)
         {
-            // 기획 수치의 오류를 저장 데이터의 문제로 기록하지 않도록 따로 만든다.
-            MapConfig mapConfig = CreateConfig();
-            EconomyConfig economyConfig = CreateEconomyConfig();
             try
             {
-                HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, mapConfig);
-                _economy = new NationEconomy(world, economyConfig, saveData.Population, saveData.Money);
+                HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
+                _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
                 _world = world;
                 return true;
             }
@@ -140,7 +134,7 @@ namespace Hexpanse.Game.Map
 
         private void BeginGame()
         {
-            _expansion = new TerritoryExpansion(_world, _economy, CreateExpansionConfig());
+            _expansion = new TerritoryExpansion(_world, _economy, _designData.Expansion);
 
             _mapView.Bind(_world, _expansion);
             _cameraRig.ResetView();
@@ -166,11 +160,25 @@ namespace Hexpanse.Game.Map
             PlayerSaveData saveData;
             if (AuthServices.IsLoginSkipped)
             {
+                _designData = CreateDevDesignData();
                 saveData = CreateDevSaveData();
             }
             else
             {
                 _loadScreen.ShowLoading();
+                DesignLoadResult designResult = await AuthServices.DesignDataLoader.LoadAsync(cancellationToken);
+                switch (designResult.Status)
+                {
+                    case DesignLoadStatus.Unavailable:
+                        _loadScreen.ShowUnavailable();
+                        return;
+                    case DesignLoadStatus.Unreadable:
+                        Debug.LogError($"기획 데이터를 쓸 수 없다: {designResult.Error}", this);
+                        _loadScreen.ShowUnreadable();
+                        return;
+                }
+
+                _designData = designResult.Data;
                 PlayerLoadResult result = await new PlayerDataLoader(AuthServices.Session, AuthServices.StartupRetry).LoadAsync(cancellationToken);
                 switch (result.Status)
                 {
