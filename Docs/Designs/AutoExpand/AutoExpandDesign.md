@@ -65,5 +65,5 @@ classDiagram
 
 | VS | 문서 | 상태 |
 | --- | --- | --- |
-| VS-001 켜 두면 영토가 저절로 넓어지기 | `AutoExpandDesign_VS001.md` | 구현 대기 |
+| VS-001 켜 두면 영토가 저절로 넓어지기 | `AutoExpandDesign_VS001.md` | 구현 완료 |
 | VS-002 다시 접속해도 자동 확장 설정 유지하기 | VS-001 구현 뒤 작성 | - |
