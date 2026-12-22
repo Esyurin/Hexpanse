@@ -147,12 +147,6 @@ namespace Hexpanse.Game.Auth
 
         private void Start()
         {
-            if (AuthServices.CanEnterGame)
-            {
-                SceneManager.LoadScene(SceneNames.Game);
-                return;
-            }
-
             _emailInput.onValidateInput = FilterCharacter;
             _passwordInput.onValidateInput = FilterCharacter;
             _passwordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);

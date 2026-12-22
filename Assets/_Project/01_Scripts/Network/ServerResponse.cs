@@ -16,5 +16,8 @@
         public long StatusCode { get; }
         public string Body { get; }
         public bool IsSuccess => StatusCode is >= 200 and < 300;
+
+        /// <summary>잠시 뒤 다시 보내면 성공할 수 있는 실패 (Auth Spec 5.2)</summary>
+        public bool IsTemporaryFailure => StatusCode is 0 or 502 or 503 or 504;
     }
 }

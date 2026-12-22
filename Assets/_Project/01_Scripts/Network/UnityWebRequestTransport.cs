@@ -17,26 +17,38 @@ namespace Hexpanse.Network
             _baseUrl = baseUrl;
         }
 
-        public async UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
+        private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request, int timeoutSeconds, CancellationToken cancellationToken)
         {
-            using UnityWebRequest request = UnityWebRequest.Post(_baseUrl + path, jsonBody, "application/json");
-            request.timeout = timeoutSeconds;
-
-            try
+            using (request)
             {
-                await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
-            }
-            catch (UnityWebRequestException)
-            {
-                // 4xx와 5xx도 이 예외로 온다. 아래에서 상태 코드로 구분한다.
-            }
+                request.timeout = timeoutSeconds;
 
-            if (request.result is UnityWebRequest.Result.ConnectionError or UnityWebRequest.Result.DataProcessingError)
-            {
-                return ServerResponse.ConnectionFailure;
-            }
+                try
+                {
+                    await request.SendWebRequest().ToUniTask(cancellationToken: cancellationToken);
+                }
+                catch (UnityWebRequestException)
+                {
+                    // 4xx와 5xx도 이 예외로 온다. 아래에서 상태 코드로 구분한다.
+                }
 
-            return new ServerResponse(request.responseCode, request.downloadHandler.text);
+                if (request.result is UnityWebRequest.Result.ConnectionError or UnityWebRequest.Result.DataProcessingError)
+                {
+                    return ServerResponse.ConnectionFailure;
+                }
+
+                return new ServerResponse(request.responseCode, request.downloadHandler.text);
+            }
+        }
+
+        public UniTask<ServerResponse> GetAsync(string path, int timeoutSeconds, CancellationToken cancellationToken)
+        {
+            return SendAsync(UnityWebRequest.Get(_baseUrl + path), timeoutSeconds, cancellationToken);
+        }
+
+        public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
+        {
+            return SendAsync(UnityWebRequest.Post(_baseUrl + path, jsonBody, "application/json"), timeoutSeconds, cancellationToken);
         }
     }
 }

@@ -45,9 +45,13 @@ namespace Hexpanse.Network
 
         public static AuthFailure Parse(ServerResponse response)
         {
+            if (response.IsTemporaryFailure)
+            {
+                return AuthFailure.ConnectionFailed;
+            }
+
             return response.StatusCode switch
             {
-                0 or 502 or 503 or 504 => AuthFailure.ConnectionFailed,
                 400 => ParseRejection(response.Body),
                 401 => AuthFailure.InvalidCredentials,
                 429 => AuthFailure.RateLimited,

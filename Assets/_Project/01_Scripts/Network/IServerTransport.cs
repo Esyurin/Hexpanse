@@ -8,6 +8,7 @@ namespace Hexpanse.Network
     /// </summary>
     public interface IServerTransport
     {
+        UniTask<ServerResponse> GetAsync(string path, int timeoutSeconds, CancellationToken cancellationToken);
         UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken);
     }
 }

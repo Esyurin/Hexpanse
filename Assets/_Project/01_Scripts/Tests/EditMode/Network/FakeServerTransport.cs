@@ -26,14 +26,24 @@ namespace Hexpanse.Tests.EditMode.Network
             _queuedResponses.Enqueue(response);
         }
 
-        public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
+        private UniTask<ServerResponse> Respond(string path, int timeoutSeconds)
         {
             RequestCount++;
             LastPath = path;
             _paths.Add(path);
-            LastJsonBody = jsonBody;
             LastTimeoutSeconds = timeoutSeconds;
             return UniTask.FromResult(_queuedResponses.Count > 0 ? _queuedResponses.Dequeue() : NextResponse);
+        }
+
+        public UniTask<ServerResponse> GetAsync(string path, int timeoutSeconds, CancellationToken cancellationToken)
+        {
+            return Respond(path, timeoutSeconds);
+        }
+
+        public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
+        {
+            LastJsonBody = jsonBody;
+            return Respond(path, timeoutSeconds);
         }
     }
 }
