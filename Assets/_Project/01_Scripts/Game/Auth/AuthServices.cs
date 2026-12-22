@@ -1,0 +1,53 @@
+﻿using Hexpanse.Network;
+using UnityEngine;
+
+namespace Hexpanse.Game.Auth
+{
+    /// <summary>
+    /// 앱에서 하나뿐인 로그인 세션을 만들고 씬이 바뀌어도 유지한다 (Auth ADR-001).
+    /// </summary>
+    public static class AuthServices
+    {
+        private const string DeployedServerUrl = "https://hexpanse-server.onrender.com";
+#if UNITY_EDITOR
+        private const string LocalServerUrl = "http://127.0.0.1:8000";
+#endif
+
+        private static AuthSession s_session;
+
+        public static AuthSession Session => s_session ??= new AuthSession(new UnityWebRequestTransport(GetServerUrl()));
+
+        /// <summary>게임 씬에 들어갈 수 있는지. 로그인 씬과 게임 씬이 같은 조건을 쓴다.</summary>
+        public static bool CanEnterGame
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (DevAuthOptions.ShouldSkipLogin)
+                {
+                    return true;
+                }
+#endif
+                return Session.IsLoggedIn;
+            }
+        }
+
+        private static string GetServerUrl()
+        {
+#if UNITY_EDITOR
+            if (DevAuthOptions.ShouldUseLocalServer)
+            {
+                return LocalServerUrl;
+            }
+#endif
+            return DeployedServerUrl;
+        }
+
+        // 도메인을 다시 불러오지 않는 Play 설정에서도 이전 실행의 로그인이 남지 않게 한다.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSession()
+        {
+            s_session = null;
+        }
+    }
+}
