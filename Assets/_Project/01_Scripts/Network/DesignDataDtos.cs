@@ -1,0 +1,39 @@
+﻿using System.Collections.Generic;
+using Newtonsoft.Json;
+using UnityEngine.Scripting;
+
+namespace Hexpanse.Network
+{
+    // GET /tables 응답 중 게임이 쓰는 테이블만 읽는다. 나머지 테이블과 version은 무시한다.
+    // 리플렉션으로만 쓰는 멤버가 IL2CPP 빌드에서 제거되지 않게 [Preserve]를 붙인다.
+    [Preserve]
+    internal sealed class DesignResponseDto
+    {
+        [Preserve, JsonProperty("tables", Required = Required.Always)] public DesignTablesDto Tables { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class DesignTablesDto
+    {
+        [Preserve, JsonProperty("constants", Required = Required.Always)] public List<DesignConstantDto> Constants { get; set; }
+        [Preserve, JsonProperty("resource_spawns", Required = Required.Always)] public List<ResourceSpawnDto> ResourceSpawns { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class DesignConstantDto
+    {
+        [Preserve, JsonProperty("key", Required = Required.Always)] public string Key { get; set; }
+        [Preserve, JsonProperty("value", Required = Required.Always)] public double Value { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class ResourceSpawnDto
+    {
+        [Preserve, JsonProperty("min_ring", Required = Required.Always)] public int MinRing { get; set; }
+        // null이면 상한이 없다. 필드가 아예 없으면 형식 오류다.
+        [Preserve, JsonProperty("max_ring", Required = Required.AllowNull)] public int? MaxRing { get; set; }
+        [Preserve, JsonProperty("tier", Required = Required.Always)] public int Tier { get; set; }
+        [Preserve, JsonProperty("chance", Required = Required.Always)] public double Chance { get; set; }
+        [Preserve, JsonProperty("guaranteed", Required = Required.Always)] public int Guaranteed { get; set; }
+    }
+}

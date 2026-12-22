@@ -1,0 +1,183 @@
+﻿using System;
+using System.Linq;
+using Hexpanse.Domain.Map;
+using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Map;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Hexpanse.Tests.EditMode.Network
+{
+    public sealed class DesignDataParserTests
+    {
+        private static JObject CreateTables()
+        {
+            return (JObject)JObject.Parse(TestDesignData.ValidBody)["tables"];
+        }
+
+        private static JObject GetConstant(JObject tables, string key)
+        {
+            return (JObject)tables["constants"].Single(row => (string)row["key"] == key);
+        }
+
+        private static string ToBody(JObject tables)
+        {
+            return new JObject { ["version"] = 2, ["tables"] = tables }.ToString();
+        }
+
+        private static GameDesignData Read(string body)
+        {
+            Assert.That(DesignDataParser.TryRead(body, out GameDesignData data, out string error), Is.True, error);
+            Assert.That(error, Is.Null);
+            return data;
+        }
+
+        private static void AssertRejected(string body)
+        {
+            Assert.That(DesignDataParser.TryRead(body, out GameDesignData data, out string error), Is.False);
+            Assert.That(data, Is.Null);
+            Assert.That(error, Is.Not.Empty);
+        }
+
+        private static void AssertRejected(Action<JObject> change)
+        {
+            JObject tables = CreateTables();
+            change(tables);
+            AssertRejected(ToBody(tables));
+        }
+
+        [Test]
+        public void TryRead_WithConfirmedValues_CreatesConfigs()
+        {
+            GameDesignData data = Read(TestDesignData.ValidBody);
+
+            Assert.That(data.Map.StartRadius, Is.EqualTo(4));
+            Assert.That(data.Map.Rules.Count, Is.EqualTo(6));
+            Assert.That(data.Economy.PopulationPerClick, Is.EqualTo(1d));
+            Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
+            Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
+            Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+        }
+
+        [TestCase(12345)]
+        [TestCase(-777)]
+        public void TryRead_WithConfirmedValues_CreatesSameMapAsDesignDocument(int seed)
+        {
+            // 링 8까지 비교해 상한이 없는 규칙도 확인한다.
+            HexWorld actual = HexWorld.Restore(seed, 8, new[] { HexCoord.Zero }, Read(TestDesignData.ValidBody).Map);
+            HexWorld expected = HexWorld.Restore(seed, 8, new[] { HexCoord.Zero }, TestMapConfigs.Default());
+
+            for (int q = -8; q <= 8; q++)
+            {
+                for (int r = Math.Max(-8, -q - 8); r <= Math.Min(8, -q + 8); r++)
+                {
+                    var coord = new HexCoord(q, r);
+                    Assert.That(actual.TryGetTile(coord, out ResourceTier actualTier), Is.True);
+                    Assert.That(expected.TryGetTile(coord, out ResourceTier expectedTier), Is.True);
+                    Assert.That(actualTier, Is.EqualTo(expectedTier), coord.ToString());
+                }
+            }
+        }
+
+        [Test]
+        public void TryRead_WithChangedValues_UsesServerValues()
+        {
+            JObject tables = CreateTables();
+            GetConstant(tables, "start_radius")["value"] = 5;
+            GetConstant(tables, "population_per_click")["value"] = 3;
+            GetConstant(tables, "income_per_population")["value"] = 1;
+            GetConstant(tables, "expansion_population_base")["value"] = 6;
+            GetConstant(tables, "expansion_population_exponent")["value"] = 1.5;
+            tables["resource_spawns"] = JArray.Parse("[{\"min_ring\":2,\"max_ring\":null,\"tier\":3,\"chance\":0.4,\"guaranteed\":2}]");
+
+            GameDesignData data = Read(ToBody(tables));
+
+            Assert.That(data.Map.StartRadius, Is.EqualTo(5));
+            ResourceSpawnRule rule = data.Map.Rules.Single();
+            Assert.That((rule.MinRing, rule.MaxRing, rule.Tier, rule.Chance, rule.Guaranteed), Is.EqualTo((2, (int?)null, ResourceTier.Tier3, 0.4d, 2)));
+            Assert.That(data.Economy.PopulationPerClick, Is.EqualTo(3d));
+            Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(1d));
+            Assert.That(data.Expansion.PopulationBase, Is.EqualTo(6d));
+            Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.5d));
+        }
+
+        [TestCase("")]
+        [TestCase("null")]
+        [TestCase("<html></html>")]
+        [TestCase("{}")]
+        [TestCase("{\"version\":1,\"tables\":{}}")]
+        public void TryRead_WithUnreadableBody_ReturnsError(string body)
+        {
+            AssertRejected(body);
+        }
+
+        [TestCase("start_radius")]
+        [TestCase("population_per_click")]
+        [TestCase("income_per_population")]
+        [TestCase("expansion_population_base")]
+        [TestCase("expansion_population_exponent")]
+        public void TryRead_WithoutUsedConstant_ReturnsError(string key)
+        {
+            AssertRejected(tables => GetConstant(tables, key).Remove());
+        }
+
+        [TestCase("constants")]
+        [TestCase("resource_spawns")]
+        public void TryRead_WithoutUsedTable_ReturnsError(string table)
+        {
+            AssertRejected(tables => tables.Remove(table));
+        }
+
+        [TestCase("constants", "key")]
+        [TestCase("constants", "value")]
+        [TestCase("resource_spawns", "min_ring")]
+        [TestCase("resource_spawns", "max_ring")]
+        [TestCase("resource_spawns", "tier")]
+        [TestCase("resource_spawns", "chance")]
+        [TestCase("resource_spawns", "guaranteed")]
+        public void TryRead_WithoutField_ReturnsError(string table, string field)
+        {
+            AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));
+        }
+
+        [TestCase("constants")]
+        [TestCase("resource_spawns")]
+        public void TryRead_WithNullRow_ReturnsError(string table)
+        {
+            AssertRejected(tables => ((JArray)tables[table]).Add(JValue.CreateNull()));
+        }
+
+        [Test]
+        public void TryRead_WithoutSpawnRows_ReturnsError()
+        {
+            AssertRejected(tables => tables["resource_spawns"] = new JArray());
+        }
+
+        [Test]
+        public void TryRead_WithDuplicateConstant_ReturnsError()
+        {
+            AssertRejected(tables => ((JArray)tables["constants"]).Add(GetConstant(tables, "start_radius").DeepClone()));
+        }
+
+        [TestCase("start_radius", 4.5)]
+        [TestCase("start_radius", 0)]
+        [TestCase("start_radius", 1e12)]
+        [TestCase("population_per_click", 0)]
+        [TestCase("income_per_population", -1)]
+        [TestCase("expansion_population_base", 0)]
+        [TestCase("expansion_population_exponent", -1)]
+        public void TryRead_WithInvalidConstant_ReturnsError(string key, double value)
+        {
+            AssertRejected(tables => GetConstant(tables, key)["value"] = value);
+        }
+
+        [TestCase("chance", 0.9)]
+        [TestCase("tier", 4)]
+        [TestCase("min_ring", 0)]
+        public void TryRead_WithInvalidSpawn_ReturnsError(string field, double value)
+        {
+            // 정수 필드에 실수를 넣으면 도메인 검증 전에 형식 오류로 거부된다.
+            AssertRejected(tables => tables["resource_spawns"].Last[field] = field == "chance" ? new JValue(value) : new JValue((int)value));
+        }
+    }
+}
