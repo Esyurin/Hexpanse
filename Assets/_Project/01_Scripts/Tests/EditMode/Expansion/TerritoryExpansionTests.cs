@@ -219,5 +219,29 @@ namespace Hexpanse.Tests.EditMode.Expansion
             Assert.That(_expansion.TryExpand(s_secondTile), Is.False);
             Assert.That(count, Is.EqualTo(2));
         }
+
+        // Facility VS-001 S-11 / AC-020, EC-006
+        [Test]
+        public void ClaimableTilesChanged_IsRaisedOnlyWhenConditionOrTerritoryChanges()
+        {
+            StartNew();
+            _economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
+            int changedCount = 0;
+            var claimableChangedAt = new List<double>();
+            _expansion.Changed += () => changedCount++;
+            _expansion.ClaimableTilesChanged += () => claimableChangedAt.Add(_economy.Population);
+
+            for (int i = 0; i < 25; i++)
+            {
+                _economy.Advance(1d);
+            }
+
+            Assert.That(changedCount, Is.EqualTo(25));
+            Assert.That(claimableChangedAt, Is.EqualTo(new[] { 20d }));
+            Assert.That(_world.OwnedTiles.Count, Is.EqualTo(1));
+
+            Assert.That(_expansion.TryExpand(s_firstTile), Is.True);
+            Assert.That(claimableChangedAt, Is.EqualTo(new[] { 20d, 25d }));
+        }
     }
 }

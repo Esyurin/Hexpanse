@@ -10,6 +10,7 @@ namespace Hexpanse.Domain.Economy
     {
         private readonly HexWorld _world;
         private readonly EconomyConfig _config;
+        private FacilityEffects _facilityEffects;
 
         public NationEconomy(HexWorld world, EconomyConfig config, double population = 0d, double money = 0d)
         {
@@ -34,10 +35,13 @@ namespace Hexpanse.Domain.Economy
         public double Population { get; private set; }
         public double Money { get; private set; }
 
-        /// <summary>개발한 자원 타일의 초당 수입 합.</summary>
+        /// <summary>클릭 한 번에 늘어나는 인구. 시설 효과를 포함한다.</summary>
+        public double PopulationPerClick => _config.PopulationPerClick + _facilityEffects.PopulationPerClick;
+
+        /// <summary>개발한 자원 타일의 초당 수입 합. 시설 효과는 들어 있지 않다.</summary>
         public double ResourceIncomePerSecond { get; private set; }
 
-        public double IncomePerSecond => (Population * _config.IncomePerPopulation) + ResourceIncomePerSecond;
+        public double IncomePerSecond => CalculateIncomePerSecond(Population);
 
         // 소유 타일이 아니면 상태를 바꾸지 않고 false를 돌려준다 (FR-003).
         public bool TryClickTile(HexCoord coord)
@@ -47,7 +51,7 @@ namespace Hexpanse.Domain.Economy
                 return false;
             }
 
-            Population += _config.PopulationPerClick;
+            Population += PopulationPerClick;
             PopulationChanged?.Invoke(Population);
             IncomeChanged?.Invoke(IncomePerSecond);
             return true;
@@ -78,7 +82,18 @@ namespace Hexpanse.Domain.Economy
             IncomeChanged?.Invoke(IncomePerSecond);
         }
 
-        // 지난 시간의 수입을 현재 초당 수입으로 반영한다. 인구나 개발 수입이 바뀌기 전에 먼저 불러야 한다 (Spec 5.3).
+        // 바뀌기 전의 시간을 먼저 반영(Advance)한 뒤에 불러야 한다. 효과는 NationFacilities만 계산해 넘긴다.
+        public void SetFacilityEffects(FacilityEffects effects)
+        {
+            double previousIncome = IncomePerSecond;
+            _facilityEffects = effects;
+            if (IncomePerSecond != previousIncome)
+            {
+                IncomeChanged?.Invoke(IncomePerSecond);
+            }
+        }
+
+        // 지난 시간의 인구와 수입을 반영한다. 인구, 개발 수입, 시설 효과가 바뀌기 전에 먼저 불러야 한다 (Spec 5.3).
         public void Advance(double elapsedSeconds)
         {
             if (elapsedSeconds <= 0d)
@@ -86,14 +101,31 @@ namespace Hexpanse.Domain.Economy
                 return;
             }
 
-            double income = IncomePerSecond;
-            if (income == 0d)
+            // 인구가 일정하게 늘어나므로 평균 인구로 그동안의 수입이 정확히 계산된다 (Facility ADR-001).
+            double grownPopulation = _facilityEffects.PopulationPerSecond * elapsedSeconds;
+            double averagePopulation = Population + (grownPopulation / 2d);
+            double earnedMoney = CalculateIncomePerSecond(averagePopulation) * elapsedSeconds;
+
+            // 알림을 받은 쪽이 어느 값을 조회해도 새 값이 되도록 둘 다 먼저 바꾼다.
+            Population += grownPopulation;
+            Money += earnedMoney;
+
+            if (earnedMoney != 0d)
             {
-                return;
+                MoneyChanged?.Invoke(Money);
             }
 
-            Money += income * elapsedSeconds;
-            MoneyChanged?.Invoke(Money);
+            if (grownPopulation != 0d)
+            {
+                PopulationChanged?.Invoke(Population);
+                IncomeChanged?.Invoke(IncomePerSecond);
+            }
+        }
+
+        private double CalculateIncomePerSecond(double population)
+        {
+            double baseIncome = (population * _config.IncomePerPopulation) + ResourceIncomePerSecond + _facilityEffects.ResourceIncomePerSecond;
+            return baseIncome * (1d + _facilityEffects.IncomeRate);
         }
 
         private static void ValidateStartAmount(double amount, string paramName)

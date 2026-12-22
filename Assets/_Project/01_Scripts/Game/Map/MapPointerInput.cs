@@ -36,6 +36,19 @@ namespace Hexpanse.Game.Map
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         }
 
+        /// <summary>마우스가 가리키는 타일을 찾는다. 지도 밖이거나 UI 위면 false. Update에서만 부른다.</summary>
+        public bool TryGetPointedTile(out HexCoord coord)
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null || IsPointerOverUi())
+            {
+                coord = default;
+                return false;
+            }
+
+            return _mapView.TryPickTile(_camera.ScreenPointToRay(mouse.position.ReadValue()), out coord);
+        }
+
         private void EndPress()
         {
             _isPressing = false;

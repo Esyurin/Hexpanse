@@ -16,7 +16,12 @@
                     { ""key"": ""population_per_click"", ""value"": 1 },
                     { ""key"": ""start_radius"", ""value"": 4 }
                 ],
-                ""facilities"": [ { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25 } ],
+                ""facilities"": [
+                    { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25 },
+                    { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2 },
+                    { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05 },
+                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0 }
+                ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },
                     { ""tier"": 1, ""level"": 2, ""cost"": 320, ""income"": 3 },

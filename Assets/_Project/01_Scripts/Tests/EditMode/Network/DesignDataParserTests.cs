@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Linq;
 using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
 using Hexpanse.Tests.EditMode.Development;
+using Hexpanse.Tests.EditMode.Facilities;
 using Hexpanse.Tests.EditMode.Map;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -98,6 +100,60 @@ namespace Hexpanse.Tests.EditMode.Network
             AssertRejected(tables => tables["resource_levels"] = new JArray());
         }
 
+        // Facility VS-001 S-12
+        [Test]
+        public void TryRead_WithConfirmedValues_CreatesFacilityConfig()
+        {
+            FacilityConfig facilities = Read(TestDesignData.ValidBody).Facilities;
+
+            foreach (FacilityStats expected in TestFacilityConfigs.DefaultStats())
+            {
+                FacilityStats actual = facilities.GetStats(expected.Kind);
+                Assert.That((actual.BaseCost, actual.CostRate, actual.Effect, actual.AdjacencyBonus),
+                    Is.EqualTo((expected.BaseCost, expected.CostRate, expected.Effect, expected.AdjacencyBonus)));
+            }
+        }
+
+        // Facility VS-001 S-12
+        [Test]
+        public void TryRead_WithChangedFacility_UsesServerValues()
+        {
+            JObject tables = CreateTables();
+            tables["facilities"][0]["base_cost"] = 50;
+            tables["facilities"][0]["effect_value"] = 3;
+
+            FacilityStats farm = Read(ToBody(tables)).Facilities.GetStats(FacilityKind.Farm);
+
+            Assert.That((farm.BaseCost, farm.Effect), Is.EqualTo((50d, 3d)));
+        }
+
+        // Facility VS-001 S-12
+        [TestCase("id", "castle")]
+        [TestCase("id", "farm")]
+        [TestCase("base_cost", 0)]
+        [TestCase("cost_rate", 0.5)]
+        [TestCase("effect_value", -1)]
+        [TestCase("adj_value", -1)]
+        public void TryRead_WithInvalidFacility_ReturnsError(string field, object value)
+        {
+            AssertRejected(tables => tables["facilities"].Last[field] = JToken.FromObject(value));
+        }
+
+        // Facility VS-001 S-12
+        [Test]
+        public void TryRead_WithMissingFacility_ReturnsError()
+        {
+            AssertRejected(tables => tables["facilities"].Last.Remove());
+            AssertRejected(tables => tables["facilities"] = new JArray());
+        }
+
+        // Facility VS-001 S-12
+        [Test]
+        public void TryRead_WithDuplicateFacility_ReturnsError()
+        {
+            AssertRejected(tables => ((JArray)tables["facilities"]).Add(tables["facilities"][0].DeepClone()));
+        }
+
         [TestCase(12345)]
         [TestCase(-777)]
         public void TryRead_WithConfirmedValues_CreatesSameMapAsDesignDocument(int seed)
@@ -163,6 +219,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("constants")]
         [TestCase("resource_spawns")]
         [TestCase("resource_levels")]
+        [TestCase("facilities")]
         public void TryRead_WithoutUsedTable_ReturnsError(string table)
         {
             AssertRejected(tables => tables.Remove(table));
@@ -179,6 +236,11 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("resource_levels", "level")]
         [TestCase("resource_levels", "cost")]
         [TestCase("resource_levels", "income")]
+        [TestCase("facilities", "id")]
+        [TestCase("facilities", "base_cost")]
+        [TestCase("facilities", "cost_rate")]
+        [TestCase("facilities", "effect_value")]
+        [TestCase("facilities", "adj_value")]
         public void TryRead_WithoutField_ReturnsError(string table, string field)
         {
             AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));
@@ -187,6 +249,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("constants")]
         [TestCase("resource_spawns")]
         [TestCase("resource_levels")]
+        [TestCase("facilities")]
         public void TryRead_WithNullRow_ReturnsError(string table)
         {
             AssertRejected(tables => ((JArray)tables[table]).Add(JValue.CreateNull()));

@@ -219,5 +219,62 @@ namespace Hexpanse.Tests.EditMode.Economy
             Assert.That(economy.IncomePerSecond, Is.EqualTo(4d));
             Assert.That(notified, Is.EqualTo(new[] { 4d }));
         }
+
+        // Facility VS-001 S-06 / AC-007, EC-007
+        [TestCase(1)]
+        [TestCase(1000)]
+        public void Advance_WithGrowingPopulation_IsIndependentOfStepCount(int stepCount)
+        {
+            var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d));
+            economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
+
+            for (int i = 0; i < stepCount; i++)
+            {
+                economy.Advance(100d / stepCount);
+            }
+
+            Assert.That(economy.Population, Is.EqualTo(100d).Within(1e-7d));
+            Assert.That(economy.Money, Is.EqualTo(100d).Within(1e-7d));
+        }
+
+        // Facility VS-001 S-09
+        [Test]
+        public void Advance_WithGrowingPopulation_NotifiesAfterBothValuesChange()
+        {
+            var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 100d);
+            economy.SetFacilityEffects(new FacilityEffects(1d, 0d, 0d, 0d));
+            var notified = new List<string>();
+            void Record(string name)
+            {
+                Assert.That(economy.Population, Is.EqualTo(101d));
+                Assert.That(economy.Money, Is.EqualTo(2.01d).Within(1e-9d));
+                notified.Add(name);
+            }
+
+            economy.MoneyChanged += _ => Record("money");
+            economy.PopulationChanged += _ => Record("population");
+            economy.IncomeChanged += _ => Record("income");
+
+            economy.Advance(1d);
+            economy.Advance(0d);
+
+            Assert.That(notified, Is.EqualTo(new[] { "money", "population", "income" }));
+        }
+
+        // Facility VS-001 S-09
+        [Test]
+        public void Advance_WithoutPopulationGrowth_NotifiesOnlyMoney()
+        {
+            var economy = new NationEconomy(CreateWorld(), new EconomyConfig(1d, 0.02d), 100d);
+            economy.SetFacilityEffects(new FacilityEffects(0d, 0d, 0d, 0d));
+            int moneyCount = 0;
+            economy.MoneyChanged += _ => moneyCount++;
+            economy.PopulationChanged += _ => Assert.Fail("인구가 바뀌지 않았다");
+            economy.IncomeChanged += _ => Assert.Fail("수입이 바뀌지 않았다");
+
+            economy.Advance(1d);
+
+            Assert.That(moneyCount, Is.EqualTo(1));
+        }
     }
 }

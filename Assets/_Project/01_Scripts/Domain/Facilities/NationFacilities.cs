@@ -1,0 +1,192 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Map;
+
+namespace Hexpanse.Domain.Facilities
+{
+    /// <summary>
+    /// 좌표별 시설을 소유하고, 배치 규칙과 이웃에 따른 효과를 계산한다 (Facility ADR-001).
+    /// </summary>
+    public sealed class NationFacilities
+    {
+        private readonly HexWorld _world;
+        private readonly NationEconomy _economy;
+        private readonly ResourceDevelopment _development;
+        private readonly FacilityConfig _config;
+        private readonly Dictionary<HexCoord, FacilityKind> _kindByCoord = new();
+
+        // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 배치 알림도 내지 않는다 (Spec 5.7).
+        public NationFacilities(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityConfig config, IEnumerable<PlacedFacility> placedFacilities)
+        {
+            _world = world;
+            _economy = economy;
+            _development = development;
+            _config = config;
+
+            Restore(placedFacilities);
+            _economy.SetFacilityEffects(CalculateEffects());
+
+            // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
+            _development.TileDeveloped += OnTileDeveloped;
+        }
+
+        /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈과 효과도 이미 바뀌어 있다.</summary>
+        public event Action<HexCoord> FacilityPlaced;
+
+        public bool TryGetFacility(HexCoord coord, out FacilityKind kind)
+        {
+            return _kindByCoord.TryGetValue(coord, out kind);
+        }
+
+        /// <summary>놓인 시설의 기록. 나중에 더 놓아도 돌려준 값은 그대로다.</summary>
+        public PlacedFacility[] GetPlacedFacilities()
+        {
+            return _kindByCoord.Select(facility => new PlacedFacility(facility.Key, facility.Value)).ToArray();
+        }
+
+        /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
+        public double GetNextCost(FacilityKind kind)
+        {
+            FacilityStats stats = _config.GetStats(kind);
+            int ownedCount = _kindByCoord.Values.Count(ownedKind => ownedKind == kind);
+            return stats.BaseCost * Math.Pow(stats.CostRate, ownedCount);
+        }
+
+        public bool CanPlaceAt(HexCoord coord)
+        {
+            // 수도의 등급은 자원 없음이라 따로 거른다.
+            return _world.IsOwned(coord)
+                && !_world.IsCapital(coord)
+                && _world.TryGetTile(coord, out ResourceTier tier)
+                && tier == ResourceTier.None
+                && !_kindByCoord.ContainsKey(coord);
+        }
+
+        public IReadOnlyList<HexCoord> GetPlaceableTiles()
+        {
+            return _world.OwnedTiles.Where(CanPlaceAt).ToArray();
+        }
+
+        /// <summary>돈이 충분하고 놓을 자리가 있는지 알린다.</summary>
+        public bool CanPurchase(FacilityKind kind)
+        {
+            // 매 프레임 불리므로 돈이 모자라면 타일을 훑지 않는다.
+            return _economy.CanSpend(GetNextCost(kind)) && _world.OwnedTiles.Any(CanPlaceAt);
+        }
+
+        /// <summary>그 자리의 시설 하나가 내는 효과. 놓기 전에 물어도 놓은 뒤와 같다 (AC-011).</summary>
+        public double CalculateOutput(FacilityKind kind, HexCoord coord)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm => CalculateFarmOutput(coord),
+                FacilityKind.Temple => CalculateTempleOutput(coord),
+                FacilityKind.Market => CalculateMarketOutput(coord),
+                FacilityKind.Mine => CalculateMineOutput(coord),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            };
+        }
+
+        // 놓을 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-004).
+        public bool TryPlace(FacilityKind kind, HexCoord coord)
+        {
+            if (!CanPlaceAt(coord) || !_economy.TrySpend(GetNextCost(kind)))
+            {
+                return false;
+            }
+
+            _kindByCoord.Add(coord, kind);
+            _economy.SetFacilityEffects(CalculateEffects());
+            FacilityPlaced?.Invoke(coord);
+            return true;
+        }
+
+        private void Restore(IEnumerable<PlacedFacility> placedFacilities)
+        {
+            var restored = new HashSet<HexCoord>();
+            foreach (PlacedFacility facility in placedFacilities)
+            {
+                if (!Enum.IsDefined(typeof(FacilityKind), facility.Kind))
+                {
+                    throw new ArgumentException($"{facility.Coord}의 시설 종류가 올바르지 않다: {facility.Kind}", nameof(placedFacilities));
+                }
+
+                if (!_world.IsOwned(facility.Coord) || _world.IsCapital(facility.Coord))
+                {
+                    throw new ArgumentException($"시설을 놓을 수 없는 {facility.Coord}에 시설 기록이 있다", nameof(placedFacilities));
+                }
+
+                if (!restored.Add(facility.Coord))
+                {
+                    throw new ArgumentException($"{facility.Coord}의 시설 기록이 두 번 이상 있다", nameof(placedFacilities));
+                }
+
+                // 등장 규칙이 바뀌어 자원이 된 타일로는 계정을 막지 않고 그 기록만 버린다 (Spec 5.7).
+                _world.TryGetTile(facility.Coord, out ResourceTier tier);
+                if (tier != ResourceTier.None)
+                {
+                    continue;
+                }
+
+                _kindByCoord.Add(facility.Coord, facility.Kind);
+            }
+        }
+
+        private double CalculateFarmOutput(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Farm);
+            int neighborFarmCount = coord.Neighbors().Count(neighbor => IsFacility(neighbor, FacilityKind.Farm));
+            return stats.Effect * (1d + (stats.AdjacencyBonus * neighborFarmCount));
+        }
+
+        private double CalculateTempleOutput(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Temple);
+            return coord.Neighbors().Any(_world.IsCapital) ? stats.Effect * stats.AdjacencyBonus : stats.Effect;
+        }
+
+        // 단계가 높아도 개발된 자원 1개로 센다 (Spec 5.2).
+        private double CalculateMarketOutput(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Market);
+            int developedCount = coord.Neighbors().Count(neighbor => _development.GetLevel(neighbor) > 0);
+            return stats.Effect + (stats.AdjacencyBonus * developedCount);
+        }
+
+        // 광산마다 따로 더하므로 한 자원에 이웃한 광산이 여럿이면 효과가 더해진다 (Spec 5.2).
+        private double CalculateMineOutput(HexCoord coord)
+        {
+            return coord.Neighbors().Sum(_development.GetIncome) * _config.GetStats(FacilityKind.Mine).Effect;
+        }
+
+        private double SumOutput(FacilityKind kind)
+        {
+            return _kindByCoord.Where(facility => facility.Value == kind).Sum(facility => CalculateOutput(kind, facility.Key));
+        }
+
+        private bool IsFacility(HexCoord coord, FacilityKind kind)
+        {
+            return _kindByCoord.TryGetValue(coord, out FacilityKind placedKind) && placedKind == kind;
+        }
+
+        // 더하고 빼며 고치지 않고 매번 전체를 다시 합한다 (Facility ADR-001).
+        private FacilityEffects CalculateEffects()
+        {
+            return new FacilityEffects(
+                SumOutput(FacilityKind.Farm),
+                SumOutput(FacilityKind.Temple),
+                SumOutput(FacilityKind.Market),
+                SumOutput(FacilityKind.Mine));
+        }
+
+        // 시장과 광산의 효과는 이웃한 자원의 개발에 따라 달라진다 (EC-008).
+        private void OnTileDeveloped(HexCoord coord)
+        {
+            _economy.SetFacilityEffects(CalculateEffects());
+        }
+    }
+}

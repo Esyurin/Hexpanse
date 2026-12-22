@@ -2,6 +2,7 @@
 using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 
 namespace Hexpanse.Network
@@ -12,7 +13,8 @@ namespace Hexpanse.Network
     public sealed class PlayerSaveData
     {
         public PlayerSaveData(
-            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money, IReadOnlyList<DevelopedTile> developedTiles)
+            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
+            IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -20,6 +22,8 @@ namespace Hexpanse.Network
             Population = population;
             Money = money;
             DevelopedTiles = developedTiles;
+            PlacedFacilities = placedFacilities;
+            IsAutoPlaceEnabled = isAutoPlaceEnabled;
         }
 
         public int Seed { get; }
@@ -28,12 +32,16 @@ namespace Hexpanse.Network
         public double Population { get; }
         public double Money { get; }
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
+        public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
+        public bool IsAutoPlaceEnabled { get; }
 
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
-        public static PlayerSaveData Capture(HexWorld world, NationEconomy economy, ResourceDevelopment development)
+        public static PlayerSaveData Capture(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement)
         {
             return new PlayerSaveData(
-                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money, development.GetDevelopedTiles());
+                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled);
         }
     }
 }
