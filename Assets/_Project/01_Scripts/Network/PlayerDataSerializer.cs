@@ -44,5 +44,24 @@ namespace Hexpanse.Network
             saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money);
             return true;
         }
+
+        /// <summary>POST /player로 보낼 저장 형식을 만든다.</summary>
+        public static string Write(PlayerSaveData saveData)
+        {
+            var ownedTiles = new List<TileCoordDto>(saveData.OwnedTiles.Count);
+            foreach (HexCoord coord in saveData.OwnedTiles)
+            {
+                ownedTiles.Add(new TileCoordDto { Q = coord.Q, R = coord.R });
+            }
+
+            return JsonConvert.SerializeObject(new PlayerDataDto
+            {
+                SaveVersion = CurrentSaveVersion,
+                Population = saveData.Population,
+                Money = saveData.Money,
+                Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
+                OwnedTiles = ownedTiles,
+            });
+        }
     }
 }

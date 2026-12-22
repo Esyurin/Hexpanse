@@ -1,0 +1,122 @@
+﻿using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+
+namespace Hexpanse.Network
+{
+    /// <summary>
+    /// 언제 저장하고 언제 다시 시도할지 정한다. 요청은 한 번에 하나만 보낸다 (PlayerData ADR-002, Spec 5.3).
+    /// </summary>
+    public sealed class PlayerDataSaver
+    {
+        private const string PlayerPath = "/player";
+        private const double SaveIntervalSeconds = 30d;
+        private const double RetryIntervalSeconds = 10d;
+
+        private readonly AuthSession _session;
+        private readonly IClock _clock;
+        private readonly Func<PlayerSaveData> _captureState;
+        private readonly CancellationTokenSource _stopSource = new();
+        private bool _hasUnsavedChanges;
+        private bool _shouldSaveImmediately;
+        private bool _isSaving;
+        private double _nextSaveSeconds;
+
+        /// <param name="captureState">요청을 보내는 순간의 게임 상태를 담는 함수</param>
+        public PlayerDataSaver(AuthSession session, IClock clock, Func<PlayerSaveData> captureState)
+        {
+            _session = session;
+            _clock = clock;
+            _captureState = captureState;
+            _nextSaveSeconds = clock.NowSeconds + SaveIntervalSeconds;
+        }
+
+        /// <summary>저장에 실패한 상태가 되거나 풀렸음을 알린다.</summary>
+        public event Action FailureChanged;
+
+        public bool HasFailed { get; private set; }
+
+        public void MarkChanged()
+        {
+            _hasUnsavedChanges = true;
+        }
+
+        /// <summary>30초를 기다리지 않고 저장하게 한다. 실패한 뒤라면 다음 재시도에 함께 저장한다.</summary>
+        public void RequestImmediateSave()
+        {
+            _hasUnsavedChanges = true;
+            _shouldSaveImmediately = true;
+        }
+
+        /// <summary>진행 중인 요청을 취소하고 더 저장하지 않는다.</summary>
+        public void Stop()
+        {
+            _stopSource.Cancel();
+        }
+
+        private void SetFailed(bool hasFailed)
+        {
+            if (HasFailed == hasFailed)
+            {
+                return;
+            }
+
+            HasFailed = hasFailed;
+            FailureChanged?.Invoke();
+        }
+
+        private void ApplyResponse(ServerResponse response, double capturedAtSeconds)
+        {
+            if (response.IsUnauthorized)
+            {
+                // 세션이 끝났다. 로그인 화면으로 보내는 일은 세션 만료 처리가 한다.
+                Stop();
+                return;
+            }
+
+            if (response.IsSuccess)
+            {
+                _nextSaveSeconds = capturedAtSeconds + SaveIntervalSeconds;
+                SetFailed(false);
+                return;
+            }
+
+            _hasUnsavedChanges = true;
+            _nextSaveSeconds = _clock.NowSeconds + RetryIntervalSeconds;
+            SetFailed(true);
+        }
+
+        private async UniTaskVoid SaveAsync()
+        {
+            _isSaving = true;
+            double capturedAtSeconds = _clock.NowSeconds;
+            string jsonBody = PlayerDataSerializer.Write(_captureState());
+            _hasUnsavedChanges = false;
+            _shouldSaveImmediately = false;
+
+            ServerResponse response = await _session.PostJsonAsync(PlayerPath, jsonBody, _stopSource.Token);
+            _isSaving = false;
+            if (_stopSource.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ApplyResponse(response, capturedAtSeconds);
+        }
+
+        /// <summary>지금 저장할 때인지 판단한다. 매 프레임 부른다.</summary>
+        public void Tick()
+        {
+            if (_stopSource.IsCancellationRequested || _isSaving || !_hasUnsavedChanges)
+            {
+                return;
+            }
+
+            bool canSkipWait = _shouldSaveImmediately && !HasFailed;
+            if (canSkipWait || _clock.NowSeconds >= _nextSaveSeconds)
+            {
+                SaveAsync().Forget();
+            }
+        }
+    }
+}

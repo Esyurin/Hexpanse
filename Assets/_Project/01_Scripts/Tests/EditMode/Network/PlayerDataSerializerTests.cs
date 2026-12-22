@@ -1,5 +1,7 @@
-﻿using Hexpanse.Domain.Map;
+﻿using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Map;
 using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Map;
 using NUnit.Framework;
 
 namespace Hexpanse.Tests.EditMode.Network
@@ -64,6 +66,48 @@ namespace Hexpanse.Tests.EditMode.Network
         public void TryRead_WithUnreadableBody_ReturnsFalse(string body)
         {
             AssertRejected(body);
+        }
+
+        [Test]
+        public void TryRead_WithValuesNotUsedYet_IgnoresThem()
+        {
+            string body = ValidBody.Replace("\"money\":3,", "\"money\":3,\"resources\":[{\"q\":1}],\"facilities\":\"x\",\"settings\":{\"auto_expand\":true},");
+
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData _), Is.True);
+        }
+
+        [Test]
+        public void Write_WithSaveData_FollowsSaveFormat()
+        {
+            var saveData = new PlayerSaveData(-5, 4, new[] { HexCoord.Zero, new HexCoord(1, -1) }, 1.5d, 0d);
+
+            Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
+                "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"map\":{\"seed\":-5,\"radius\":4}," +
+                "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[],\"facilities\":[]," +
+                "\"settings\":{\"auto_expand\":false,\"auto_place\":false}}"));
+        }
+
+        [Test]
+        public void Write_AfterPlaying_RestoresSameState()
+        {
+            MapConfig config = TestMapConfigs.Default();
+            HexWorld world = HexWorld.CreateNew(77, config);
+            for (int q = 1; q <= 3; q++)
+            {
+                Assert.That(world.TryClaim(new HexCoord(q, 0)), Is.True);
+            }
+
+            var economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 1234.5678901234567d, 0.1d + 0.2d);
+
+            string json = PlayerDataSerializer.Write(PlayerSaveData.Capture(world, economy));
+
+            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json}}}", out PlayerSaveData loaded), Is.True);
+            HexWorld restored = HexWorld.Restore(loaded.Seed, loaded.Radius, loaded.OwnedTiles, config);
+            Assert.That(restored.Seed, Is.EqualTo(77));
+            Assert.That(restored.Radius, Is.EqualTo(5).And.EqualTo(world.Radius));
+            Assert.That(restored.OwnedTiles, Is.EquivalentTo(world.OwnedTiles));
+            Assert.That(loaded.Population, Is.EqualTo(economy.Population));
+            Assert.That(loaded.Money, Is.EqualTo(economy.Money));
         }
 
         private static void AssertRejected(string body)

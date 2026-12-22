@@ -28,6 +28,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
+        [SerializeField] private PlayerAutoSave _autoSave;
         [SerializeField] private int _seed = 12345; // 로그인을 생략했을 때만 쓴다
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -149,6 +150,12 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
+
+            if (!AuthServices.IsLoginSkipped)
+            {
+                var saver = new PlayerDataSaver(AuthServices.Session, new RealtimeClock(), () => PlayerSaveData.Capture(_world, _economy));
+                _autoSave.Bind(_world, _economy, saver);
+            }
 
             _pointerInput.enabled = true;
             _loadScreen.Hide();
