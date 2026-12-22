@@ -17,6 +17,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private MapCameraRig _cameraRig;
         [SerializeField] private MapPointerInput _pointerInput;
         [SerializeField] private EconomyHudView _economyHud;
+        [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -30,6 +31,7 @@ namespace Hexpanse.Game.Map
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier3, 0.05, 0),
         };
         [SerializeField, Header("Economy")] private double _populationPerClick = 1d;
+        [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
 
@@ -51,7 +53,7 @@ namespace Hexpanse.Game.Map
         // 경제 수치의 공급원. 서버 연동 때 이 메서드만 바꾼다 (Economy FR-005).
         private EconomyConfig CreateEconomyConfig()
         {
-            return new EconomyConfig(_populationPerClick);
+            return new EconomyConfig(_populationPerClick, _incomePerPopulation);
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임, 있으면 복원으로 만든다 (FR-019).
@@ -87,6 +89,9 @@ namespace Hexpanse.Game.Map
 
         private void OnTileClicked(HexCoord coord)
         {
+            // 인구가 바뀌기 전에 그때까지의 수입을 이전 인구로 반영한다 (Economy EC-002).
+            _economyTicker.ApplyElapsed();
+
             // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
             if (_economy.TryClickTile(coord))
             {
@@ -120,6 +125,7 @@ namespace Hexpanse.Game.Map
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);
+            _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
         }

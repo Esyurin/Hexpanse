@@ -25,8 +25,12 @@ namespace Hexpanse.Domain.Economy
         /// <summary>인구가 바뀐 직후 새 인구를 알린다.</summary>
         public event Action<double> PopulationChanged;
 
+        /// <summary>돈이 바뀐 직후 새 돈을 알린다.</summary>
+        public event Action<double> MoneyChanged;
+
         public double Population { get; private set; }
-        public double Money { get; }
+        public double Money { get; private set; }
+        public double IncomePerSecond => Population * _config.IncomePerPopulation;
 
         // 소유 타일이 아니면 상태를 바꾸지 않고 false를 돌려준다 (FR-003).
         public bool TryClickTile(HexCoord coord)
@@ -39,6 +43,24 @@ namespace Hexpanse.Domain.Economy
             Population += _config.PopulationPerClick;
             PopulationChanged?.Invoke(Population);
             return true;
+        }
+
+        // 지난 시간의 수입을 현재 인구로 반영한다. 인구가 바뀌기 전에 먼저 불러야 한다 (Spec 5.3).
+        public void Advance(double elapsedSeconds)
+        {
+            if (elapsedSeconds <= 0d)
+            {
+                return;
+            }
+
+            double income = IncomePerSecond;
+            if (income == 0d)
+            {
+                return;
+            }
+
+            Money += income * elapsedSeconds;
+            MoneyChanged?.Invoke(Money);
         }
 
         private static void ValidateStartAmount(double amount, string paramName)
