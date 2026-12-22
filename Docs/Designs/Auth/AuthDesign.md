@@ -82,4 +82,4 @@ classDiagram
 | VS-002 가입하고 바로 플레이하기 | `AuthDesign_VS002.md` | 구현 완료(서버 배포 대기) |
 | VS-003 서버가 깨어날 때까지 기다리기 | `AuthDesign_VS003.md` | 구현 완료 |
 | VS-004 자동 로그인과 로그아웃 | `AuthDesign_VS004.md` | 구현 완료 |
-| VS-005 만료된 토큰을 갱신하고 이어 가기 | VS-004 구현 뒤 작성 | 대기 |
+| VS-005 만료된 토큰을 갱신하고 이어 가기 | `AuthDesign_VS005.md` | 구현 완료 |
