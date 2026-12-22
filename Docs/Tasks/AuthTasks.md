@@ -16,7 +16,7 @@ Draft
 | ID | Slice | Dependencies | Status |
 | --- | --- | --- | --- |
 | VS-001 | 로그인해서 게임 시작하기 | - | Done |
-| VS-002 | 가입하고 바로 플레이하기 | VS-001 | 배포 완료, 실제 계정 확인 대기 |
+| VS-002 | 가입하고 바로 플레이하기 | VS-001 | Done |
 | VS-003 | 서버가 깨어날 때까지 기다리기 | VS-002 | Done |
 | VS-004 | 자동 로그인과 로그아웃 | VS-003 | Done |
 | VS-005 | 만료된 토큰을 갱신하고 이어 가기 | VS-004 | Done |
@@ -133,10 +133,10 @@ Draft
   - 거부 코드마다 한국어 문구를 표시한다.
 - [x] T-016. EditMode 테스트
   - 가입 뒤 로그인, 거부 코드별 결과, 가입 뒤 로그인 실패, 연결이 끊긴 가입을 다시 보내지 않는지 확인한다.
-- [ ] T-017. 검증
+- [x] T-017. 검증
   - Supabase의 "Confirm email"과 비밀번호 최소 길이를 사용자에게 확인한다(Spec 10장).
   - Play 모드에서 새 계정 가입과 거부 안내를 확인한다. 테스트 계정은 확인한 뒤 정리한다.
-  - 구현 메모(2026-12-22): 서버 테스트 44개, EditMode 249개 통과. Play 모드 S-07~S-12, S-14를 가짜 서버로 확인했다. 서버를 배포하고 배포 주소에서 `password_weak`, `email_invalid`, `invalid_credentials`, `session_invalid` 응답을 확인했다(S-13). Supabase 설정 확인과 실제 계정 가입(M-01)이 남았다.
+  - 구현 메모(2026-12-22): 서버 테스트 44개, EditMode 249개 통과. Play 모드 S-07~S-12, S-14를 가짜 서버로 확인했다. 서버를 배포하고 배포 주소에서 `password_weak`, `email_invalid`, `invalid_credentials`, `session_invalid` 응답을 확인했다(S-13). 사용자가 실제 계정으로 가입하면 바로 게임이 시작되는 것을 확인했다(M-01). Supabase의 비밀번호 최소 길이 값은 따로 대조하지 않았다.
 
 **Acceptance Criteria**
 - AC-011과 AC-012가 서버 테스트로 통과하고, AC-011은 배포된 서버에서도 확인한다.

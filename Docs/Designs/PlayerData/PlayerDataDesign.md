@@ -98,7 +98,7 @@ classDiagram
 
 | VS | 문서 | 상태 |
 | --- | --- | --- |
-| VS-001 서버가 준 지도에서 시작하기 | `PlayerDataDesign_VS001.md` | 구현 완료(서버 배포 대기) |
+| VS-001 서버가 준 지도에서 시작하기 | `PlayerDataDesign_VS001.md` | 구현 완료 |
 | VS-002 진행을 저장하고 이어서 플레이하기 | `PlayerDataDesign_VS002.md` | 구현 완료 |
 | VS-003 불러오지 못하면 다시 시도하거나 로그아웃하기 | `PlayerDataDesign_VS003.md` | 구현 완료 |
 | VS-004 저장하고 로그아웃하기 | `PlayerDataDesign_VS004.md` | 구현 완료 |
