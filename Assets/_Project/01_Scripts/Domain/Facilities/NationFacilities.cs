@@ -78,6 +78,19 @@ namespace Hexpanse.Domain.Facilities
             return _economy.CanSpend(GetNextCost(kind)) && _world.OwnedTiles.Any(CanPlaceAt);
         }
 
+        /// <summary>그 자리의 시설 하나가 내는 효과. 놓기 전에 물어도 놓은 뒤와 같다 (AC-011).</summary>
+        public double CalculateOutput(FacilityKind kind, HexCoord coord)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm => CalculateFarmOutput(coord),
+                FacilityKind.Temple => CalculateTempleOutput(coord),
+                FacilityKind.Market => CalculateMarketOutput(coord),
+                FacilityKind.Mine => CalculateMineOutput(coord),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            };
+        }
+
         // 놓을 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-004).
         public bool TryPlace(FacilityKind kind, HexCoord coord)
         {
@@ -148,18 +161,6 @@ namespace Hexpanse.Domain.Facilities
         private double CalculateMineOutput(HexCoord coord)
         {
             return coord.Neighbors().Sum(_development.GetIncome) * _config.GetStats(FacilityKind.Mine).Effect;
-        }
-
-        private double CalculateOutput(FacilityKind kind, HexCoord coord)
-        {
-            return kind switch
-            {
-                FacilityKind.Farm => CalculateFarmOutput(coord),
-                FacilityKind.Temple => CalculateTempleOutput(coord),
-                FacilityKind.Market => CalculateMarketOutput(coord),
-                FacilityKind.Mine => CalculateMineOutput(coord),
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-            };
         }
 
         private double SumOutput(FacilityKind kind)

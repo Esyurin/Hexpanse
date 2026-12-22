@@ -338,5 +338,27 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That((facilities[0].Coord, facilities[0].Kind), Is.EqualTo((s_east, FacilityKind.Temple)));
             Assert.That(_economy.Money, Is.EqualTo(7d));
         }
+
+        // VS-005 S-02 / AC-011. 네 종류 모두 보너스가 있는 자리다.
+        [TestCase(FacilityKind.Farm, 1.25d)]
+        [TestCase(FacilityKind.Temple, 2d)]
+        [TestCase(FacilityKind.Market, 0.3d)]
+        [TestCase(FacilityKind.Mine, 0.5d)]
+        public void CalculateOutput_BeforePlacing_EqualsPlacedOutput(FacilityKind kind, double expected)
+        {
+            // 농장 (0, 1)과 1단계 나무 (2, 0)이 (1, 0)의 이웃이다.
+            Start(TestMapConfigs.Default(), 0d, 100000d, s_east, s_southEast, s_wood);
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            PlaceFarms(s_southEast);
+            double money = _economy.Money;
+
+            double preview = _facilities.CalculateOutput(kind, s_east);
+            Assert.That(preview, Is.EqualTo(expected).Within(1e-9d));
+            Assert.That(_economy.Money, Is.EqualTo(money));
+            Assert.That(_facilities.TryGetFacility(s_east, out _), Is.False);
+
+            Assert.That(_facilities.TryPlace(kind, s_east), Is.True);
+            Assert.That(_facilities.CalculateOutput(kind, s_east), Is.EqualTo(preview));
+        }
     }
 }

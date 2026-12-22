@@ -35,6 +35,13 @@ namespace Hexpanse.Game.Economy
             return Format(value, RateDecimals);
         }
 
+        /// <summary>소수점 두 자리까지 쓰고 뒤의 0을 뺀 표기 (Facility Spec 5.5).</summary>
+        public static string FormatRateTrimmed(double value)
+        {
+            // 단위가 붙으면 글자로 끝나 아무것도 빠지지 않는다.
+            return FormatRate(value).TrimEnd('0').TrimEnd('.');
+        }
+
         private static string Format(double value, int smallDecimals)
         {
             int unitIndex = 0;

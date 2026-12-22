@@ -36,6 +36,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
+        [SerializeField] private FacilityPreviewView _facilityPreview;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -215,6 +216,7 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _placementPanel.Bind(_placement, _economyTicker);
             _autoPlaceToggle.Bind(_placement);
+            _facilityPreview.Bind(_facilities, _placement);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
 
