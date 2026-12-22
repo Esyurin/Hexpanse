@@ -57,6 +57,10 @@ classDiagram
         도메인 알림 전달
         실패 안내
     }
+    class SaveAndLogoutButton {
+        저장 뒤 로그아웃
+        실패했을 때의 선택
+    }
     class PlayerSaveData {
         <<Network>>
         저장된 상태의 값
@@ -73,6 +77,7 @@ classDiagram
     MapBootstrap --> PlayerAutoSave : 연결
     MapBootstrap --> PlayerDataSaver : 생성
     PlayerAutoSave --> PlayerDataSaver : 변경 알림·판단 요청
+    SaveAndLogoutButton --> PlayerAutoSave : 마지막 저장
     PlayerDataSaver --> AuthSession : POST /player
     PlayerDataSaver --> PlayerDataSerializer : 쓰기
     PlayerDataLoader --> AuthSession : GET /player
@@ -96,4 +101,4 @@ classDiagram
 | VS-001 서버가 준 지도에서 시작하기 | `PlayerDataDesign_VS001.md` | 구현 완료(서버 배포 대기) |
 | VS-002 진행을 저장하고 이어서 플레이하기 | `PlayerDataDesign_VS002.md` | 구현 완료 |
 | VS-003 불러오지 못하면 다시 시도하거나 로그아웃하기 | `PlayerDataDesign_VS003.md` | 구현 완료 |
-| VS-004 저장하고 로그아웃하기 | VS-003 구현 뒤 작성 | - |
+| VS-004 저장하고 로그아웃하기 | `PlayerDataDesign_VS004.md` | 설계 완료 |
