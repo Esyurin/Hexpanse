@@ -47,6 +47,12 @@ namespace Hexpanse.Game.Map
             _world.TryClaim(coord);
         }
 
+        // 이동·줌 한계만 넓히고 카메라 위치와 줌은 유지한다 (FR-017).
+        private void OnRingAdded(int newRadius, IReadOnlyList<HexCoord> ring)
+        {
+            _cameraRig.SetMapRadius(newRadius, _mapView.TileSize);
+        }
+
         private void Start()
         {
             MapConfig config = CreateConfig();
@@ -54,12 +60,19 @@ namespace Hexpanse.Game.Map
             _mapView.Bind(_world);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
+            _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
         }
 
         private void OnDestroy()
         {
             _pointerInput.TileClicked -= OnTileClicked;
+
+            // 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
+            if (_world != null)
+            {
+                _world.RingAdded -= OnRingAdded;
+            }
         }
     }
 }

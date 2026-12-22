@@ -49,6 +49,7 @@ namespace Hexpanse.Game.Map
             }
 
             world.TileClaimed += OnTileClaimed;
+            world.RingAdded += OnRingAdded;
         }
 
         // 광선이 가리키는 타일 윗면의 좌표를 구한다. 지도 밖이면 false를 돌려준다 (ADR-002).
@@ -77,14 +78,11 @@ namespace Hexpanse.Game.Map
 
         private void RefreshBaseMaterial(HexCoord coord)
         {
-            // 새 링은 아직 그리지 않으므로 타일 뷰가 없는 좌표가 올 수 있다 (VS-004에서 추가).
-            if (_tiles.TryGetValue(coord, out HexTileView tile))
-            {
-                tile.SetBaseMaterial(GetBaseMaterial(coord));
-            }
+            _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
         }
 
-        private void OnTileClaimed(HexCoord coord)
+        // 도메인에 다시 조회해 강조가 바뀐 타일만 갱신한다.
+        private void RefreshExpandable()
         {
             IReadOnlyCollection<HexCoord> expandable = _world.GetExpandableTiles();
             var changed = new HashSet<HexCoord>(_expandable);
@@ -94,11 +92,27 @@ namespace Hexpanse.Game.Map
             _expandable.Clear();
             _expandable.UnionWith(expandable);
 
-            RefreshBaseMaterial(coord);
-            foreach (HexCoord changedCoord in changed)
+            foreach (HexCoord coord in changed)
             {
-                RefreshBaseMaterial(changedCoord);
+                RefreshBaseMaterial(coord);
             }
+        }
+
+        private void OnTileClaimed(HexCoord coord)
+        {
+            RefreshExpandable();
+            RefreshBaseMaterial(coord);
+        }
+
+        // 새 링의 타일만 만든다. 강조 갱신이 새 타일을 찾을 수 있도록 먼저 만든다 (FR-010).
+        private void OnRingAdded(int newRadius, IReadOnlyList<HexCoord> ring)
+        {
+            foreach (HexCoord coord in ring)
+            {
+                CreateTile(coord);
+            }
+
+            RefreshExpandable();
         }
 
         private Material GetBaseMaterial(HexCoord coord)
@@ -134,6 +148,7 @@ namespace Hexpanse.Game.Map
             if (_world != null)
             {
                 _world.TileClaimed -= OnTileClaimed;
+                _world.RingAdded -= OnRingAdded;
             }
 
             if (_tileMesh != null)
