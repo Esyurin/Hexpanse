@@ -74,6 +74,22 @@ crashlytics-build.properties
 /[Aa]ssets/**/*.blend1.meta
 
 # =============================================================
+# Asset Store packages
+# =============================================================
+# This repository is public, so package sources must not be redistributed.
+# Import them locally. Names and versions: Docs/AssetPackages.md
+/Assets/Feel/
+/Assets/Feel.meta
+/Assets/polyperfect/
+/Assets/polyperfect.meta
+/Assets/UI-KIT Fantasy-Nordic GUI/
+/Assets/UI-KIT Fantasy-Nordic GUI.meta
+/Assets/Plugins/Sirenix/
+/Assets/Plugins/Sirenix.meta
+# Only Sirenix lives here. Remove this line when a tracked plugin is added.
+/Assets/Plugins.meta
+
+# =============================================================
 # JetBrains Rider
 # =============================================================
 .idea/
