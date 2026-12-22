@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
+using Hexpanse.Game.Auth;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Expansion;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Hexpanse.Game.Map
 {
@@ -143,6 +145,14 @@ namespace Hexpanse.Game.Map
 
         private void Start()
         {
+            if (!AuthServices.CanEnterGame)
+            {
+                // 씬은 이번 프레임이 끝난 뒤에 바뀌므로 그 사이의 입력을 막는다 (Auth FR-005).
+                _pointerInput.enabled = false;
+                SceneManager.LoadScene(SceneNames.Login);
+                return;
+            }
+
             MapConfig config = CreateConfig();
             if (!TryCreateWorld(config, out _world))
             {

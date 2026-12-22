@@ -4,6 +4,8 @@
     "references": [
         "Hexpanse.Domain",
         "Hexpanse.Game",
+        "Hexpanse.Network",
+        "UniTask",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
