@@ -16,6 +16,18 @@ namespace Hexpanse.Tests.EditMode.Economy
             Assert.That(EconomyNumberFormat.FormatAmount(value), Is.EqualTo(expected));
         }
 
+        // Expansion VS-002 S-04 / Expansion AC-009
+        [TestCase(0d, "0")]
+        [TestCase(0.3d, "1")]
+        [TestCase(54.6d, "55")]
+        [TestCase(55d, "55")]
+        [TestCase(999.2d, "1.0K")]
+        [TestCase(1234d, "1.2K")]
+        public void FormatAmountCeiling_RoundsUpToInteger(double value, string expected)
+        {
+            Assert.That(EconomyNumberFormat.FormatAmountCeiling(value), Is.EqualTo(expected));
+        }
+
         // VS-002 S-07 / FR-008
         [TestCase(0d, "0.00")]
         [TestCase(0.02d, "0.02")]

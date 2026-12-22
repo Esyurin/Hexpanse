@@ -34,6 +34,9 @@ namespace Hexpanse.Domain.Expansion
 
         public bool CanExpand => _economy.Population >= RequiredPopulation;
 
+        /// <summary>다음 확장까지 남은 인구. 조건을 채웠으면 0이다.</summary>
+        public double RemainingPopulation => Math.Max(0d, RequiredPopulation - _economy.Population);
+
         /// <summary>지금 얻을 수 있는 타일. 조건을 채우지 못했으면 비어 있다.</summary>
         public IReadOnlyCollection<HexCoord> GetClaimableTiles()
         {

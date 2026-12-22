@@ -78,6 +78,22 @@ namespace Hexpanse.Tests.EditMode.Expansion
             Assert.That(expansion.RequiredPopulation, Is.EqualTo(15d).Within(1e-9d));
         }
 
+        // VS-002 S-02, S-03 / FR-008, AC-010, AC-014
+        [TestCase(1, 0d, 20d)]
+        [TestCase(1, 19d, 1d)]
+        [TestCase(1, 20d, 0d)]
+        [TestCase(1, 75d, 0d)]
+        [TestCase(2, 20d, 54.6d)]
+        [TestCase(3, 100d, 61.3d)]
+        [TestCase(3, 200d, 0d)]
+        [TestCase(10, 100d, 1488.7d)]
+        public void RemainingPopulation_IsShortfallAndNeverNegative(int tileCount, double population, double expected)
+        {
+            Restore(4, Territory(tileCount), population);
+
+            Assert.That(_expansion.RemainingPopulation, Is.EqualTo(expected).Within(0.05d));
+        }
+
         // VS-001 S-04 / AC-003, EC-001
         [Test]
         public void TryExpand_SucceedsOnlyFromRequiredPopulation()

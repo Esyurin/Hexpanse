@@ -4,6 +4,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Economy;
+using Hexpanse.Game.Expansion;
 using UnityEngine;
 
 namespace Hexpanse.Game.Map
@@ -18,6 +19,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private MapCameraRig _cameraRig;
         [SerializeField] private MapPointerInput _pointerInput;
         [SerializeField] private EconomyHudView _economyHud;
+        [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
@@ -162,6 +164,7 @@ namespace Hexpanse.Game.Map
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);
+            _expansionHud.Bind(_expansion);
             _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;

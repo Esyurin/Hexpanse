@@ -1,10 +1,11 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 
 namespace Hexpanse.Game.Economy
 {
     /// <summary>
     /// 인구, 돈, 초당 수입의 화면 표기. 1,000 이상은 단위를 붙인다.
-    /// 실제보다 많아 보이지 않게 표시하지 않는 자리는 버린다 (Spec 5.4).
+    /// 실제보다 많아 보이지 않게 표시하지 않는 자리는 버린다 (Spec 5.4). 남은 양만 정수로 올린다 (Expansion Spec 5.4).
     /// </summary>
     public static class EconomyNumberFormat
     {
@@ -21,6 +22,12 @@ namespace Hexpanse.Game.Economy
         public static string FormatAmount(double value)
         {
             return Format(value, AmountDecimals);
+        }
+
+        /// <summary>남은 양의 표기. 조금이라도 남았으면 0으로 보이지 않게 정수로 올린다.</summary>
+        public static string FormatAmountCeiling(double value)
+        {
+            return FormatAmount(Math.Ceiling(value));
         }
 
         public static string FormatRate(double value)
