@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
@@ -49,10 +50,17 @@ namespace Hexpanse.Network
             return new MapConfig((int)startRadius, rules);
         }
 
+        // 빈 테이블과 빠진 단계는 도메인이 거부한다.
+        private static DevelopmentConfig CreateDevelopmentConfig(IReadOnlyList<ResourceLevelDto> levels)
+        {
+            return new DevelopmentConfig(levels.Select(level =>
+                new ResourceLevel((ResourceTier)level.Tier, level.Level, level.Cost, level.Income)));
+        }
+
         private static GameDesignData Convert(DesignTablesDto tables)
         {
             // 필수 표시는 목록의 원소가 null인지까지 검사하지 않는다.
-            if (tables.Constants.Contains(null) || tables.ResourceSpawns.Contains(null))
+            if (tables.Constants.Contains(null) || tables.ResourceSpawns.Contains(null) || tables.ResourceLevels.Contains(null))
             {
                 throw new ArgumentException("테이블에 null인 줄이 있다");
             }
@@ -61,7 +69,8 @@ namespace Hexpanse.Network
             return new GameDesignData(
                 CreateMapConfig(valueByKey, tables.ResourceSpawns),
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
-                new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)));
+                new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
+                CreateDevelopmentConfig(tables.ResourceLevels));
         }
 
         /// <summary>응답을 읽는다. 쓸 수 없으면 예외 없이 false와 이유를 돌려준다.</summary>

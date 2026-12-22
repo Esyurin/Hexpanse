@@ -18,7 +18,7 @@ namespace Hexpanse.Game.Economy
             _lastAppliedTime = Time.realtimeSinceStartupAsDouble;
         }
 
-        /// <summary>마지막 반영 뒤 지난 시간을 경제에 반영한다. 인구를 바꾸기 직전에도 부른다.</summary>
+        /// <summary>마지막 반영 뒤 지난 시간을 경제에 반영한다. 인구나 개발 수입을 바꾸기 직전에도 부른다.</summary>
         public void ApplyElapsed()
         {
             // Time.deltaTime은 상한이 있어 탭이 뒤에 있던 긴 시간을 잃으므로 실제 시각의 차이를 쓴다.

@@ -1,0 +1,196 @@
+﻿using System.Collections.Generic;
+using System.Linq;
+using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Map;
+using Hexpanse.Tests.EditMode.Map;
+using NUnit.Framework;
+
+namespace Hexpanse.Tests.EditMode.Development
+{
+    public sealed class ResourceDevelopmentTests
+    {
+        private const int Seed = 12345;
+
+        private static readonly HexCoord s_wood = new(1, 0);
+        private static readonly HexCoord s_stone = new(2, 0);
+        private static readonly HexCoord s_gold = new(3, 0);
+
+        private HexWorld _world;
+        private NationEconomy _economy;
+        private ResourceDevelopment _development;
+
+        private void Start(double population, double money, DevelopmentConfig config = null, params HexCoord[] claimed)
+        {
+            _world = HexWorld.CreateNew(Seed, TestDevelopmentConfigs.TierByRing());
+            foreach (HexCoord coord in claimed)
+            {
+                Assert.That(_world.TryClaim(coord), Is.True);
+            }
+
+            _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
+            _development = new ResourceDevelopment(_world, _economy, config ?? TestDevelopmentConfigs.Default());
+        }
+
+        // VS-001 S-03 / AC-001, EC-001
+        [TestCase(80d, true, 1, 0d)]
+        [TestCase(79.9d, false, 0, 79.9d)]
+        public void TryDevelop_NeedsFullCost(double money, bool expected, int expectedLevel, double expectedMoney)
+        {
+            Start(0d, money, null, s_wood);
+
+            Assert.That(_development.GetLevel(s_wood), Is.EqualTo(0));
+            Assert.That(_development.TryDevelop(s_wood), Is.EqualTo(expected));
+            Assert.That(_development.GetLevel(s_wood), Is.EqualTo(expectedLevel));
+            Assert.That(_economy.Money, Is.EqualTo(expectedMoney));
+        }
+
+        // VS-001 S-04 / AC-002
+        [TestCase(1, new[] { 1600d, 1280d, 0d }, new[] { 1d, 3d, 9d })]
+        [TestCase(2, new[] { 6400d, 5120d, 0d }, new[] { 4d, 12d, 36d })]
+        [TestCase(3, new[] { 24000d, 19200d, 0d }, new[] { 15d, 45d, 135d })]
+        public void TryDevelop_ThroughEveryLevel_FollowsTable(int q, double[] expectedMoney, double[] expectedIncome)
+        {
+            var coord = new HexCoord(q, 0);
+            double totalCost = TestDevelopmentConfigs.DefaultLevels().Where(row => (int)row.Tier == q).Sum(row => row.Cost);
+            Start(0d, totalCost, null, new[] { s_wood, s_stone, s_gold }.Take(q).ToArray());
+
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(_development.TryDevelop(coord), Is.True);
+                Assert.That(_development.GetLevel(coord), Is.EqualTo(i + 1));
+                Assert.That(_economy.Money, Is.EqualTo(expectedMoney[i]));
+                Assert.That(_economy.ResourceIncomePerSecond, Is.EqualTo(expectedIncome[i]));
+            }
+
+            Assert.That(_development.TryDevelop(coord), Is.False);
+            Assert.That(_economy.ResourceIncomePerSecond, Is.EqualTo(expectedIncome[2]));
+        }
+
+        // VS-001 S-04 / FR-003
+        [Test]
+        public void TryDevelop_AtMaxLevelWithMoney_ChangesNothing()
+        {
+            Start(0d, 100000d, null, s_wood);
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.That(_development.TryDevelop(s_wood), Is.True);
+            }
+
+            Assert.That(_development.TryDevelop(s_wood), Is.False);
+            Assert.That(_development.GetLevel(s_wood), Is.EqualTo(3));
+            Assert.That(_economy.Money, Is.EqualTo(98320d));
+        }
+
+        // VS-001 S-05 / AC-003
+        [TestCase(0, 0)]
+        [TestCase(1, 0)]
+        [TestCase(9, 0)]
+        public void TryDevelop_OnCapitalUnownedOrOutsideTile_ChangesNothing(int q, int r)
+        {
+            Start(0d, 100000d);
+
+            AssertNotDevelopable(new HexCoord(q, r));
+        }
+
+        // VS-001 S-05 / AC-003
+        [Test]
+        public void TryDevelop_OnOwnedEmptyTile_ChangesNothing()
+        {
+            _world = HexWorld.CreateNew(Seed, TestMapConfigs.Default());
+            HexCoord empty = _world.GetExpandableTiles().First(coord => _world.TryGetTile(coord, out ResourceTier tier) && tier == ResourceTier.None);
+            Assert.That(_world.TryClaim(empty), Is.True);
+            _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), 0d, 100000d);
+            _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default());
+
+            AssertNotDevelopable(empty);
+        }
+
+        // VS-001 S-06 / AC-004, EC-005
+        [TestCase(100d, 15d)]
+        [TestCase(0d, 13d)]
+        public void Income_AddsPopulationAndDevelopedTiles(double population, double expectedIncome)
+        {
+            Start(population, 80d + 320d + 1280d, null, s_wood, s_stone);
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That(_development.TryDevelop(s_stone), Is.True);
+            Assert.That(_development.TryDevelop(s_stone), Is.True);
+
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(expectedIncome).Within(1e-9));
+            Assert.That(_economy.Money, Is.EqualTo(0d));
+            _economy.Advance(10d);
+            Assert.That(_economy.Money, Is.EqualTo(expectedIncome * 10d).Within(1e-9));
+        }
+
+        // VS-001 S-07 / AC-006, EC-004
+        [Test]
+        public void Advance_AroundDevelop_UsesIncomeOfThatTime()
+        {
+            Start(100d, 78d, null, s_wood);
+
+            _economy.Advance(1d);
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That(_economy.Money, Is.EqualTo(0d));
+
+            _economy.Advance(1d);
+            Assert.That(_economy.Money, Is.EqualTo(3d).Within(1e-9));
+        }
+
+        // VS-001 S-08 / AC-013, FR-011
+        [Test]
+        public void Events_FollowSuccessOnly()
+        {
+            Start(0d, 80d, null, s_wood);
+            var notified = new List<string>();
+            _economy.PopulationChanged += _ => notified.Add("population");
+            _economy.MoneyChanged += _ => notified.Add("money");
+            _economy.IncomeChanged += income =>
+            {
+                Assert.That(income, Is.EqualTo(_economy.IncomePerSecond));
+                notified.Add("income");
+            };
+            _development.TileDeveloped += coord =>
+            {
+                Assert.That(coord, Is.EqualTo(s_wood));
+                Assert.That(_development.GetLevel(coord), Is.EqualTo(1));
+                Assert.That(_economy.Money, Is.EqualTo(0d));
+                Assert.That(_economy.IncomePerSecond, Is.EqualTo(1d));
+                notified.Add("developed");
+            };
+
+            _development.TryDevelop(s_wood);
+            Assert.That(notified, Is.EqualTo(new[] { "money", "income", "developed" }));
+
+            notified.Clear();
+            _development.TryDevelop(s_wood);
+            Assert.That(notified, Is.Empty);
+
+            _economy.TryClickTile(HexCoord.Zero);
+            Assert.That(notified, Is.EqualTo(new[] { "population", "income" }));
+        }
+
+        // VS-001 S-09 / AC-007
+        [Test]
+        public void TryDevelop_WithChangedTable_FollowsIt()
+        {
+            var config = new DevelopmentConfig(TestDevelopmentConfigs.DefaultLevels().Where(row => row.Tier != ResourceTier.Tier1)
+                .Append(new ResourceLevel(ResourceTier.Tier1, 1, 5d, 7d))
+                .Append(new ResourceLevel(ResourceTier.Tier1, 2, 6d, 0.5d)));
+            Start(0d, 100d, config, s_wood);
+
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That((_economy.Money, _economy.IncomePerSecond), Is.EqualTo((95d, 7d)));
+            Assert.That(_development.TryDevelop(s_wood), Is.True);
+            Assert.That((_economy.Money, _economy.IncomePerSecond), Is.EqualTo((89d, 0.5d)));
+            Assert.That(_development.TryDevelop(s_wood), Is.False);
+        }
+
+        private void AssertNotDevelopable(HexCoord coord)
+        {
+            Assert.That(_development.TryDevelop(coord), Is.False);
+            Assert.That(_development.GetLevel(coord), Is.EqualTo(0));
+            Assert.That(_economy.Money, Is.EqualTo(100000d));
+            Assert.That(_economy.ResourceIncomePerSecond, Is.EqualTo(0d));
+        }
+    }
+}

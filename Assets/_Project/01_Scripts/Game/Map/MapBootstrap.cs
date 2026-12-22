@@ -1,11 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Auth;
+using Hexpanse.Game.Development;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Expansion;
 using Hexpanse.Game.PlayerData;
@@ -45,6 +48,19 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Expansion")] private double _expansionBase = 20d;
         [SerializeField] private double _expansionExponent = 1.9d;
+        [SerializeField, Header("Development")]
+        private List<ResourceLevelSettings> _resourceLevels = new()
+        {
+            new ResourceLevelSettings(ResourceTier.Tier1, 1, 80d, 1d),
+            new ResourceLevelSettings(ResourceTier.Tier1, 2, 320d, 3d),
+            new ResourceLevelSettings(ResourceTier.Tier1, 3, 1280d, 9d),
+            new ResourceLevelSettings(ResourceTier.Tier2, 1, 320d, 4d),
+            new ResourceLevelSettings(ResourceTier.Tier2, 2, 1280d, 12d),
+            new ResourceLevelSettings(ResourceTier.Tier2, 3, 5120d, 36d),
+            new ResourceLevelSettings(ResourceTier.Tier3, 1, 1200d, 15d),
+            new ResourceLevelSettings(ResourceTier.Tier3, 2, 4800d, 45d),
+            new ResourceLevelSettings(ResourceTier.Tier3, 3, 19200d, 135d),
+        };
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
@@ -54,6 +70,7 @@ namespace Hexpanse.Game.Map
         private HexWorld _world;
         private NationEconomy _economy;
         private TerritoryExpansion _expansion;
+        private ResourceDevelopment _development;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -66,13 +83,19 @@ namespace Hexpanse.Game.Map
             return new MapConfig(_startRadius, rules);
         }
 
+        private DevelopmentConfig CreateDevDevelopmentConfig()
+        {
+            return new DevelopmentConfig(_resourceLevels.Select(settings => settings.ToLevel()));
+        }
+
         // 로그인을 생략했을 때만 쓴다. 실제 로그인에서 받지 못한 수치를 대신하지 않는다 (DesignData FR-006).
         private GameDesignData CreateDevDesignData()
         {
             return new GameDesignData(
                 CreateDevMapConfig(),
                 new EconomyConfig(_populationPerClick, _incomePerPopulation),
-                new ExpansionConfig(_expansionBase, _expansionExponent));
+                new ExpansionConfig(_expansionBase, _expansionExponent),
+                CreateDevDevelopmentConfig());
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -99,6 +122,7 @@ namespace Hexpanse.Game.Map
             {
                 HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
                 _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
+                _development = new ResourceDevelopment(world, _economy, _designData.Development);
                 _world = world;
                 return true;
             }
@@ -112,8 +136,14 @@ namespace Hexpanse.Game.Map
 
         private void OnTileClicked(HexCoord coord)
         {
-            // 인구가 바뀌기 전에 그때까지의 수입을 이전 인구로 반영한다 (Economy EC-002).
+            // 인구나 개발 수입이 바뀌기 전에 그때까지의 수입을 이전 값으로 반영한다 (Economy EC-002).
             _economyTicker.ApplyElapsed();
+
+            // 개발할 수 있는 자원 타일이면 인구보다 개발이 먼저다 (ResourceDevelopment FR-006).
+            if (_development.TryDevelop(coord))
+            {
+                return;
+            }
 
             // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
             if (_economy.TryClickTile(coord))

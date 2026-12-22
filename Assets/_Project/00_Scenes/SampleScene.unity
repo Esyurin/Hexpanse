@@ -3676,6 +3676,43 @@ MonoBehaviour:
   _incomePerPopulation: 0.02
   _expansionBase: 20
   _expansionExponent: 1.9
+  _resourceLevels:
+  - _tier: 1
+    _level: 1
+    _cost: 80
+    _income: 1
+  - _tier: 1
+    _level: 2
+    _cost: 320
+    _income: 3
+  - _tier: 1
+    _level: 3
+    _cost: 1280
+    _income: 9
+  - _tier: 2
+    _level: 1
+    _cost: 320
+    _income: 4
+  - _tier: 2
+    _level: 2
+    _cost: 1280
+    _income: 12
+  - _tier: 2
+    _level: 3
+    _cost: 5120
+    _income: 36
+  - _tier: 3
+    _level: 1
+    _cost: 1200
+    _income: 15
+  - _tier: 3
+    _level: 2
+    _cost: 4800
+    _income: 45
+  - _tier: 3
+    _level: 3
+    _cost: 19200
+    _income: 135
   _savedRadius: 0
   _savedOwned: []
   _savedPopulation: 0

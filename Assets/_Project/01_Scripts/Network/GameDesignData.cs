@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Economy;
+﻿using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 
@@ -9,15 +10,17 @@ namespace Hexpanse.Network
     /// </summary>
     public sealed class GameDesignData
     {
-        public GameDesignData(MapConfig map, EconomyConfig economy, ExpansionConfig expansion)
+        public GameDesignData(MapConfig map, EconomyConfig economy, ExpansionConfig expansion, DevelopmentConfig development)
         {
             Map = map;
             Economy = economy;
             Expansion = expansion;
+            Development = development;
         }
 
         public MapConfig Map { get; }
         public EconomyConfig Economy { get; }
         public ExpansionConfig Expansion { get; }
+        public DevelopmentConfig Development { get; }
     }
 }
