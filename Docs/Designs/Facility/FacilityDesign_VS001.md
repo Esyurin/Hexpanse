@@ -55,7 +55,7 @@ Level 2
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Expansion/TerritoryExpansionTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Expansion/TerritoryExpansionTests.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/TestDesignData.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/TestDesignData.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataParserTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataParserTests.cs) | 수정 |
-| `Assets/_Project/ThirdParty/NotoSansKR/NotoSansKR-Bold SDF.asset` | 수정(글자 5개 추가) |
+| `Assets/_Project/ThirdParty/NotoSansKR/NotoSansKR-Bold SDF.asset` | 수정(글자 12개 추가) |
 | `Assets/_Project/03_Art/Materials/Map/TilePlaceable.mat` | 생성 |
 | `Assets/_Project/00_Scenes/SampleScene.unity` | 수정 |
 
@@ -505,7 +505,7 @@ namespace Hexpanse.Game.Facilities
 
 **Unity 에디터 작업:**
 
-- 정적 폰트에 `농`, `배`, `치`, `취`, `소`를 추가한다(Economy ADR-003의 절차). `장`은 이미 있다.
+- 정적 폰트에 이 기능의 모든 VS가 쓰는 글자 `농배치취소신전광산동클릭`을 한 번에 추가한다(Economy ADR-003의 절차). 폰트 에셋을 VS마다 다시 만들지 않기 위해서다. `장`은 이미 있다.
 - `SampleScene`의 원점에 `FacilityLabels` 오브젝트를 만들어 지도 뷰, 카메라, 기존 `ResourceLabel` 프리팹을 연결하고 시작 담당에 넣는다. 시설은 자원 타일에 놓이지 않으므로 개발 표시와 겹치지 않는다.
 
 ### 4.6 구매 화면 (흐름 6)
