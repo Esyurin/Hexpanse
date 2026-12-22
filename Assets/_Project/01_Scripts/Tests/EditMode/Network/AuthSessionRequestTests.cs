@@ -52,7 +52,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private UniTask<ServerResponse> StartGet(CancellationToken cancellationToken = default)
         {
-            return _session.GetAsync(PlayerPath, cancellationToken);
+            return _session.GetAsync(PlayerPath, 20, cancellationToken);
         }
 
         private ServerResponse Get()
@@ -71,8 +71,9 @@ namespace Hexpanse.Tests.EditMode.Network
             EnqueueAll(s_ok, s_ok);
 
             Assert.That(Get().Body, Is.EqualTo(s_ok.Body));
-            Assert.That(_transport.LastTimeoutSeconds, Is.EqualTo(30));
+            Assert.That(_transport.LastTimeoutSeconds, Is.EqualTo(20));
             _session.PostJsonAsync(PlayerPath, "{\"a\":1}", CancellationToken.None).GetAwaiter().GetResult();
+            Assert.That(_transport.LastTimeoutSeconds, Is.EqualTo(30));
 
             Assert.That(_transport.LastJsonBody, Is.EqualTo("{\"a\":1}"));
             Assert.That(_transport.AccessTokens, Is.EqualTo(new[] { null, "access-1", "access-1" }));

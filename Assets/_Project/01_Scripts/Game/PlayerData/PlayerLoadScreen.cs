@@ -1,5 +1,7 @@
-﻿using TMPro;
+﻿using System;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Hexpanse.Game.PlayerData
 {
@@ -10,23 +12,48 @@ namespace Hexpanse.Game.PlayerData
     {
         // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
         private const string LoadingText = "저장 데이터를 불러오는 중";
-        private const string FailureText = "저장 데이터를 불러오지 못했습니다.";
+        private const string UnavailableText = "저장 데이터를 불러오지 못했습니다.";
+        private const string UnreadableText = "저장 데이터를 읽을 수 없습니다.";
 
         [SerializeField] private TMP_Text _statusText;
+        [SerializeField] private GameObject _failureButtons;
+        [SerializeField] private Button _retryButton;
+
+        /// <summary>유저가 「다시 시도」를 눌렀다.</summary>
+        public event Action RetryRequested;
+
+        private void ShowFailure(string message)
+        {
+            _statusText.text = message;
+            _failureButtons.SetActive(true);
+        }
 
         public void ShowLoading()
         {
             _statusText.text = LoadingText;
+            _failureButtons.SetActive(false);
         }
 
-        public void ShowFailure()
+        /// <summary>서버에서 받지 못했다. 다시 시도하면 성공할 수 있다.</summary>
+        public void ShowUnavailable()
         {
-            _statusText.text = FailureText;
+            ShowFailure(UnavailableText);
+        }
+
+        /// <summary>받은 데이터로 게임을 복원할 수 없다 (PlayerData FR-004).</summary>
+        public void ShowUnreadable()
+        {
+            ShowFailure(UnreadableText);
         }
 
         public void Hide()
         {
             gameObject.SetActive(false);
+        }
+
+        private void Awake()
+        {
+            _retryButton.onClick.AddListener(() => RetryRequested?.Invoke());
         }
     }
 }

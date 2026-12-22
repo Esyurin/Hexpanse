@@ -3,7 +3,10 @@
     public enum PlayerLoadStatus
     {
         Loaded,
-        Failed,
+        /// <summary>서버에서 받지 못했다.</summary>
+        Unavailable,
+        /// <summary>받았지만 읽을 수 없다. 다시 받아도 같다.</summary>
+        Unreadable,
         SessionEnded,
     }
 

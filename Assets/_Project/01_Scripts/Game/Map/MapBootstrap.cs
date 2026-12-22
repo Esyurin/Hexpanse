@@ -171,14 +171,17 @@ namespace Hexpanse.Game.Map
             else
             {
                 _loadScreen.ShowLoading();
-                PlayerLoadResult result = await new PlayerDataLoader(AuthServices.Session).LoadAsync(cancellationToken);
+                PlayerLoadResult result = await new PlayerDataLoader(AuthServices.Session, AuthServices.StartupRetry).LoadAsync(cancellationToken);
                 switch (result.Status)
                 {
                     case PlayerLoadStatus.SessionEnded:
                         // 로그인 씬으로 보내는 일은 SessionExpiryHandler가 한다.
                         return;
-                    case PlayerLoadStatus.Failed:
-                        _loadScreen.ShowFailure();
+                    case PlayerLoadStatus.Unavailable:
+                        _loadScreen.ShowUnavailable();
+                        return;
+                    case PlayerLoadStatus.Unreadable:
+                        _loadScreen.ShowUnreadable();
                         return;
                 }
 
@@ -187,11 +190,16 @@ namespace Hexpanse.Game.Map
 
             if (!TryRestore(saveData))
             {
-                _loadScreen.ShowFailure();
+                _loadScreen.ShowUnreadable();
                 return;
             }
 
             BeginGame();
+        }
+
+        private void BeginLoading()
+        {
+            LoadAndBeginAsync(destroyCancellationToken).Forget();
         }
 
         private void Start()
@@ -204,11 +212,13 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            LoadAndBeginAsync(destroyCancellationToken).Forget();
+            _loadScreen.RetryRequested += BeginLoading;
+            BeginLoading();
         }
 
         private void OnDestroy()
         {
+            _loadScreen.RetryRequested -= BeginLoading;
             _pointerInput.TileClicked -= OnTileClicked;
 
             // 저장 데이터가 거부되거나 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
