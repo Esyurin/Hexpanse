@@ -17,6 +17,7 @@ namespace Hexpanse.Game.Auth
         private static StartupRetry s_startupRetry;
         private static ServerWakeUp s_wakeUp;
         private static AuthSession s_session;
+        private static bool s_hasExpiryNotice;
 
         private static IServerTransport Transport => s_transport ??= new UnityWebRequestTransport(GetServerUrl());
 
@@ -39,6 +40,20 @@ namespace Hexpanse.Game.Auth
             }
         }
 
+        /// <summary>다음 로그인 화면에 세션 만료 안내를 남긴다.</summary>
+        public static void LeaveExpiryNotice()
+        {
+            s_hasExpiryNotice = true;
+        }
+
+        /// <summary>남아 있는 만료 안내를 꺼낸다. 한 번만 참이다.</summary>
+        public static bool TakeExpiryNotice()
+        {
+            bool hasExpiryNotice = s_hasExpiryNotice;
+            s_hasExpiryNotice = false;
+            return hasExpiryNotice;
+        }
+
         private static string GetServerUrl()
         {
 #if UNITY_EDITOR
@@ -58,6 +73,7 @@ namespace Hexpanse.Game.Auth
             s_startupRetry = null;
             s_wakeUp = null;
             s_session = null;
+            s_hasExpiryNotice = false;
         }
     }
 }

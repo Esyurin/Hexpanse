@@ -12,6 +12,7 @@ namespace Hexpanse.Game.Auth
         public const string Login = "로그인";
         public const string SignUp = "회원가입";
         public const string Connecting = "서버 연결 중";
+        public const string SessionExpired = "다시 로그인해 주세요.";
         public const string RegisteredButNotLoggedIn = "가입은 완료됐습니다. 로그인해 주세요.";
 
         private const string EmailMalformed = "이메일 형식이 올바르지 않습니다.";

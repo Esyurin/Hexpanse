@@ -17,11 +17,15 @@ namespace Hexpanse.Network
             _baseUrl = baseUrl;
         }
 
-        private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request, int timeoutSeconds, CancellationToken cancellationToken)
+        private static async UniTask<ServerResponse> SendAsync(UnityWebRequest request, string accessToken, int timeoutSeconds, CancellationToken cancellationToken)
         {
             using (request)
             {
                 request.timeout = timeoutSeconds;
+                if (accessToken != null)
+                {
+                    request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+                }
 
                 try
                 {
@@ -41,14 +45,14 @@ namespace Hexpanse.Network
             }
         }
 
-        public UniTask<ServerResponse> GetAsync(string path, int timeoutSeconds, CancellationToken cancellationToken)
+        public UniTask<ServerResponse> GetAsync(string path, string accessToken, int timeoutSeconds, CancellationToken cancellationToken)
         {
-            return SendAsync(UnityWebRequest.Get(_baseUrl + path), timeoutSeconds, cancellationToken);
+            return SendAsync(UnityWebRequest.Get(_baseUrl + path), accessToken, timeoutSeconds, cancellationToken);
         }
 
-        public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, int timeoutSeconds, CancellationToken cancellationToken)
+        public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, string accessToken, int timeoutSeconds, CancellationToken cancellationToken)
         {
-            return SendAsync(UnityWebRequest.Post(_baseUrl + path, jsonBody, "application/json"), timeoutSeconds, cancellationToken);
+            return SendAsync(UnityWebRequest.Post(_baseUrl + path, jsonBody, "application/json"), accessToken, timeoutSeconds, cancellationToken);
         }
     }
 }

@@ -29,7 +29,7 @@ namespace Hexpanse.Network
                 return true;
             }
 
-            ServerResponse response = await _retry.SendAsync((timeoutSeconds, token) => _transport.GetAsync(TimePath, timeoutSeconds, token), cancellationToken);
+            ServerResponse response = await _retry.SendAsync((timeoutSeconds, token) => _transport.GetAsync(TimePath, null, timeoutSeconds, token), cancellationToken);
             _isAwake = response.IsSuccess;
             return _isAwake;
         }

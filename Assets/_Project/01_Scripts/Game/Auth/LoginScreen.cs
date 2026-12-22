@@ -155,7 +155,7 @@ namespace Hexpanse.Game.Auth
             _emailInput.onSubmit.AddListener(_ => Submit());
             _passwordInput.onSubmit.AddListener(_ => Submit());
 
-            _messageText.text = string.Empty;
+            _messageText.text = AuthServices.TakeExpiryNotice() ? AuthMessages.SessionExpired : string.Empty;
             _emailInput.ActivateInputField();
         }
 
