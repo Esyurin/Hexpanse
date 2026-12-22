@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Hexpanse.Domain.Expansion;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using UnityEngine;
 
@@ -21,6 +22,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _defaultMaterial;
         [SerializeField] private Material _expandableMaterial;
         [SerializeField] private Material _ownedMaterial;
+        [SerializeField] private Material _placeableMaterial;
 
         [Header("Marker Materials")]
         [SerializeField] private Material _capitalMarkerMaterial;
@@ -29,29 +31,34 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _tier3MarkerMaterial;
 
         private readonly Dictionary<HexCoord, HexTileView> _tiles = new();
-        private readonly HashSet<HexCoord> _claimable = new();
+        private readonly HashSet<HexCoord> _highlighted = new();
         private HexWorld _world;
         private TerritoryExpansion _expansion;
+        private NationFacilities _facilities;
+        private FacilityPlacement _placement;
         private Mesh _tileMesh;
 
         public float TileSize => _tileSize;
 
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
-        public void Bind(HexWorld world, TerritoryExpansion expansion)
+        public void Bind(HexWorld world, TerritoryExpansion expansion, NationFacilities facilities, FacilityPlacement placement)
         {
             _world = world;
             _expansion = expansion;
+            _facilities = facilities;
+            _placement = placement;
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
 
-            _claimable.Clear();
-            _claimable.UnionWith(expansion.GetClaimableTiles());
+            _highlighted.Clear();
+            _highlighted.UnionWith(GetTilesToHighlight());
 
             foreach (HexCoord coord in HexCoord.Range(HexCoord.Zero, world.Radius))
             {
                 CreateTile(coord);
             }
 
-            expansion.Changed += RefreshClaimable;
+            expansion.ClaimableTilesChanged += RefreshHighlights;
+            placement.Changed += RefreshHighlights;
             world.TileClaimed += OnTileClaimed;
             world.RingAdded += OnRingAdded;
         }
@@ -85,16 +92,22 @@ namespace Hexpanse.Game.Map
             _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
         }
 
-        // 지금 얻을 수 있는 타일을 도메인에 다시 조회해 강조가 바뀐 타일만 갱신한다 (Expansion FR-007).
-        private void RefreshClaimable()
+        // 배치 모드에서는 놓을 수 있는 타일만, 평소에는 지금 얻을 수 있는 타일만 강조한다 (Facility Spec 5.3).
+        private IReadOnlyCollection<HexCoord> GetTilesToHighlight()
         {
-            IReadOnlyCollection<HexCoord> claimable = _expansion.GetClaimableTiles();
-            var changed = new HashSet<HexCoord>(_claimable);
-            changed.SymmetricExceptWith(claimable);
+            return _placement.SelectedKind.HasValue ? _facilities.GetPlaceableTiles() : _expansion.GetClaimableTiles();
+        }
+
+        // 강조할 타일을 도메인에 다시 조회해 강조가 바뀐 타일만 갱신한다 (Expansion FR-007).
+        private void RefreshHighlights()
+        {
+            IReadOnlyCollection<HexCoord> tilesToHighlight = GetTilesToHighlight();
+            var changed = new HashSet<HexCoord>(_highlighted);
+            changed.SymmetricExceptWith(tilesToHighlight);
 
             // GetBaseMaterial이 이 집합을 읽으므로 타일을 갱신하기 전에 바꾼다.
-            _claimable.Clear();
-            _claimable.UnionWith(claimable);
+            _highlighted.Clear();
+            _highlighted.UnionWith(tilesToHighlight);
 
             foreach (HexCoord coord in changed)
             {
@@ -116,17 +129,18 @@ namespace Hexpanse.Game.Map
                 CreateTile(coord);
             }
 
-            RefreshClaimable();
+            RefreshHighlights();
         }
 
         private Material GetBaseMaterial(HexCoord coord)
         {
+            bool isHighlighted = _highlighted.Contains(coord);
             if (_world.IsOwned(coord))
             {
-                return _ownedMaterial;
+                return isHighlighted ? _placeableMaterial : _ownedMaterial;
             }
 
-            return _claimable.Contains(coord) ? _expandableMaterial : _defaultMaterial;
+            return isHighlighted ? _expandableMaterial : _defaultMaterial;
         }
 
         private Material GetMarkerMaterial(HexCoord coord)
@@ -151,7 +165,8 @@ namespace Hexpanse.Game.Map
             // 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
             if (_world != null)
             {
-                _expansion.Changed -= RefreshClaimable;
+                _expansion.ClaimableTilesChanged -= RefreshHighlights;
+                _placement.Changed -= RefreshHighlights;
                 _world.TileClaimed -= OnTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }

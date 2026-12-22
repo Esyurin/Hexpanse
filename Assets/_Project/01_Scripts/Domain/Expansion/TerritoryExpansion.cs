@@ -14,11 +14,15 @@ namespace Hexpanse.Domain.Expansion
         private readonly NationEconomy _economy;
         private readonly ExpansionConfig _config;
 
+        // 마지막으로 확인한 확장 조건. 알림을 낼지 정하는 데만 쓴다.
+        private bool _couldExpand;
+
         public TerritoryExpansion(HexWorld world, NationEconomy economy, ExpansionConfig config)
         {
             _world = world;
             _economy = economy;
             _config = config;
+            _couldExpand = CanExpand;
 
             // 세 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
             _economy.PopulationChanged += OnPopulationChanged;
@@ -27,6 +31,9 @@ namespace Hexpanse.Domain.Expansion
 
         /// <summary>인구나 영토가 바뀌어 확장 상태를 다시 조회해야 함을 알린다.</summary>
         public event Action Changed;
+
+        /// <summary>얻을 수 있는 타일이 바뀌었음을 알린다. 인구만 늘고 조건이 그대로면 오지 않는다 (Facility ADR-003).</summary>
+        public event Action ClaimableTilesChanged;
 
         /// <summary>다음 확장에 필요한 인구. 보유 타일 수로 정해진다 (Spec 5.1).</summary>
         public double RequiredPopulation =>
@@ -52,11 +59,22 @@ namespace Hexpanse.Domain.Expansion
         private void OnPopulationChanged(double population)
         {
             Changed?.Invoke();
+
+            bool canExpand = CanExpand;
+            if (canExpand == _couldExpand)
+            {
+                return;
+            }
+
+            _couldExpand = canExpand;
+            ClaimableTilesChanged?.Invoke();
         }
 
         private void OnTileClaimed(HexCoord coord)
         {
             Changed?.Invoke();
+            _couldExpand = CanExpand;
+            ClaimableTilesChanged?.Invoke();
         }
     }
 }

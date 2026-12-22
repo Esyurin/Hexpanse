@@ -6,11 +6,13 @@ using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Auth;
 using Hexpanse.Game.Development;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Expansion;
+using Hexpanse.Game.Facilities;
 using Hexpanse.Game.PlayerData;
 using Hexpanse.Network;
 using UnityEngine;
@@ -30,6 +32,9 @@ namespace Hexpanse.Game.Map
         [SerializeField] private EconomyHudView _economyHud;
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
+        [SerializeField] private FacilityLabelsView _facilityLabels;
+        [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
+        [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -62,6 +67,14 @@ namespace Hexpanse.Game.Map
             new ResourceLevelSettings(ResourceTier.Tier3, 2, 4800d, 45d),
             new ResourceLevelSettings(ResourceTier.Tier3, 3, 19200d, 135d),
         };
+        [SerializeField, Header("Facilities")]
+        private List<FacilitySettings> _facilitySettings = new()
+        {
+            new FacilitySettings(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d),
+            new FacilitySettings(FacilityKind.Temple, 200d, 1.5d, 1d, 2d),
+            new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d),
+            new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d),
+        };
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
@@ -73,6 +86,8 @@ namespace Hexpanse.Game.Map
         private NationEconomy _economy;
         private TerritoryExpansion _expansion;
         private ResourceDevelopment _development;
+        private NationFacilities _facilities;
+        private FacilityPlacement _placement;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -97,7 +112,8 @@ namespace Hexpanse.Game.Map
                 CreateDevMapConfig(),
                 new EconomyConfig(_populationPerClick, _incomePerPopulation),
                 new ExpansionConfig(_expansionBase, _expansionExponent),
-                CreateDevDevelopmentConfig());
+                CreateDevDevelopmentConfig(),
+                new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())));
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -127,6 +143,7 @@ namespace Hexpanse.Game.Map
                 HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
                 _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
+                _facilities = new NationFacilities(world, _economy, _designData.Facilities);
                 _world = world;
                 return true;
             }
@@ -140,8 +157,15 @@ namespace Hexpanse.Game.Map
 
         private void OnTileClicked(HexCoord coord)
         {
-            // 인구나 개발 수입이 바뀌기 전에 그때까지의 수입을 이전 값으로 반영한다 (Economy EC-002).
+            // 인구, 개발 수입, 시설 효과가 바뀌기 전에 그때까지의 시간을 이전 값으로 반영한다 (Economy EC-002, Facility EC-005).
             _economyTicker.ApplyElapsed();
+
+            // 배치 모드의 클릭은 놓지 못해도 개발, 인구, 확장으로 넘어가지 않는다 (Facility Spec 5.3).
+            if (_placement.SelectedKind.HasValue)
+            {
+                _placement.TryPlace(coord);
+                return;
+            }
 
             // 개발할 수 있는 자원 타일이면 인구보다 개발이 먼저다 (ResourceDevelopment FR-006).
             if (_development.TryDevelop(coord))
@@ -169,13 +193,21 @@ namespace Hexpanse.Game.Map
         private void BeginGame()
         {
             _expansion = new TerritoryExpansion(_world, _economy, _designData.Expansion);
+            _placement = new FacilityPlacement(_facilities);
 
-            _mapView.Bind(_world, _expansion);
+            _mapView.Bind(_world, _expansion, _facilities, _placement);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);
             _expansionHud.Bind(_expansion);
             _developmentLabels.Bind(_world, _economy, _development);
+            _facilityLabels.Bind(_facilities);
+            foreach (FacilityBuyButton buyButton in _facilityBuyButtons)
+            {
+                buyButton.Bind(_world, _economy, _facilities, _placement);
+            }
+
+            _placementPanel.Bind(_placement);
             _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;

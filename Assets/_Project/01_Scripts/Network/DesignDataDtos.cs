@@ -18,6 +18,7 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("constants", Required = Required.Always)] public List<DesignConstantDto> Constants { get; set; }
         [Preserve, JsonProperty("resource_spawns", Required = Required.Always)] public List<ResourceSpawnDto> ResourceSpawns { get; set; }
         [Preserve, JsonProperty("resource_levels", Required = Required.Always)] public List<ResourceLevelDto> ResourceLevels { get; set; }
+        [Preserve, JsonProperty("facilities", Required = Required.Always)] public List<FacilityStatsDto> Facilities { get; set; }
     }
 
     [Preserve]
@@ -45,5 +46,15 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("level", Required = Required.Always)] public int Level { get; set; }
         [Preserve, JsonProperty("cost", Required = Required.Always)] public double Cost { get; set; }
         [Preserve, JsonProperty("income", Required = Required.Always)] public double Income { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class FacilityStatsDto
+    {
+        [Preserve, JsonProperty("id", Required = Required.Always)] public string Id { get; set; }
+        [Preserve, JsonProperty("base_cost", Required = Required.Always)] public double BaseCost { get; set; }
+        [Preserve, JsonProperty("cost_rate", Required = Required.Always)] public double CostRate { get; set; }
+        [Preserve, JsonProperty("effect_value", Required = Required.Always)] public double EffectValue { get; set; }
+        [Preserve, JsonProperty("adj_value", Required = Required.Always)] public double AdjacencyValue { get; set; }
     }
 }
