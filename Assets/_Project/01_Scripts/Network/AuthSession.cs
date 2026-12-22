@@ -247,12 +247,13 @@ namespace Hexpanse.Network
         /// 토큰을 담아 요청한다. 토큰이 만료됐으면 갱신하고 한 번 다시 보낸다 (Auth FR-009).
         /// 세션이 끝났으면 401을, 갱신하지 못했으면 연결 실패를 돌려준다.
         /// </summary>
-        public UniTask<ServerResponse> GetAsync(string path, CancellationToken cancellationToken)
+        /// <param name="timeoutSeconds">요청 한 번의 제한 시간. 토큰을 갱신하는 시간은 따로 걸린다.</param>
+        public UniTask<ServerResponse> GetAsync(string path, int timeoutSeconds, CancellationToken cancellationToken)
         {
-            return SendAuthorizedAsync(token => _transport.GetAsync(path, token, RequestTimeoutSeconds, cancellationToken), cancellationToken);
+            return SendAuthorizedAsync(token => _transport.GetAsync(path, token, timeoutSeconds, cancellationToken), cancellationToken);
         }
 
-        /// <inheritdoc cref="GetAsync"/>
+        /// <summary>토큰을 담아 JSON을 보낸다. 토큰과 실패의 처리는 <see cref="GetAsync"/>와 같다.</summary>
         public UniTask<ServerResponse> PostJsonAsync(string path, string jsonBody, CancellationToken cancellationToken)
         {
             return SendAuthorizedAsync(token => _transport.PostJsonAsync(path, jsonBody, token, RequestTimeoutSeconds, cancellationToken), cancellationToken);
