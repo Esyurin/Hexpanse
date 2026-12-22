@@ -46,6 +46,21 @@ namespace Hexpanse.Tests.EditMode.Map
             }
         }
 
+        [TestCase(0, 0), TestCase(2, -1), TestCase(-3, 2)]
+        public void FromWorld_PointJustInsideEdge_ReturnsSameCoord(int q, int r)
+        {
+            var coord = new HexCoord(q, r);
+            Vector3 center = HexLayout.ToWorld(coord, Size);
+
+            foreach (HexCoord neighbor in coord.Neighbors())
+            {
+                Vector3 point = Vector3.Lerp(center, HexLayout.ToWorld(neighbor, Size), 0.49f);
+
+                Assert.That(HexLayout.FromWorld(point, Size), Is.EqualTo(coord));
+                Assert.That(HexLayout.FromWorld(point, Size), Is.EqualTo(coord));
+            }
+        }
+
         [Test]
         public void ToWorld_CapitalIsAtOrigin()
         {

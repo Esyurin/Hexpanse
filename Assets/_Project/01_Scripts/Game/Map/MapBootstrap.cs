@@ -12,6 +12,7 @@ namespace Hexpanse.Game.Map
     {
         [SerializeField] private HexMapView _mapView;
         [SerializeField] private MapCameraRig _cameraRig;
+        [SerializeField] private MapPointerInput _pointerInput;
         [SerializeField] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -39,6 +40,13 @@ namespace Hexpanse.Game.Map
             return new MapConfig(_startRadius, rules);
         }
 
+        // 임시 연결 (FR-012). HEX-3에서 인구 조건 판정 뒤로 옮긴다.
+        // 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
+        private void OnTileClicked(HexCoord coord)
+        {
+            _world.TryClaim(coord);
+        }
+
         private void Start()
         {
             MapConfig config = CreateConfig();
@@ -46,6 +54,12 @@ namespace Hexpanse.Game.Map
             _mapView.Bind(_world);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
+            _pointerInput.TileClicked += OnTileClicked;
+        }
+
+        private void OnDestroy()
+        {
+            _pointerInput.TileClicked -= OnTileClicked;
         }
     }
 }
