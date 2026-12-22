@@ -19,9 +19,9 @@ Draft
 | VS-002 | 카메라로 지도 둘러보기 | VS-001 | Done |
 | VS-003 | 클릭으로 영토 넓히기 | VS-002 | Done |
 | VS-004 | 링 확장을 화면에 반영 | VS-003 | Done |
-| VS-005 | 저장 데이터로 시작하기 | VS-001 | Pending |
+| VS-005 | 저장 데이터로 시작하기 | VS-004 | Pending |
 
-분해 기준: 플레이어가 확인할 수 있는 동작 순서(보기 → 둘러보기 → 클릭으로 넓히기 → 지도 성장 → 저장 상태로 시작)로 나눴다. VS-003은 클릭/드래그 구분이 VS-002의 드래그 처리 위에 올라가므로 VS-002 뒤에 둔다. VS-005는 VS-001만 있으면 되므로 어느 시점에 해도 된다. 권장 순서는 VS-001 → VS-002 → VS-003 → VS-004 → VS-005다.
+분해 기준: 플레이어가 확인할 수 있는 동작 순서(보기 → 둘러보기 → 클릭으로 넓히기 → 지도 성장 → 저장 상태로 시작)로 나눴다. VS-003은 클릭/드래그 구분이 VS-002의 드래그 처리 위에 올라가므로 VS-002 뒤에 둔다. VS-005는 복원 실패 때 VS-002·VS-003의 입력을 끄고, 복원 뒤 링 확장(VS-004)까지 확인하므로 마지막에 둔다. 권장 순서는 VS-001 → VS-002 → VS-003 → VS-004 → VS-005다.
 
 파일 위치(공통):
 - 코드: `Assets/_Project/01_Scripts/Game/Map/`, 네임스페이스 `Hexpanse.Game.Map`
@@ -263,7 +263,7 @@ Draft
 - AC-011, AC-013
 
 **Dependencies**
-- VS-001, HexMap VS-005(`HexWorld.Restore`)
+- VS-004, HexMap VS-005(`HexWorld.Restore`)
 
 **Scope**
 - 포함: 개발용 저장 데이터 입력, 새 게임/복원 분기, 잘못된 입력 처리
@@ -271,10 +271,10 @@ Draft
 
 **Implementation Tasks**
 - [ ] T-025. `MapBootstrap` 저장 데이터 입력
-  - 직렬화: 저장 반지름(int, 0이면 입력 없음), 소유 좌표 목록(`Vector2Int` 목록, x=q, y=r).
+  - 직렬화: 저장 반지름(int), 소유 좌표 목록(`Vector2Int` 목록, x=q, y=r). 반지름이 0이고 목록도 비어 있을 때만 입력 없음으로 본다.
   - 입력이 없으면 `CreateNew`, 있으면 `HexWorld.Restore(seed, radius, owned, config)`.
 - [ ] T-026. 잘못된 입력 처리 (EC-011)
-  - `Restore`의 `ArgumentException`을 잡아 `Debug.LogError`로 남기고, 뷰 바인딩·카메라 초기화를 하지 않는다. 새 게임으로 대신 시작하지 않는다.
+  - `Restore`의 `ArgumentException`을 잡아 `Debug.LogError`로 남기고, 뷰 바인딩·카메라 초기화를 하지 않고 `MapPointerInput`을 끈다. 새 게임으로 대신 시작하지 않는다.
 - [ ] T-027. 검증
   - Play 모드: 반지름 5와 소유 여러 칸(수도 포함) 입력 → 타일 91개, 소유·강조가 도메인과 일치(AC-011).
   - 수도가 빠진 입력 → 오류 로그 1건, 타일 0개(AC-013).
