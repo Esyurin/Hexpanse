@@ -29,7 +29,7 @@ Level 2
 | 구분 | 폴더 | 네임스페이스 |
 | --- | --- | --- |
 | 저장 데이터와 통신 | `Assets/_Project/01_Scripts/Network/` | `Hexpanse.Network` |
-| 불러오기 화면 | `Assets/_Project/01_Scripts/Game/PlayerData/` | `Hexpanse.Game.PlayerData` |
+| 불러오기 화면과 자동 저장 연결 | `Assets/_Project/01_Scripts/Game/PlayerData/` | `Hexpanse.Game.PlayerData` |
 | 조립 | `Assets/_Project/01_Scripts/Game/Map/` | `Hexpanse.Game.Map` |
 | 테스트 | `Assets/_Project/01_Scripts/Tests/EditMode/Network/` | `Hexpanse.Tests.EditMode.Network` |
 
@@ -68,6 +68,7 @@ classDiagram
     MapBootstrap --> PlayerDataLoader : 불러오기
     MapBootstrap --> PlayerSaveData : 복원에 사용
     MapBootstrap --> PlayerAutoSave : 연결
+    MapBootstrap --> PlayerDataSaver : 생성
     PlayerAutoSave --> PlayerDataSaver : 변경 알림·판단 요청
     PlayerDataSaver --> AuthSession : POST /player
     PlayerDataSaver --> PlayerDataSerializer : 쓰기
@@ -78,7 +79,7 @@ classDiagram
 
 상태 소유권:
 
-- 플레이 중의 지도, 영토, 인구, 돈은 도메인이 소유한다. `PlayerSaveData`는 불러온 순간의 값이고 복원한 뒤에는 쓰지 않는다.
+- 플레이 중의 지도, 영토, 인구, 돈은 도메인이 소유한다. `PlayerSaveData`는 불러오거나 저장하는 순간의 값이며, 플레이 중 상태의 원본이 아니다.
 - 바뀐 내용이 있는지, 저장에 실패한 상태인지는 `PlayerDataSaver`가 소유한다. 복원에 성공한 뒤에만 만들고 게임 씬이 끝나면 멈춘다.
 - 저장 형식(JSON 키, 버전)은 `Hexpanse.Network` 안에서만 안다. 도메인과 `Hexpanse.Game`은 모른다.
 - 시드는 서버만 발급한다. 클라이언트는 새 시드를 만들지 않는다.
@@ -89,6 +90,6 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 서버가 준 지도에서 시작하기 | `PlayerDataDesign_VS001.md` | 구현 완료(서버 배포 대기) |
-| VS-002 진행을 저장하고 이어서 플레이하기 | `PlayerDataDesign_VS002.md` | 설계 완료 |
+| VS-002 진행을 저장하고 이어서 플레이하기 | `PlayerDataDesign_VS002.md` | 구현 완료 |
 | VS-003 불러오지 못하면 다시 시도하거나 로그아웃하기 | VS-002 구현 뒤 작성 | - |
 | VS-004 저장하고 로그아웃하기 | VS-003 구현 뒤 작성 | - |
