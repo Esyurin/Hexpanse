@@ -37,7 +37,7 @@
 
 ## Unity 프로젝트
 - Unity 6000.3.22f1, URP(Universal 3D 템플릿), 빌드 타깃 Web. 저장소 루트가 Unity 프로젝트 루트다.
-- 노션 「Unity 프로젝트 시작 가이드」(https://app.notion.com/p/438f21fbd9ae8196a946fc7b798cef4a)대로 설정했다. Git LFS는 쓰지 않는다. 직접 만드는 에셋은 `Assets/_Project/` 아래 번호 폴더에, 에셋 스토어 패키지는 가져온 위치에 그대로 둔다.
+- 노션 「Unity 프로젝트 시작 가이드」(https://app.notion.com/p/438f21fbd9ae8196a946fc7b798cef4a)대로 설정했다. Git LFS는 쓰지 않는다. 직접 만드는 에셋은 `Assets/_Project/` 아래 번호 폴더에, 에셋 스토어 패키지는 가져온 위치에 그대로 둔다. 저장소가 공개라 패키지는 커밋하지 않고, 목록과 버전만 [Docs/AssetPackages.md](Docs/AssetPackages.md)에 적는다.
 - 비동기는 UniTask를 쓴다. 서버 통신은 수업 프로젝트(CapybaraClicker)의 패턴을 참고하되 복사하지 않고 이 저장소의 코드 규칙대로 다시 쓴다.
 
 ## 브랜치
