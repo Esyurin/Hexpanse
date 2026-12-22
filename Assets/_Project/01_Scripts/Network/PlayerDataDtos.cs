@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine.Scripting;
 
@@ -22,9 +21,9 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("map", Required = Required.Always)] public PlayerMapDto Map { get; set; }
         [Preserve, JsonProperty("owned_tiles", Required = Required.Always)] public List<TileCoordDto> OwnedTiles { get; set; }
         [Preserve, JsonProperty("resources", Required = Required.Always)] public List<DevelopedTileDto> Resources { get; set; }
+        [Preserve, JsonProperty("facilities", Required = Required.Always)] public List<PlacedFacilityDto> Facilities { get; set; }
 
         // 아직 게임에 없는 상태라 기본값을 쓰기만 한다. set이 없어 읽을 때는 내용을 무시한다.
-        [Preserve, JsonProperty("facilities")] public object[] Facilities => Array.Empty<object>();
         [Preserve, JsonProperty("settings")] public PlayerSettingsDto Settings { get; } = new();
     }
 
@@ -41,6 +40,14 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("q", Required = Required.Always)] public int Q { get; set; }
         [Preserve, JsonProperty("r", Required = Required.Always)] public int R { get; set; }
         [Preserve, JsonProperty("level", Required = Required.Always)] public int Level { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class PlacedFacilityDto
+    {
+        [Preserve, JsonProperty("type", Required = Required.Always)] public string Type { get; set; }
+        [Preserve, JsonProperty("q", Required = Required.Always)] public int Q { get; set; }
+        [Preserve, JsonProperty("r", Required = Required.Always)] public int R { get; set; }
     }
 
     [Preserve]

@@ -1,6 +1,7 @@
 ﻿using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Hexpanse.Game.PlayerData
         private HexWorld _world;
         private NationEconomy _economy;
         private ResourceDevelopment _development;
+        private NationFacilities _facilities;
         private PlayerDataSaver _saver;
 
         private void OnAmountChanged(double amount)
@@ -24,7 +26,7 @@ namespace Hexpanse.Game.PlayerData
             _saver.MarkChanged();
         }
 
-        // 타일을 얻거나 개발하면 30초를 기다리지 않는다.
+        // 타일을 얻거나 개발하거나 시설을 놓으면 30초를 기다리지 않는다.
         private void OnTileProgressed(HexCoord coord)
         {
             _saver.RequestImmediateSave();
@@ -35,16 +37,18 @@ namespace Hexpanse.Game.PlayerData
             _failureNotice.SetActive(_saver.HasFailed);
         }
 
-        public void Bind(HexWorld world, NationEconomy economy, ResourceDevelopment development, PlayerDataSaver saver)
+        public void Bind(HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, PlayerDataSaver saver)
         {
             _world = world;
             _economy = economy;
             _development = development;
+            _facilities = facilities;
             _saver = saver;
             _economy.PopulationChanged += OnAmountChanged;
             _economy.MoneyChanged += OnAmountChanged;
             _world.TileClaimed += OnTileProgressed;
             _development.TileDeveloped += OnTileProgressed;
+            _facilities.FacilityPlaced += OnTileProgressed;
             _saver.FailureChanged += ShowFailure;
         }
 
@@ -72,6 +76,7 @@ namespace Hexpanse.Game.PlayerData
             _economy.MoneyChanged -= OnAmountChanged;
             _world.TileClaimed -= OnTileProgressed;
             _development.TileDeveloped -= OnTileProgressed;
+            _facilities.FacilityPlaced -= OnTileProgressed;
             _saver.FailureChanged -= ShowFailure;
             _saver.Stop();
         }

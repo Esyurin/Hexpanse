@@ -22,6 +22,11 @@ namespace Hexpanse.Game.Facilities
         public void Bind(NationFacilities facilities)
         {
             _facilities = facilities;
+            foreach (PlacedFacility facility in facilities.GetPlacedFacilities())
+            {
+                CreateLabel(facility.Coord);
+            }
+
             _facilities.FacilityPlaced += CreateLabel;
         }
 

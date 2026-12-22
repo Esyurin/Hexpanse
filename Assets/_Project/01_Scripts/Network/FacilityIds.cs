@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Facilities;
+﻿using System;
+using Hexpanse.Domain.Facilities;
 
 namespace Hexpanse.Network
 {
@@ -7,20 +8,37 @@ namespace Hexpanse.Network
     /// </summary>
     internal static class FacilityIds
     {
+        private const string Farm = "farm";
+        private const string Temple = "temple";
+        private const string Market = "market";
+        private const string Mine = "mine";
+
+        public static string GetId(FacilityKind kind)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm => Farm,
+                FacilityKind.Temple => Temple,
+                FacilityKind.Market => Market,
+                FacilityKind.Mine => Mine,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+            };
+        }
+
         public static bool TryGetKind(string id, out FacilityKind kind)
         {
             switch (id)
             {
-                case "farm":
+                case Farm:
                     kind = FacilityKind.Farm;
                     return true;
-                case "temple":
+                case Temple:
                     kind = FacilityKind.Temple;
                     return true;
-                case "market":
+                case Market:
                     kind = FacilityKind.Market;
                     return true;
-                case "mine":
+                case Mine:
                     kind = FacilityKind.Mine;
                     return true;
                 default:

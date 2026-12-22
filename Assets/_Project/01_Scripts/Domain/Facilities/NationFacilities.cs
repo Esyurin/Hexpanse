@@ -18,12 +18,17 @@ namespace Hexpanse.Domain.Facilities
         private readonly FacilityConfig _config;
         private readonly Dictionary<HexCoord, FacilityKind> _kindByCoord = new();
 
-        public NationFacilities(HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityConfig config)
+        // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 배치 알림도 내지 않는다 (Spec 5.7).
+        public NationFacilities(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityConfig config, IEnumerable<PlacedFacility> placedFacilities)
         {
             _world = world;
             _economy = economy;
             _development = development;
             _config = config;
+
+            Restore(placedFacilities);
+            _economy.SetFacilityEffects(CalculateEffects());
 
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
             _development.TileDeveloped += OnTileDeveloped;
@@ -35,6 +40,12 @@ namespace Hexpanse.Domain.Facilities
         public bool TryGetFacility(HexCoord coord, out FacilityKind kind)
         {
             return _kindByCoord.TryGetValue(coord, out kind);
+        }
+
+        /// <summary>놓인 시설의 기록. 나중에 더 놓아도 돌려준 값은 그대로다.</summary>
+        public PlacedFacility[] GetPlacedFacilities()
+        {
+            return _kindByCoord.Select(facility => new PlacedFacility(facility.Key, facility.Value)).ToArray();
         }
 
         /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
@@ -79,6 +90,37 @@ namespace Hexpanse.Domain.Facilities
             _economy.SetFacilityEffects(CalculateEffects());
             FacilityPlaced?.Invoke(coord);
             return true;
+        }
+
+        private void Restore(IEnumerable<PlacedFacility> placedFacilities)
+        {
+            var restored = new HashSet<HexCoord>();
+            foreach (PlacedFacility facility in placedFacilities)
+            {
+                if (!Enum.IsDefined(typeof(FacilityKind), facility.Kind))
+                {
+                    throw new ArgumentException($"{facility.Coord}의 시설 종류가 올바르지 않다: {facility.Kind}", nameof(placedFacilities));
+                }
+
+                if (!_world.IsOwned(facility.Coord) || _world.IsCapital(facility.Coord))
+                {
+                    throw new ArgumentException($"시설을 놓을 수 없는 {facility.Coord}에 시설 기록이 있다", nameof(placedFacilities));
+                }
+
+                if (!restored.Add(facility.Coord))
+                {
+                    throw new ArgumentException($"{facility.Coord}의 시설 기록이 두 번 이상 있다", nameof(placedFacilities));
+                }
+
+                // 등장 규칙이 바뀌어 자원이 된 타일로는 계정을 막지 않고 그 기록만 버린다 (Spec 5.7).
+                _world.TryGetTile(facility.Coord, out ResourceTier tier);
+                if (tier != ResourceTier.None)
+                {
+                    continue;
+                }
+
+                _kindByCoord.Add(facility.Coord, facility.Kind);
+            }
         }
 
         private double CalculateFarmOutput(HexCoord coord)

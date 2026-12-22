@@ -44,7 +44,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
             _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
-            _facilities = new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default());
+            _facilities = new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
         }
 
         private void PlaceFarms(params HexCoord[] coords)
@@ -280,6 +280,63 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             Place(FacilityKind.Market, s_east);
             Assert.That(notified, Is.EqualTo(new[] { 2.5d }));
+        }
+
+        // 이미 시작한 게임에 시설 기록을 복원한다.
+        private NationFacilities RestoreFacilities(params PlacedFacility[] placedFacilities)
+        {
+            return new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default(), placedFacilities);
+        }
+
+        // VS-003 S-03
+        [Test]
+        public void New_WithPlacedFacility_AppliesEffectWithoutSpending()
+        {
+            Start(0d, 0d, s_east);
+
+            NationFacilities restored = RestoreFacilities(new PlacedFacility(s_east, FacilityKind.Farm));
+            _economy.Advance(1d);
+
+            Assert.That(restored.TryGetFacility(s_east, out _), Is.True);
+            Assert.That(restored.GetNextCost(FacilityKind.Farm), Is.EqualTo(150d));
+            Assert.That(_economy.Population, Is.EqualTo(1d));
+            Assert.That(_economy.Money, Is.EqualTo(0.01d).Within(1e-12d));
+        }
+
+        // VS-003 S-04 / AC-015. 소유하지 않은 타일, 수도, 정의되지 않은 종류.
+        [TestCase(-1, 0, FacilityKind.Farm)]
+        [TestCase(0, 0, FacilityKind.Farm)]
+        [TestCase(1, 0, (FacilityKind)4)]
+        public void New_WithInvalidRecord_Throws(int q, int r, FacilityKind kind)
+        {
+            Start(0d, 0d, s_east);
+
+            Assert.Throws<ArgumentException>(() => RestoreFacilities(new PlacedFacility(new HexCoord(q, r), kind)));
+        }
+
+        // VS-003 S-04 / AC-015. 빈 타일과 자원 타일.
+        [TestCase(1, 0)]
+        [TestCase(2, 0)]
+        public void New_WithDuplicateCoord_Throws(int q, int r)
+        {
+            StartNextToWood(0d, 0d);
+            var coord = new HexCoord(q, r);
+
+            Assert.Throws<ArgumentException>(() => RestoreFacilities(new PlacedFacility(coord, FacilityKind.Farm), new PlacedFacility(coord, FacilityKind.Mine)));
+        }
+
+        // VS-003 S-05 / AC-015
+        [Test]
+        public void New_WithRecordOnResourceTile_DropsOnlyThatRecord()
+        {
+            StartNextToWood(0d, 7d);
+
+            NationFacilities restored = RestoreFacilities(new PlacedFacility(s_wood, FacilityKind.Farm), new PlacedFacility(s_east, FacilityKind.Temple));
+
+            PlacedFacility[] facilities = restored.GetPlacedFacilities();
+            Assert.That(facilities, Has.Length.EqualTo(1));
+            Assert.That((facilities[0].Coord, facilities[0].Kind), Is.EqualTo((s_east, FacilityKind.Temple)));
+            Assert.That(_economy.Money, Is.EqualTo(7d));
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Newtonsoft.Json;
 
@@ -53,7 +54,18 @@ namespace Hexpanse.Network
                 developedTiles.Add(new DevelopedTile(new HexCoord(tile.Q, tile.R), tile.Level));
             }
 
-            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles);
+            var placedFacilities = new List<PlacedFacility>(data.Facilities.Count);
+            foreach (PlacedFacilityDto facility in data.Facilities)
+            {
+                if (facility == null || !FacilityIds.TryGetKind(facility.Type, out FacilityKind kind))
+                {
+                    return false;
+                }
+
+                placedFacilities.Add(new PlacedFacility(new HexCoord(facility.Q, facility.R), kind));
+            }
+
+            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles, placedFacilities);
             return true;
         }
 
@@ -72,6 +84,12 @@ namespace Hexpanse.Network
                 resources.Add(new DevelopedTileDto { Q = tile.Coord.Q, R = tile.Coord.R, Level = tile.Level });
             }
 
+            var facilities = new List<PlacedFacilityDto>(saveData.PlacedFacilities.Count);
+            foreach (PlacedFacility facility in saveData.PlacedFacilities)
+            {
+                facilities.Add(new PlacedFacilityDto { Type = FacilityIds.GetId(facility.Kind), Q = facility.Coord.Q, R = facility.Coord.R });
+            }
+
             return JsonConvert.SerializeObject(new PlayerDataDto
             {
                 SaveVersion = CurrentSaveVersion,
@@ -80,6 +98,7 @@ namespace Hexpanse.Network
                 Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
                 OwnedTiles = ownedTiles,
                 Resources = resources,
+                Facilities = facilities,
             });
         }
     }

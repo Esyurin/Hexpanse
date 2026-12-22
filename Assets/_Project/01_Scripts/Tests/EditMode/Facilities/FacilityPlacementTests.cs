@@ -28,7 +28,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money);
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
-            _facilities = new NationFacilities(world, _economy, development, TestFacilityConfigs.Default());
+            _facilities = new NationFacilities(world, _economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             _placement = new FacilityPlacement(_facilities);
             _changedCount = 0;
             _placement.Changed += () => _changedCount++;
