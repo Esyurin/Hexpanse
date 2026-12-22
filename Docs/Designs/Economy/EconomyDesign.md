@@ -90,4 +90,4 @@ classDiagram
 | --- | --- | --- |
 | VS-001 내 영토 클릭으로 인구 늘리기 | `EconomyDesign_VS001.md` | 구현 완료 |
 | VS-002 인구로 돈이 자동으로 들어오기 | `EconomyDesign_VS002.md` | 구현 완료 |
-| VS-003 큰 수를 짧게 표기하기 | `EconomyDesign_VS003.md` | 설계 완료 |
+| VS-003 큰 수를 짧게 표기하기 | `EconomyDesign_VS003.md` | 구현 완료 |
