@@ -5,7 +5,8 @@
         "Hexpanse.Domain",
         "Hexpanse.Network",
         "UniTask",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
