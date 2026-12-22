@@ -61,6 +61,9 @@ classDiagram
         <<Network>>
         저장된 상태의 값
     }
+    class StartupRetry {
+        <<Network>>
+    }
     class AuthSession {
         <<Network>>
     }
@@ -73,6 +76,7 @@ classDiagram
     PlayerDataSaver --> AuthSession : POST /player
     PlayerDataSaver --> PlayerDataSerializer : 쓰기
     PlayerDataLoader --> AuthSession : GET /player
+    PlayerDataLoader --> StartupRetry : 자동 재시도
     PlayerDataLoader --> PlayerDataSerializer : 응답 읽기
     PlayerDataSerializer --> PlayerSaveData : 생성
 ```
@@ -91,5 +95,5 @@ classDiagram
 | --- | --- | --- |
 | VS-001 서버가 준 지도에서 시작하기 | `PlayerDataDesign_VS001.md` | 구현 완료(서버 배포 대기) |
 | VS-002 진행을 저장하고 이어서 플레이하기 | `PlayerDataDesign_VS002.md` | 구현 완료 |
-| VS-003 불러오지 못하면 다시 시도하거나 로그아웃하기 | VS-002 구현 뒤 작성 | - |
+| VS-003 불러오지 못하면 다시 시도하거나 로그아웃하기 | `PlayerDataDesign_VS003.md` | 설계 완료 |
 | VS-004 저장하고 로그아웃하기 | VS-003 구현 뒤 작성 | - |
