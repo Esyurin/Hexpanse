@@ -11,23 +11,30 @@ namespace Hexpanse.Network
     {
         private const string RegisterPath = "/auth/register";
         private const string LoginPath = "/auth/login";
+        private const string RefreshPath = "/auth/refresh";
         // 잠든 서버가 깨어나는 시간을 포함한다.
         private const int CredentialsTimeoutSeconds = 60;
 
         private readonly IServerTransport _transport;
+        private readonly ISessionStore _store;
         private string _accessToken;
+        // 세션이 바뀔 때마다 올린다. 이전 세대의 요청에 온 응답은 버린다 (EC-007).
+        private int _generation;
 
-        public AuthSession(IServerTransport transport)
+        public AuthSession(IServerTransport transport, ISessionStore store)
         {
             _transport = transport;
+            _store = store;
         }
 
         public bool IsLoggedIn => _accessToken != null;
 
-        private static bool TryReadAccessToken(string body, out string accessToken)
+        /// <summary>다시 접속했을 때 복원할 세션이 있는지. 유효한지는 서버가 정한다.</summary>
+        public bool HasStoredSession => !string.IsNullOrEmpty(_store.LoadRefreshToken());
+
+        private static bool TryReadSession(string body, out SessionResponseDto session)
         {
-            accessToken = null;
-            SessionResponseDto session;
+            session = null;
             try
             {
                 session = JsonConvert.DeserializeObject<SessionResponseDto>(body);
@@ -37,13 +44,21 @@ namespace Hexpanse.Network
                 return false;
             }
 
-            if (string.IsNullOrEmpty(session?.AccessToken))
-            {
-                return false;
-            }
+            return !string.IsNullOrEmpty(session?.AccessToken) && !string.IsNullOrEmpty(session.RefreshToken);
+        }
 
-            accessToken = session.AccessToken;
-            return true;
+        private void ApplySession(SessionResponseDto session)
+        {
+            _generation++;
+            _accessToken = session.AccessToken;
+            _store.SaveRefreshToken(session.RefreshToken);
+        }
+
+        private void ClearSession()
+        {
+            _generation++;
+            _accessToken = null;
+            _store.Clear();
         }
 
         private UniTask<ServerResponse> PostCredentialsAsync(string path, string email, string password, CancellationToken cancellationToken)
@@ -61,12 +76,12 @@ namespace Hexpanse.Network
                 return AuthErrorParser.Parse(response);
             }
 
-            if (!TryReadAccessToken(response.Body, out string accessToken))
+            if (!TryReadSession(response.Body, out SessionResponseDto session))
             {
                 return AuthFailure.Unknown;
             }
 
-            _accessToken = accessToken;
+            ApplySession(session);
             return AuthFailure.None;
         }
 
@@ -81,6 +96,46 @@ namespace Hexpanse.Network
 
             AuthFailure loginFailure = await LoginAsync(email, password, cancellationToken);
             return new SignUpResult(true, loginFailure);
+        }
+
+        /// <summary>
+        /// 저장된 세션으로 자동 로그인한다. 서버가 거부할 때만 세션을 지우고, 그 밖의 실패에는 남긴다 (Auth FR-007, FR-010).
+        /// </summary>
+        public async UniTask<AuthFailure> RestoreAsync(StartupRetry retry, CancellationToken cancellationToken)
+        {
+            string jsonBody = JsonConvert.SerializeObject(new RefreshRequestDto { RefreshToken = _store.LoadRefreshToken() });
+            int generation = _generation;
+            ServerResponse response = await retry.SendAsync((timeoutSeconds, token) => _transport.PostJsonAsync(RefreshPath, jsonBody, timeoutSeconds, token), cancellationToken);
+
+            if (generation != _generation)
+            {
+                return AuthFailure.SessionRejected;
+            }
+
+            if (response.StatusCode == 401)
+            {
+                ClearSession();
+                return AuthFailure.SessionRejected;
+            }
+
+            if (!response.IsSuccess)
+            {
+                return AuthErrorParser.Parse(response);
+            }
+
+            if (!TryReadSession(response.Body, out SessionResponseDto session))
+            {
+                return AuthFailure.Unknown;
+            }
+
+            ApplySession(session);
+            return AuthFailure.None;
+        }
+
+        /// <summary>이 기기의 세션만 지운다. 서버의 토큰은 무효화하지 않는다 (Auth FR-011).</summary>
+        public void LogOut()
+        {
+            ClearSession();
         }
     }
 }

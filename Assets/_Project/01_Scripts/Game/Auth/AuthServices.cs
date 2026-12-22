@@ -14,13 +14,15 @@ namespace Hexpanse.Game.Auth
 #endif
 
         private static IServerTransport s_transport;
+        private static StartupRetry s_startupRetry;
         private static ServerWakeUp s_wakeUp;
         private static AuthSession s_session;
 
         private static IServerTransport Transport => s_transport ??= new UnityWebRequestTransport(GetServerUrl());
 
-        public static ServerWakeUp WakeUp => s_wakeUp ??= new ServerWakeUp(Transport, new StartupRetry(new RealtimeClock()));
-        public static AuthSession Session => s_session ??= new AuthSession(Transport);
+        public static StartupRetry StartupRetry => s_startupRetry ??= new StartupRetry(new RealtimeClock());
+        public static ServerWakeUp WakeUp => s_wakeUp ??= new ServerWakeUp(Transport, StartupRetry);
+        public static AuthSession Session => s_session ??= new AuthSession(Transport, new PlayerPrefsSessionStore());
 
         /// <summary>게임 씬에 들어갈 수 있는지. 로그인 씬과 게임 씬이 같은 조건을 쓴다.</summary>
         public static bool CanEnterGame
@@ -53,6 +55,7 @@ namespace Hexpanse.Game.Auth
         private static void ResetServices()
         {
             s_transport = null;
+            s_startupRetry = null;
             s_wakeUp = null;
             s_session = null;
         }

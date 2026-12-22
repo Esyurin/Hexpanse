@@ -12,8 +12,15 @@ namespace Hexpanse.Network
     }
 
     [Preserve]
+    internal sealed class RefreshRequestDto
+    {
+        [Preserve, JsonProperty("refresh_token")] public string RefreshToken { get; set; }
+    }
+
+    [Preserve]
     internal sealed class SessionResponseDto
     {
         [Preserve, JsonProperty("access_token")] public string AccessToken { get; set; }
+        [Preserve, JsonProperty("refresh_token")] public string RefreshToken { get; set; }
     }
 }

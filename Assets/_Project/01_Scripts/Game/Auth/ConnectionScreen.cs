@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Auth
 {
     /// <summary>
-    /// 로그인 씬의 시작 담당. 서버가 응답할 때까지 연결 화면을 보여 주고, 응답하면 로그인 화면을 켠다.
+    /// 로그인 씬의 시작 담당. 서버를 깨우고 저장된 세션으로 자동 로그인하며, 세션이 없으면 로그인 화면을 켠다.
     /// </summary>
     public sealed class ConnectionScreen : MonoBehaviour
     {
@@ -16,6 +16,18 @@ namespace Hexpanse.Game.Auth
         [SerializeField] private TMP_Text _statusText;
         [SerializeField] private Button _retryButton;
         [SerializeField] private GameObject _loginPanel;
+
+        private void ShowFailure(AuthFailure failure)
+        {
+            _statusText.text = AuthMessages.For(failure);
+            _retryButton.gameObject.SetActive(true);
+        }
+
+        private void ShowLogin()
+        {
+            _connectionPanel.SetActive(false);
+            _loginPanel.SetActive(true);
+        }
 
         private async UniTaskVoid ConnectAsync()
         {
@@ -25,13 +37,29 @@ namespace Hexpanse.Game.Auth
             bool isAwake = await AuthServices.WakeUp.WaitUntilAwakeAsync(destroyCancellationToken);
             if (!isAwake)
             {
-                _statusText.text = AuthMessages.For(AuthFailure.ConnectionFailed);
-                _retryButton.gameObject.SetActive(true);
+                ShowFailure(AuthFailure.ConnectionFailed);
                 return;
             }
 
-            _connectionPanel.SetActive(false);
-            _loginPanel.SetActive(true);
+            if (!AuthServices.Session.HasStoredSession)
+            {
+                ShowLogin();
+                return;
+            }
+
+            AuthFailure failure = await AuthServices.Session.RestoreAsync(AuthServices.StartupRetry, destroyCancellationToken);
+            switch (failure)
+            {
+                case AuthFailure.None:
+                    SceneManager.LoadScene(SceneNames.Game);
+                    break;
+                case AuthFailure.SessionRejected:
+                    ShowLogin();
+                    break;
+                default:
+                    ShowFailure(failure);
+                    break;
+            }
         }
 
         private void Start()

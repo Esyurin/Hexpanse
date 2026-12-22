@@ -11,13 +11,15 @@ namespace Hexpanse.Tests.EditMode.Network
         private const string SessionBody = "{\"email\":\"player@example.com\",\"access_token\":\"access-1\",\"refresh_token\":\"refresh-1\"}";
 
         private FakeServerTransport _transport;
+        private FakeSessionStore _store;
         private AuthSession _session;
 
         [SetUp]
         public void SetUp()
         {
             _transport = new FakeServerTransport();
-            _session = new AuthSession(_transport);
+            _store = new FakeSessionStore();
+            _session = new AuthSession(_transport, _store);
         }
 
         private AuthFailure Login()
@@ -39,10 +41,22 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(Login(), Is.EqualTo(AuthFailure.None));
 
             Assert.That(_session.IsLoggedIn, Is.True);
+            Assert.That(_store.RefreshToken, Is.EqualTo("refresh-1"));
             Assert.That(_transport.RequestCount, Is.EqualTo(1));
             Assert.That(_transport.LastPath, Is.EqualTo("/auth/login"));
             Assert.That(_transport.LastTimeoutSeconds, Is.EqualTo(60));
             Assert.That(_transport.LastJsonBody, Is.EqualTo("{\"email\":\"player@example.com\",\"password\":\"pass word\"}"));
+        }
+
+        [Test]
+        public void LoginAsync_WhenStoreCannotSave_StillLogsIn()
+        {
+            _store.CanSave = false;
+            _transport.NextResponse = new ServerResponse(200, SessionBody);
+
+            Assert.That(Login(), Is.EqualTo(AuthFailure.None));
+            Assert.That(_session.IsLoggedIn, Is.True);
+            Assert.That(_session.HasStoredSession, Is.False);
         }
 
         [TestCase(0, AuthFailure.ConnectionFailed)]
@@ -66,6 +80,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("")]
         [TestCase("<html>")]
         [TestCase("{}")]
+        [TestCase("{\"access_token\":\"access-1\"}")]
         [TestCase("[]")]
         public void LoginAsync_WithUnreadableBody_ReturnsUnknown(string body)
         {

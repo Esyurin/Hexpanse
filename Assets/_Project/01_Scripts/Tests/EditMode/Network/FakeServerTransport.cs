@@ -13,6 +13,8 @@ namespace Hexpanse.Tests.EditMode.Network
         private readonly Queue<ServerResponse> _queuedResponses = new();
         private readonly List<string> _paths = new();
 
+        private UniTaskCompletionSource<ServerResponse> _heldResponse;
+
         /// <summary>순서대로 넣어 둔 응답이 없을 때 돌려줄 응답</summary>
         public ServerResponse NextResponse { get; set; }
         public IReadOnlyList<string> Paths => _paths;
@@ -26,12 +28,26 @@ namespace Hexpanse.Tests.EditMode.Network
             _queuedResponses.Enqueue(response);
         }
 
+        /// <summary>다음 요청의 응답을 붙잡아 둔다. 돌려받은 소스로 나중에 응답한다.</summary>
+        public UniTaskCompletionSource<ServerResponse> HoldNextResponse()
+        {
+            _heldResponse = new UniTaskCompletionSource<ServerResponse>();
+            return _heldResponse;
+        }
+
         private UniTask<ServerResponse> Respond(string path, int timeoutSeconds)
         {
             RequestCount++;
             LastPath = path;
             _paths.Add(path);
             LastTimeoutSeconds = timeoutSeconds;
+            if (_heldResponse != null)
+            {
+                UniTask<ServerResponse> heldTask = _heldResponse.Task;
+                _heldResponse = null;
+                return heldTask;
+            }
+
             return UniTask.FromResult(_queuedResponses.Count > 0 ? _queuedResponses.Dequeue() : NextResponse);
         }
 

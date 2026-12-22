@@ -7,6 +7,7 @@
     {
         None,
         InvalidCredentials,
+        SessionRejected,
         EmailTaken,
         EmailRejected,
         PasswordRejected,

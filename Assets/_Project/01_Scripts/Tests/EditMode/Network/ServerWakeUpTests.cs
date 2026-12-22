@@ -32,12 +32,24 @@ namespace Hexpanse.Tests.EditMode.Network
         }
 
         [Test]
+        public void WaitUntilAwakeAsync_AfterServerResponded_DoesNotRequestAgain()
+        {
+            _transport.NextResponse = new ServerResponse(200, string.Empty);
+
+            Assert.That(WaitUntilAwake(), Is.True);
+            Assert.That(WaitUntilAwake(), Is.True);
+            Assert.That(_transport.RequestCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void WaitUntilAwakeAsync_WhenServerErrors_ReturnsFalse()
         {
             _transport.NextResponse = new ServerResponse(500, string.Empty);
 
             Assert.That(WaitUntilAwake(), Is.False);
             Assert.That(_transport.RequestCount, Is.EqualTo(1));
+            Assert.That(WaitUntilAwake(), Is.False);
+            Assert.That(_transport.RequestCount, Is.EqualTo(2));
         }
     }
 }

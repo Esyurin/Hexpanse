@@ -12,6 +12,8 @@ namespace Hexpanse.Network
 
         private readonly IServerTransport _transport;
         private readonly StartupRetry _retry;
+        // 앱을 켠 뒤 한 번 응답했으면 로그아웃해도 다시 깨우지 않는다.
+        private bool _isAwake;
 
         public ServerWakeUp(IServerTransport transport, StartupRetry retry)
         {
@@ -22,8 +24,14 @@ namespace Hexpanse.Network
         /// <returns>서버가 응답했으면 참, 시간이 다 됐거나 서버가 오류를 돌려줬으면 거짓</returns>
         public async UniTask<bool> WaitUntilAwakeAsync(CancellationToken cancellationToken)
         {
+            if (_isAwake)
+            {
+                return true;
+            }
+
             ServerResponse response = await _retry.SendAsync((timeoutSeconds, token) => _transport.GetAsync(TimePath, timeoutSeconds, token), cancellationToken);
-            return response.IsSuccess;
+            _isAwake = response.IsSuccess;
+            return _isAwake;
         }
     }
 }
