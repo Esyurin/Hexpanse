@@ -531,6 +531,8 @@ MonoBehaviour:
     _tier: 3
     _chance: 0.05
     _guaranteed: 0
+  _savedRadius: 0
+  _savedOwned: []
 --- !u!114 &1575495929
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Hexpanse.Domain.Map;
 using UnityEngine;
 
@@ -25,6 +26,8 @@ namespace Hexpanse.Game.Map
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier2, 0.10, 0),
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier3, 0.05, 0),
         };
+        [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
+        [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
 
         private HexWorld _world;
 
@@ -38,6 +41,37 @@ namespace Hexpanse.Game.Map
             }
 
             return new MapConfig(_startRadius, rules);
+        }
+
+        // 개발용 저장 데이터 입력이 비어 있으면 새 게임, 있으면 복원으로 만든다 (FR-019).
+        // HEX-4에서 저장 데이터 입력을 서버에서 받은 데이터로 바꾼다.
+        private bool TryCreateWorld(MapConfig config, out HexWorld world)
+        {
+            // 한쪽만 채운 입력은 실수이므로 복원으로 넘겨 도메인이 거부하게 한다.
+            if (_savedRadius == 0 && _savedOwned.Count == 0)
+            {
+                world = HexWorld.CreateNew(_seed, config);
+                return true;
+            }
+
+            var owned = new List<HexCoord>(_savedOwned.Count);
+            foreach (Vector2Int coord in _savedOwned)
+            {
+                owned.Add(new HexCoord(coord.x, coord.y));
+            }
+
+            try
+            {
+                world = HexWorld.Restore(_seed, _savedRadius, owned, config);
+                return true;
+            }
+            catch (ArgumentException exception)
+            {
+                // 새 게임으로 대신 시작하지 않는다 (EC-011).
+                Debug.LogError($"저장 데이터로 시작할 수 없다: {exception.Message}", this);
+                world = null;
+                return false;
+            }
         }
 
         // 임시 연결 (FR-012). HEX-3에서 인구 조건 판정 뒤로 옮긴다.
@@ -56,7 +90,13 @@ namespace Hexpanse.Game.Map
         private void Start()
         {
             MapConfig config = CreateConfig();
-            _world = HexWorld.CreateNew(_seed, config);
+            if (!TryCreateWorld(config, out _world))
+            {
+                // 도메인이 없는 동안 클릭과 카메라 조작을 막는다.
+                _pointerInput.enabled = false;
+                return;
+            }
+
             _mapView.Bind(_world);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
@@ -68,7 +108,7 @@ namespace Hexpanse.Game.Map
         {
             _pointerInput.TileClicked -= OnTileClicked;
 
-            // 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
+            // 저장 데이터가 거부되거나 시작이 예외로 중단되면 도메인 없이 파괴될 수 있다.
             if (_world != null)
             {
                 _world.RingAdded -= OnRingAdded;
