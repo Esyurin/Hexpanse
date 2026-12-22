@@ -6,6 +6,7 @@
         "Hexpanse.Network",
         "UniTask",
         "Unity.InputSystem",
+        "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

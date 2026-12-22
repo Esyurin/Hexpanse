@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Map;
+using Hexpanse.Game.Economy;
 using UnityEngine;
 
 namespace Hexpanse.Game.Map
@@ -14,6 +16,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private HexMapView _mapView;
         [SerializeField] private MapCameraRig _cameraRig;
         [SerializeField] private MapPointerInput _pointerInput;
+        [SerializeField] private EconomyHudView _economyHud;
+        [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -26,10 +30,15 @@ namespace Hexpanse.Game.Map
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier2, 0.10, 0),
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier3, 0.05, 0),
         };
+        [SerializeField, Header("Economy")] private double _populationPerClick = 1d;
+        [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
+        [SerializeField] private double _savedPopulation;
+        [SerializeField] private double _savedMoney;
 
         private HexWorld _world;
+        private NationEconomy _economy;
 
         // 시드·기획 데이터의 공급원. 서버 연동 때 이 메서드와 시드 출처만 바꾼다.
         private MapConfig CreateConfig()
@@ -41,6 +50,12 @@ namespace Hexpanse.Game.Map
             }
 
             return new MapConfig(_startRadius, rules);
+        }
+
+        // 경제 수치의 공급원. 서버 연동 때 이 메서드만 바꾼다 (Economy FR-005).
+        private EconomyConfig CreateEconomyConfig()
+        {
+            return new EconomyConfig(_populationPerClick, _incomePerPopulation);
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임, 있으면 복원으로 만든다 (FR-019).
@@ -74,10 +89,37 @@ namespace Hexpanse.Game.Map
             }
         }
 
-        // 임시 연결 (FR-012). HEX-3에서 인구 조건 판정 뒤로 옮긴다.
-        // 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
+        // 개발용 시작 인구와 돈으로 경제를 만든다. 지도 저장 데이터와 따로 적용하며, 0이면 새 게임과 같다.
+        // HEX-4에서 시작 인구와 돈을 서버에서 받은 데이터로 바꾼다.
+        private bool TryCreateEconomy(HexWorld world, EconomyConfig config, out NationEconomy economy)
+        {
+            try
+            {
+                economy = new NationEconomy(world, config, _savedPopulation, _savedMoney);
+                return true;
+            }
+            catch (ArgumentException exception)
+            {
+                // 0으로 대신 시작하지 않는다 (Economy EC-005).
+                Debug.LogError($"저장 데이터로 시작할 수 없다: {exception.Message}", this);
+                economy = null;
+                return false;
+            }
+        }
+
         private void OnTileClicked(HexCoord coord)
         {
+            // 인구가 바뀌기 전에 그때까지의 수입을 이전 인구로 반영한다 (Economy EC-002).
+            _economyTicker.ApplyElapsed();
+
+            // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
+            if (_economy.TryClickTile(coord))
+            {
+                return;
+            }
+
+            // 임시 연결 (FR-012). HEX-3에서 인구 조건 판정 뒤로 옮긴다.
+            // 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
             _world.TryClaim(coord);
         }
 
@@ -97,9 +139,18 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
+            EconomyConfig economyConfig = CreateEconomyConfig();
+            if (!TryCreateEconomy(_world, economyConfig, out _economy))
+            {
+                _pointerInput.enabled = false;
+                return;
+            }
+
             _mapView.Bind(_world);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
+            _economyHud.Bind(_economy);
+            _economyTicker.Bind(_economy);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
         }
