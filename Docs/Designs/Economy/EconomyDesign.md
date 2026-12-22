@@ -15,7 +15,7 @@ Level 2
 
 ## 2. 기존 코드 분석
 
-확인된 사실 (2026-12-22, `feature/economy-domain` 브랜치):
+확인된 사실 (2026-12-22, `feature/economy-domain` 브랜치, VS-001 구현 전 기준. 이후 상태는 각 VS 문서 2장을 따른다):
 
 - `HexWorld.IsOwned(HexCoord)`로 소유 여부를 조회하고, `TryClaim(HexCoord)`은 확장 가능 타일이면 바로 영토에 넣는다.
 - `MapPointerInput.TileClicked`(`Action<HexCoord>`)는 지도 안 타일의 클릭만 알린다. 드래그로 끝난 조작과 지도 밖 클릭은 알리지 않는다.
@@ -44,6 +44,13 @@ classDiagram
     class EconomyHudView {
         표시 텍스트
     }
+    class EconomyTicker {
+        마지막 반영 시각
+    }
+    class EconomyNumberFormat {
+        <<static>>
+        수 표기
+    }
     class MapPointerInput
     class NationEconomy {
         <<Domain>>
@@ -59,7 +66,10 @@ classDiagram
     MapBootstrap --> NationEconomy : 생성·클릭 전달
     MapBootstrap --> EconomyHudView : Bind
     MapBootstrap --> MapPointerInput : 타일 클릭됨 구독
+    MapBootstrap --> EconomyTicker : Bind·클릭 직전 반영
+    EconomyTicker --> NationEconomy : 지난 초 전달
     EconomyHudView --> NationEconomy : 조회·이벤트 구독
+    EconomyHudView --> EconomyNumberFormat
     NationEconomy --> EconomyConfig
     NationEconomy --> HexWorld : 소유 여부 조회
 ```
@@ -69,14 +79,15 @@ classDiagram
 - `NationEconomy`가 인구와 돈을 소유한다. `HexWorld`의 상태는 조회만 하고 바꾸지 않는다.
 - `EconomyConfig`는 만들 때 검증한 뒤 바뀌지 않는다.
 - `EconomyHudView`는 경제 상태의 사본을 갖지 않는다.
+- `EconomyTicker`는 마지막으로 반영한 실제 시각만 소유한다. 경과 시간의 출처는 여기 한 곳이다(ADR-002).
 - `MapBootstrap`은 `NationEconomy` 인스턴스를 만들고 참조를 갖는다. 경제 수치를 정하는 곳은 여기 한 곳이며, 기획 데이터 연동 때 이곳만 바꾼다(FR-005).
 
-클릭 한 번은 경제가 먼저 처리하고, 소유 타일이 아닐 때만 임시 획득으로 넘긴다. 순서를 바꾸면 획득한 그 클릭으로 인구가 늘어 EC-001을 어긴다.
+클릭 한 번은 그때까지의 수입 반영 → 경제의 클릭 처리 → 소유 타일이 아닐 때만 임시 획득 순서로 처리한다. 수입을 나중에 반영하면 공백 시간의 수입이 새 인구로 계산되어 EC-002를 어긴다. 획득을 먼저 하면 획득한 그 클릭으로 인구가 늘어 EC-001을 어긴다.
 
 ## 4. VS 문서 목록
 
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 내 영토 클릭으로 인구 늘리기 | `EconomyDesign_VS001.md` | 구현 완료 |
-| VS-002 인구로 돈이 자동으로 들어오기 | - | VS-001 구현 뒤 작성 |
+| VS-002 인구로 돈이 자동으로 들어오기 | `EconomyDesign_VS002.md` | 설계 완료 |
 | VS-003 큰 수를 짧게 표기하기 | - | VS-002 구현 뒤 작성 |
