@@ -176,7 +176,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("min_ring", 0)]
         public void TryRead_WithInvalidSpawn_ReturnsError(string field, double value)
         {
-            AssertRejected(tables => tables["resource_spawns"].Last[field] = field == "chance" ? value : (int)value);
+            // 정수 필드에 실수를 넣으면 도메인 검증 전에 형식 오류로 거부된다.
+            AssertRejected(tables => tables["resource_spawns"].Last[field] = field == "chance" ? new JValue(value) : new JValue((int)value));
         }
     }
 }
