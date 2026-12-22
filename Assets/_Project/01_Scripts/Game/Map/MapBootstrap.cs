@@ -85,6 +85,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<Vector3Int> _savedDeveloped = new(); // x = q, y = r, z = 단계
         [SerializeField] private List<Vector3Int> _savedFacilities = new(); // x = q, y = r, z = FacilityKind
         [SerializeField] private bool _savedAutoPlace;
+        [SerializeField] private bool _savedAutoExpand;
 
         private GameDesignData _designData;
         private HexWorld _world;
@@ -93,6 +94,7 @@ namespace Hexpanse.Game.Map
         private ResourceDevelopment _development;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
+        private AutoExpansion _autoExpansion;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -131,7 +133,7 @@ namespace Hexpanse.Game.Map
             // 한쪽만 채운 입력은 실수이므로 그대로 넘겨 도메인이 거부하게 한다.
             if (_savedRadius == 0 && _savedOwned.Count == 0)
             {
-                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace);
+                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -140,7 +142,7 @@ namespace Hexpanse.Game.Map
                 ownedTiles.Add(new HexCoord(coord.x, coord.y));
             }
 
-            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace);
+            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -152,6 +154,8 @@ namespace Hexpanse.Game.Map
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
                 _facilities = new NationFacilities(world, _economy, _development, _designData.Facilities, saveData.PlacedFacilities);
                 _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
+                _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
+                _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
                 _world = world;
                 return true;
             }
@@ -200,9 +204,6 @@ namespace Hexpanse.Game.Map
 
         private void BeginGame()
         {
-            _expansion = new TerritoryExpansion(_world, _economy, _designData.Expansion);
-            var autoExpansion = new AutoExpansion(_world, _economy, _expansion, count => UnityEngine.Random.Range(0, count));
-
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
@@ -218,7 +219,7 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _placementPanel.Bind(_placement, _economyTicker);
             _autoPlaceToggle.Bind(_placement);
-            _autoExpandToggle.Bind(autoExpansion);
+            _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
@@ -227,12 +228,15 @@ namespace Hexpanse.Game.Map
             {
                 var saver = new PlayerDataSaver(
                     AuthServices.Session, new RealtimeClock(),
-                    () => PlayerSaveData.Capture(_world, _economy, _development, _facilities, _placement));
-                _autoSave.Bind(_world, _economy, _development, _facilities, _placement, saver);
+                    () => PlayerSaveData.Capture(_world, _economy, _development, _facilities, _placement, _autoExpansion));
+                _autoSave.Bind(_world, _economy, _development, _facilities, _placement, _autoExpansion, saver);
             }
 
             _pointerInput.enabled = true;
             _loadScreen.Hide();
+
+            // 화면과 저장이 획득 알림을 받을 수 있게 된 뒤에 요청한다 (AutoExpand ADR-001).
+            _autoExpansion.ExpandWhileReady();
         }
 
         private async UniTaskVoid LoadAndBeginAsync(CancellationToken cancellationToken)

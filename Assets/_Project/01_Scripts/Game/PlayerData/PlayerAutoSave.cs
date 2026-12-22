@@ -1,6 +1,7 @@
 ﻿using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
@@ -20,6 +21,7 @@ namespace Hexpanse.Game.PlayerData
         private ResourceDevelopment _development;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
+        private AutoExpansion _autoExpansion;
         private PlayerDataSaver _saver;
 
         private void OnAmountChanged(double amount)
@@ -45,13 +47,14 @@ namespace Hexpanse.Game.PlayerData
 
         public void Bind(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement,
-            PlayerDataSaver saver)
+            AutoExpansion autoExpansion, PlayerDataSaver saver)
         {
             _world = world;
             _economy = economy;
             _development = development;
             _facilities = facilities;
             _placement = placement;
+            _autoExpansion = autoExpansion;
             _saver = saver;
             _economy.PopulationChanged += OnAmountChanged;
             _economy.MoneyChanged += OnAmountChanged;
@@ -59,6 +62,7 @@ namespace Hexpanse.Game.PlayerData
             _development.TileDeveloped += OnTileProgressed;
             _facilities.FacilityPlaced += OnTileProgressed;
             _placement.AutoPlaceChanged += OnSettingChanged;
+            _autoExpansion.EnabledChanged += OnSettingChanged;
             _saver.FailureChanged += ShowFailure;
         }
 
@@ -88,6 +92,7 @@ namespace Hexpanse.Game.PlayerData
             _development.TileDeveloped -= OnTileProgressed;
             _facilities.FacilityPlaced -= OnTileProgressed;
             _placement.AutoPlaceChanged -= OnSettingChanged;
+            _autoExpansion.EnabledChanged -= OnSettingChanged;
             _saver.FailureChanged -= ShowFailure;
             _saver.Stop();
         }

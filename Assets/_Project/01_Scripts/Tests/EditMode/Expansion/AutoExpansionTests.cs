@@ -13,7 +13,7 @@ using NUnit.Framework;
 
 namespace Hexpanse.Tests.EditMode.Expansion
 {
-    // AutoExpand VS-001
+    // AutoExpand VS-001, VS-002
     public sealed class AutoExpansionTests
     {
         private static readonly HexCoord s_east = new(1, 0);
@@ -24,11 +24,13 @@ namespace Hexpanse.Tests.EditMode.Expansion
         private TerritoryExpansion _expansion;
         private AutoExpansion _autoExpansion;
         private Func<int, int> _pickIndex;
+        private bool _isEnabledAtStart;
 
         [SetUp]
         public void SetUp()
         {
             _pickIndex = _ => 0;
+            _isEnabledAtStart = false;
         }
 
         private void Start(MapConfig map, double population, double money = 0d, params HexCoord[] owned)
@@ -46,7 +48,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
             {
                 _candidateCounts.Add(candidateCount);
                 return _pickIndex(candidateCount);
-            });
+            }, _isEnabledAtStart);
         }
 
         // 수도와 농장 (1, 0)만 있는 켜진 게임.
@@ -241,6 +243,36 @@ namespace Hexpanse.Tests.EditMode.Expansion
             Assert.That(_economy.TryClickTile(claimed), Is.True);
             Assert.That(_economy.Population, Is.EqualTo(76d));
             Assert.That(_world.OwnedTiles.Count, Is.EqualTo(3));
+        }
+
+        // VS-002 S-02 / AC-005
+        [TestCase(true, 3)]
+        [TestCase(false, 1)]
+        public void Start_WithSavedSetting_ExpandsOnlyWhenRequested(bool isEnabled, int expectedCount)
+        {
+            _isEnabledAtStart = isEnabled;
+            Start(TestFacilityConfigs.BlankMap(), 75d);
+
+            Assert.That(_autoExpansion.IsEnabled, Is.EqualTo(isEnabled));
+            Assert.That(_world.OwnedTiles.Count, Is.EqualTo(1));
+
+            _autoExpansion.ExpandWhileReady();
+            Assert.That(_world.OwnedTiles.Count, Is.EqualTo(expectedCount));
+        }
+
+        // VS-002 S-03 / AC-009
+        [Test]
+        public void SetEnabled_NotifiesOnlyWhenChanged()
+        {
+            Start(TestFacilityConfigs.BlankMap(), 0d);
+            var notified = new List<bool>();
+            _autoExpansion.EnabledChanged += () => notified.Add(_autoExpansion.IsEnabled);
+
+            _autoExpansion.SetEnabled(true);
+            _autoExpansion.SetEnabled(true);
+            _autoExpansion.SetEnabled(false);
+
+            Assert.That(notified, Is.EqualTo(new[] { true, false }));
         }
     }
 }

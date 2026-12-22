@@ -16,16 +16,20 @@ namespace Hexpanse.Domain.Expansion
         private readonly Func<int, int> _pickIndex;
 
         /// <param name="pickIndex">후보 수를 받아 0 이상 후보 수 미만의 번호를 돌려주는 함수.</param>
-        public AutoExpansion(HexWorld world, NationEconomy economy, TerritoryExpansion expansion, Func<int, int> pickIndex)
+        public AutoExpansion(HexWorld world, NationEconomy economy, TerritoryExpansion expansion, Func<int, int> pickIndex, bool isEnabled)
         {
             _world = world;
             _expansion = expansion;
             _pickIndex = pickIndex;
+            IsEnabled = isEnabled;
 
             // 획득 알림은 링이 추가되기 전에 오므로 인구 알림에만 반응한다 (AutoExpand ADR-001).
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
             economy.PopulationChanged += OnPopulationChanged;
         }
+
+        /// <summary>자동 확장 설정이 바뀌었음을 알린다.</summary>
+        public event Action EnabledChanged;
 
         /// <summary>기준 인구에 닿으면 클릭 없이 영토를 넓히는지 여부.</summary>
         public bool IsEnabled { get; private set; }
@@ -33,7 +37,13 @@ namespace Hexpanse.Domain.Expansion
         // 조건을 이미 채운 상태에서 켜면 바로 확장한다 (FR-006).
         public void SetEnabled(bool isEnabled)
         {
+            if (IsEnabled == isEnabled)
+            {
+                return;
+            }
+
             IsEnabled = isEnabled;
+            EnabledChanged?.Invoke();
             ExpandWhileReady();
         }
 
@@ -55,9 +65,10 @@ namespace Hexpanse.Domain.Expansion
             return _world.TryGetTile(coord, out ResourceTier tier) && tier != ResourceTier.None;
         }
 
-        // 얻을 때마다 기준이 올라가므로 끝난다.
-        private void ExpandWhileReady()
+        /// <summary>켜져 있으면 조건을 채운 만큼 확장한다. 게임을 시작할 때는 화면과 저장을 연결한 뒤에 부른다.</summary>
+        public void ExpandWhileReady()
         {
+            // 얻을 때마다 기준이 올라가므로 끝난다.
             while (IsEnabled && _expansion.CanExpand)
             {
                 _expansion.TryExpand(PickTarget());

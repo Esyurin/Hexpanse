@@ -2,6 +2,7 @@
 using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 
@@ -14,7 +15,7 @@ namespace Hexpanse.Network
     {
         public PlayerSaveData(
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
-            IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled)
+            IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -24,6 +25,7 @@ namespace Hexpanse.Network
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
+            IsAutoExpandEnabled = isAutoExpandEnabled;
         }
 
         public int Seed { get; }
@@ -34,14 +36,16 @@ namespace Hexpanse.Network
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
         public bool IsAutoPlaceEnabled { get; }
+        public bool IsAutoExpandEnabled { get; }
 
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
-            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement)
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement,
+            AutoExpansion autoExpansion)
         {
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
-                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled);
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }
 }
