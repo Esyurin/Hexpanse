@@ -29,6 +29,8 @@ Level 2
 | [`Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs`](../../../Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataParserTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataParserTests.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataLoaderTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/DesignDataLoaderTests.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Tests/EditMode/Network/TestDesignData.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/TestDesignData.cs) | 생성 |
+| `Assets/_Project/01_Scripts/Tests/EditMode/Hexpanse.Tests.EditMode.asmdef` | 수정(Newtonsoft 참조) |
 
 서버(hexpanse-server 저장소):
 
@@ -277,13 +279,14 @@ private static void ResetServices(); // 수정
 ```csharp
 private GameDesignData _designData;
 
+private MapConfig CreateDevMapConfig(); // CreateConfig에서 이름 변경
 private GameDesignData CreateDevDesignData();
 private bool TryRestore(PlayerSaveData saveData); // 수정
 private void BeginGame(); // 수정
 private async UniTaskVoid LoadAndBeginAsync(CancellationToken cancellationToken); // 수정
 ```
 
-`CreateDevDesignData`: 씬의 값으로 만든 세 설정(`CreateConfig`, `CreateEconomyConfig`, `CreateExpansionConfig`)을 묶는다. 세 메서드는 그대로 두고 주석만 "로그인을 생략했을 때 쓰는 개발용 수치"로 고친다. 클래스 설명에서도 기획 데이터 연동 전이라는 말을 뺀다.
+`CreateDevDesignData`: 씬의 값으로 지도(`CreateDevMapConfig`), 경제, 확장 설정을 만들어 묶는다. 경제와 확장 설정을 따로 만들던 메서드는 부르는 곳이 여기뿐이라 없앤다. 클래스 설명에서도 기획 데이터 연동 전이라는 말을 뺀다.
 
 `TryRestore`: 설정을 직접 만들지 않고 보관한 기획 데이터의 지도와 경제 설정을 쓴다. 나머지는 바꾸지 않는다.
 
