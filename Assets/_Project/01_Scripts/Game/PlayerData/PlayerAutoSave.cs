@@ -19,6 +19,7 @@ namespace Hexpanse.Game.PlayerData
         private NationEconomy _economy;
         private ResourceDevelopment _development;
         private NationFacilities _facilities;
+        private FacilityPlacement _placement;
         private PlayerDataSaver _saver;
 
         private void OnAmountChanged(double amount)
@@ -32,23 +33,32 @@ namespace Hexpanse.Game.PlayerData
             _saver.RequestImmediateSave();
         }
 
+        private void OnSettingChanged()
+        {
+            _saver.MarkChanged();
+        }
+
         private void ShowFailure()
         {
             _failureNotice.SetActive(_saver.HasFailed);
         }
 
-        public void Bind(HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, PlayerDataSaver saver)
+        public void Bind(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement,
+            PlayerDataSaver saver)
         {
             _world = world;
             _economy = economy;
             _development = development;
             _facilities = facilities;
+            _placement = placement;
             _saver = saver;
             _economy.PopulationChanged += OnAmountChanged;
             _economy.MoneyChanged += OnAmountChanged;
             _world.TileClaimed += OnTileProgressed;
             _development.TileDeveloped += OnTileProgressed;
             _facilities.FacilityPlaced += OnTileProgressed;
+            _placement.AutoPlaceChanged += OnSettingChanged;
             _saver.FailureChanged += ShowFailure;
         }
 
@@ -77,6 +87,7 @@ namespace Hexpanse.Game.PlayerData
             _world.TileClaimed -= OnTileProgressed;
             _development.TileDeveloped -= OnTileProgressed;
             _facilities.FacilityPlaced -= OnTileProgressed;
+            _placement.AutoPlaceChanged -= OnSettingChanged;
             _saver.FailureChanged -= ShowFailure;
             _saver.Stop();
         }

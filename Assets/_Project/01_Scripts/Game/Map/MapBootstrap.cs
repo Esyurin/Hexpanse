@@ -35,6 +35,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private FacilityLabelsView _facilityLabels;
         [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
         [SerializeField] private FacilityPlacementPanel _placementPanel;
+        [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -81,6 +82,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _savedMoney;
         [SerializeField] private List<Vector3Int> _savedDeveloped = new(); // x = q, y = r, z = 단계
         [SerializeField] private List<Vector3Int> _savedFacilities = new(); // x = q, y = r, z = FacilityKind
+        [SerializeField] private bool _savedAutoPlace;
 
         private GameDesignData _designData;
         private HexWorld _world;
@@ -127,7 +129,7 @@ namespace Hexpanse.Game.Map
             // 한쪽만 채운 입력은 실수이므로 그대로 넘겨 도메인이 거부하게 한다.
             if (_savedRadius == 0 && _savedOwned.Count == 0)
             {
-                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, developedTiles, placedFacilities);
+                return new PlayerSaveData(_seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -136,7 +138,7 @@ namespace Hexpanse.Game.Map
                 ownedTiles.Add(new HexCoord(coord.x, coord.y));
             }
 
-            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, developedTiles, placedFacilities);
+            return new PlayerSaveData(_seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, developedTiles, placedFacilities, _savedAutoPlace);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -147,6 +149,7 @@ namespace Hexpanse.Game.Map
                 _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money);
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
                 _facilities = new NationFacilities(world, _economy, _development, _designData.Facilities, saveData.PlacedFacilities);
+                _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
                 _world = world;
                 return true;
             }
@@ -196,7 +199,6 @@ namespace Hexpanse.Game.Map
         private void BeginGame()
         {
             _expansion = new TerritoryExpansion(_world, _economy, _designData.Expansion);
-            _placement = new FacilityPlacement(_facilities);
 
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             _cameraRig.ResetView();
@@ -207,18 +209,21 @@ namespace Hexpanse.Game.Map
             _facilityLabels.Bind(_facilities);
             foreach (FacilityBuyButton buyButton in _facilityBuyButtons)
             {
-                buyButton.Bind(_world, _economy, _facilities, _placement);
+                buyButton.Bind(_world, _economy, _facilities, _placement, _economyTicker);
             }
 
-            _placementPanel.Bind(_placement);
             _economyTicker.Bind(_economy);
+            _placementPanel.Bind(_placement, _economyTicker);
+            _autoPlaceToggle.Bind(_placement);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
 
             if (!AuthServices.IsLoginSkipped)
             {
-                var saver = new PlayerDataSaver(AuthServices.Session, new RealtimeClock(), () => PlayerSaveData.Capture(_world, _economy, _development, _facilities));
-                _autoSave.Bind(_world, _economy, _development, _facilities, saver);
+                var saver = new PlayerDataSaver(
+                    AuthServices.Session, new RealtimeClock(),
+                    () => PlayerSaveData.Capture(_world, _economy, _development, _facilities, _placement));
+                _autoSave.Bind(_world, _economy, _development, _facilities, _placement, saver);
             }
 
             _pointerInput.enabled = true;

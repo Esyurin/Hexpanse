@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 시설 한 종류의 이름과 다음 비용을 보여 주고, 누르면 배치를 시작한다 (Facility FR-016).
+    /// 시설 한 종류의 이름과 다음 비용을 보여 주고, 누르면 구매한다 (Facility FR-016).
     /// 비용과 살 수 있는지는 도메인 조회만 쓴다.
     /// </summary>
     [RequireComponent(typeof(Button))]
@@ -23,13 +23,16 @@ namespace Hexpanse.Game.Facilities
         private NationEconomy _economy;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
+        private EconomyTicker _economyTicker;
 
-        public void Bind(HexWorld world, NationEconomy economy, NationFacilities facilities, FacilityPlacement placement)
+        public void Bind(
+            HexWorld world, NationEconomy economy, NationFacilities facilities, FacilityPlacement placement, EconomyTicker economyTicker)
         {
             _world = world;
             _economy = economy;
             _facilities = facilities;
             _placement = placement;
+            _economyTicker = economyTicker;
 
             RefreshLabel();
             RefreshInteractable();
@@ -46,7 +49,9 @@ namespace Hexpanse.Game.Facilities
 
         private void OnClicked()
         {
-            _placement.TryBegin(_kind);
+            // 자동 배치로 바로 놓일 수 있으므로 그때까지의 시간을 이전 효과로 반영한다 (Facility EC-005).
+            _economyTicker.ApplyElapsed();
+            _placement.TryPurchase(_kind);
         }
 
         private void RefreshInteractable()

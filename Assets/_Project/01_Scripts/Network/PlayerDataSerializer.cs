@@ -65,7 +65,7 @@ namespace Hexpanse.Network
                 placedFacilities.Add(new PlacedFacility(new HexCoord(facility.Q, facility.R), kind));
             }
 
-            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles, placedFacilities);
+            saveData = new PlayerSaveData(data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles, placedFacilities, data.Settings.AutoPlace);
             return true;
         }
 
@@ -99,6 +99,7 @@ namespace Hexpanse.Network
                 OwnedTiles = ownedTiles,
                 Resources = resources,
                 Facilities = facilities,
+                Settings = new PlayerSettingsDto { AutoPlace = saveData.IsAutoPlaceEnabled },
             });
         }
     }

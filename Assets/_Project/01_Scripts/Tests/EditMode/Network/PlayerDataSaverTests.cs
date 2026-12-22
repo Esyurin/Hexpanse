@@ -44,7 +44,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private PlayerSaveData CaptureState()
         {
-            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>());
+            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(), false);
         }
 
         private void LogIn(int number)

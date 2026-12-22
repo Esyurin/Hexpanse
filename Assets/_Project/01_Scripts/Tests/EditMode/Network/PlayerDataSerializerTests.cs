@@ -16,7 +16,7 @@ namespace Hexpanse.Tests.EditMode.Network
     {
         private const string ValidBody =
             "{\"data\":{\"save_version\":1,\"population\":12.5,\"money\":3,\"map\":{\"seed\":-2147483648,\"radius\":5}," +
-            "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":-1,\"r\":1}],\"resources\":[{\"q\":-1,\"r\":1,\"level\":2}],\"facilities\":[{\"type\":\"mine\",\"q\":3,\"r\":-2}]},\"offline_seconds\":10}";
+            "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":-1,\"r\":1}],\"resources\":[{\"q\":-1,\"r\":1,\"level\":2}],\"facilities\":[{\"type\":\"mine\",\"q\":3,\"r\":-2}],\"settings\":{\"auto_expand\":true,\"auto_place\":true}},\"offline_seconds\":10}";
 
         [Test]
         public void TryRead_WithValidBody_ReadsEveryValue()
@@ -32,6 +32,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That((developed.Coord, developed.Level), Is.EqualTo((new HexCoord(-1, 1), 2)));
             PlacedFacility facility = saveData.PlacedFacilities.Single();
             Assert.That((facility.Coord, facility.Kind), Is.EqualTo((new HexCoord(3, -2), FacilityKind.Mine)));
+            Assert.That(saveData.IsAutoPlaceEnabled, Is.True);
         }
 
         [Test]
@@ -67,6 +68,12 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("\"type\":\"mine\"", "\"type\":\"castle\"")]
         [TestCase("\"q\":3,", "")]
         [TestCase(",\"r\":-2", "")]
+        [TestCase(",\"settings\":{\"auto_expand\":true,\"auto_place\":true}", "")]
+        [TestCase("{\"auto_expand\":true,\"auto_place\":true}", "null")]
+        [TestCase(",\"auto_place\":true", "")]
+        [TestCase("\"auto_place\":true", "\"auto_place\":null")]
+        [TestCase("\"auto_place\":true", "\"auto_place\":\"x\"")]
+        [TestCase("\"auto_place\":true", "\"auto_place\":[]")]
         [TestCase("12.5", "null")]
         [TestCase("{\"seed\":-2147483648,\"radius\":5}", "null")]
         [TestCase("[{\"q\":0,\"r\":0},{\"q\":-1,\"r\":1}]", "null")]
@@ -96,7 +103,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [Test]
         public void TryRead_WithValuesNotUsedYet_IgnoresThem()
         {
-            string body = ValidBody.Replace("\"money\":3,", "\"money\":3,\"settings\":{\"auto_expand\":true},");
+            string body = ValidBody.Replace("\"auto_expand\":true,", "");
 
             Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData _), Is.True);
         }
@@ -105,12 +112,12 @@ namespace Hexpanse.Tests.EditMode.Network
         public void Write_WithSaveData_FollowsSaveFormat()
         {
             var saveData = new PlayerSaveData(-5, 4, new[] { HexCoord.Zero, new HexCoord(1, -1) }, 1.5d, 0d, new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
-                new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) });
+                new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) }, true);
 
             Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
                 "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"map\":{\"seed\":-5,\"radius\":4}," +
                 "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[{\"q\":1,\"r\":-1,\"level\":2}],\"facilities\":[{\"type\":\"farm\",\"q\":0,\"r\":1},{\"type\":\"market\",\"q\":-1,\"r\":0}]," +
-                "\"settings\":{\"auto_expand\":false,\"auto_place\":false}}"));
+                "\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
         }
 
         [Test]
@@ -129,9 +136,9 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(development.TryDevelop(new HexCoord(1, 0)), Is.True);
             Assert.That(development.TryDevelop(new HexCoord(1, 0)), Is.True);
             Assert.That(development.TryDevelop(new HexCoord(2, 0)), Is.True);
+            var facilities = new NationFacilities(world, economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development,
-                new NationFacilities(world, economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>()));
+                world, economy, development, facilities, new FacilityPlacement(facilities, _ => 0, false));
             double capturedMoney = economy.Money;
 
             // 담은 뒤에 더 개발해도 담은 값은 바뀌지 않는다.
@@ -184,7 +191,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(facilities.TryPlace(FacilityKind.Temple, new HexCoord(1, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Market, new HexCoord(3, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Mine, new HexCoord(2, -1)), Is.True);
-            PlayerSaveData captured = PlayerSaveData.Capture(world, economy, development, facilities);
+            PlayerSaveData captured = PlayerSaveData.Capture(
+                world, economy, development, facilities, new FacilityPlacement(facilities, _ => 0, true));
             string json = PlayerDataSerializer.Write(captured);
 
             Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json}}}", out PlayerSaveData loaded), Is.True);
@@ -193,6 +201,7 @@ namespace Hexpanse.Tests.EditMode.Network
             var restoredDevelopment = new ResourceDevelopment(restoredWorld, restoredEconomy, TestDevelopmentConfigs.Default(), loaded.DevelopedTiles);
             var restored = new NationFacilities(restoredWorld, restoredEconomy, restoredDevelopment, TestFacilityConfigs.Default(), loaded.PlacedFacilities);
 
+            Assert.That(loaded.IsAutoPlaceEnabled, Is.True);
             Assert.That(restored.GetPlacedFacilities(), Is.EquivalentTo(facilities.GetPlacedFacilities()));
             Assert.That(restoredEconomy.Money, Is.EqualTo(economy.Money));
             Assert.That(restoredEconomy.IncomePerSecond, Is.EqualTo(economy.IncomePerSecond).And.EqualTo(4.55d).Within(1e-9d));

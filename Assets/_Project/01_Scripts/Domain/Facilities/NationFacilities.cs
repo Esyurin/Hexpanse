@@ -66,7 +66,7 @@ namespace Hexpanse.Domain.Facilities
                 && !_kindByCoord.ContainsKey(coord);
         }
 
-        public IReadOnlyCollection<HexCoord> GetPlaceableTiles()
+        public IReadOnlyList<HexCoord> GetPlaceableTiles()
         {
             return _world.OwnedTiles.Where(CanPlaceAt).ToArray();
         }
