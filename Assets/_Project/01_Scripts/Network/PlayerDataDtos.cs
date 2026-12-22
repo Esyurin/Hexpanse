@@ -51,8 +51,7 @@ namespace Hexpanse.Network
     [Preserve]
     internal sealed class PlayerSettingsDto
     {
-        // 아직 게임에 없는 상태라 기본값을 쓰기만 한다. set이 없어 읽은 값은 무시한다.
-        [Preserve, JsonProperty("auto_expand")] public bool AutoExpand => false;
+        [Preserve, JsonProperty("auto_expand", Required = Required.Always)] public bool AutoExpand { get; set; }
         [Preserve, JsonProperty("auto_place", Required = Required.Always)] public bool AutoPlace { get; set; }
     }
 
