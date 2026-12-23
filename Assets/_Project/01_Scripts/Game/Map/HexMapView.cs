@@ -36,10 +36,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Sprite _woodIcon;
         [SerializeField] private Sprite _stoneIcon;
         [SerializeField] private Sprite _goldIcon;
-        [SerializeField] private Sprite _farmIcon;
-        [SerializeField] private Sprite _templeIcon;
-        [SerializeField] private Sprite _marketIcon;
-        [SerializeField] private Sprite _mineIcon;
+        [SerializeField] private Sprite[] _facilityIcons; // FacilityKind 순서
 
         private readonly Dictionary<HexCoord, HexTileView> _tiles = new();
         private readonly HashSet<HexCoord> _highlighted = new();
@@ -220,14 +217,7 @@ namespace Hexpanse.Game.Map
 
             if (_facilities.TryGetFacility(coord, out FacilityKind kind))
             {
-                return kind switch
-                {
-                    FacilityKind.Farm => _farmIcon,
-                    FacilityKind.Temple => _templeIcon,
-                    FacilityKind.Market => _marketIcon,
-                    FacilityKind.Mine => _mineIcon,
-                    _ => null,
-                };
+                return _facilityIcons[(int)kind];
             }
 
             _world.TryGetTile(coord, out ResourceTier tier);

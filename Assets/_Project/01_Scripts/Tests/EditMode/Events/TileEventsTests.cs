@@ -98,9 +98,9 @@ namespace Hexpanse.Tests.EditMode.Events
             Assert.That(_events.TryResolve(s_east, out _), Is.False);
         }
 
-        // 빈 타일이면 지형에 맞는 자원을 준다. 강은 밀, 산은 철, 평지는 돈이다.
+        // 빈 타일이면 지형에 맞는 자원을 준다. 먼저 해금되는 시설의 자원이라 강은 밀, 산은 석재이고 평지는 돈이다.
         [TestCase(1d, 0.5d, MaterialKind.Wheat)]
-        [TestCase(0d, 0d, MaterialKind.Iron)]
+        [TestCase(0d, 0d, MaterialKind.Stone)]
         [TestCase(1d, 0d, null)]
         public void TryResolve_SupplyOnEmptyTile_FollowsTerrain(double mountainThreshold, double riverHalfWidth, MaterialKind? expected)
         {

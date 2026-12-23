@@ -19,6 +19,8 @@ Level 2
 | 돌 | `Icon_Stone_LP` | 시장 | `Icon_Money_Bag_LP` |
 | 금 | `Icon_Bars_Gold_LP` | 광산 | `Icon_Pickaxe_LP` |
 
+나중에 추가한 시설 6종과 화면에 쓰는 아이콘은 [시설 확장 설계](../Materials/FacilityExpansionDesign.md)에 있다. 시설 아이콘은 `HexMapView`의 한 목록에 `FacilityKind` 순서로 담는다.
+
 ## 2. 변경 범위
 
 | 파일 | 구분 |
@@ -54,8 +56,8 @@ private Sprite GetIcon(HexCoord coord);
 
 원본은 한 장에 1024×1024다. 패키지의 가져오기 설정은 커밋되지 않으므로 바꾸지 않고, 아틀라스로 줄인다.
 
-- `TileIconsMaster`는 쓰는 아이콘 8개만 담고 빌드에 넣지 않는다.
-- `TileIcons`는 이것을 0.25배로 줄인 변형이고 빌드에 넣는다. 512×1024, DXT5, 밉맵 사용.
+- `TileIconsMaster`는 쓰는 아이콘만 담고 빌드에 넣지 않는다.
+- `TileIcons`는 이것을 0.25배로 줄인 변형이고 빌드에 넣는다. DXT5, 밉맵 사용.
 - 프로젝트의 Sprite Packer 모드는 `SpriteAtlasV2`다.
 - 아이콘을 바꾸거나 더할 때는 `TileIconsMaster`의 목록도 함께 고친다.
 

@@ -13,6 +13,8 @@ namespace Hexpanse.Domain.Facilities
     /// </summary>
     public sealed class NationFacilities
     {
+        private static readonly FacilityKind[] s_kinds = (FacilityKind[])Enum.GetValues(typeof(FacilityKind));
+
         private readonly HexWorld _world;
         private readonly NationEconomy _economy;
         private readonly ResourceDevelopment _development;
@@ -41,7 +43,7 @@ namespace Hexpanse.Domain.Facilities
             _capital.LevelChanged += OnCapitalLevelChanged;
         }
 
-        /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈, 밀, 효과도 이미 바뀌어 있다.</summary>
+        /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈, 자원, 효과도 이미 바뀌어 있다.</summary>
         public event Action<HexCoord> FacilityPlaced;
 
         public bool TryGetFacility(HexCoord coord, out FacilityKind kind)
@@ -64,8 +66,8 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>이웃 없이 놓은 시설 하나의 효과. 수도 레벨을 포함한다.</summary>
         public double GetBaseOutput(FacilityKind kind)
         {
-            double effect = _config.GetStats(kind).Effect;
-            return kind is FacilityKind.Farm or FacilityKind.Temple ? effect * _capital.PopulationRate : effect;
+            FacilityStats stats = _config.GetStats(kind);
+            return stats.EffectKind is FacilityEffectKind.Population or FacilityEffectKind.Click ? stats.Effect * _capital.PopulationRate : stats.Effect;
         }
 
         /// <summary>수도 레벨이 이 시설을 지을 수 있을 만큼 높은지 알린다.</summary>
@@ -80,10 +82,10 @@ namespace Hexpanse.Domain.Facilities
             return _config.GetUnlockedAt(capitalLevel);
         }
 
-        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 없으면 null이다.</summary>
-        public FacilityStats FindFavoringStats(TerrainKind terrain)
+        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 먼저 해금되는 시설이 앞에 온다.</summary>
+        public IEnumerable<FacilityStats> GetFavoringStats(TerrainKind terrain)
         {
-            return _config.FindFavoringStats(terrain);
+            return _config.GetFavoringStats(terrain);
         }
 
         /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
@@ -92,10 +94,17 @@ namespace Hexpanse.Domain.Facilities
             return _config.GetStats(kind).BaseCost * GetCostScale(kind);
         }
 
-        /// <summary>그 종류를 하나 더 놓을 때 돈과 함께 쓰는 밀.</summary>
-        public double GetNextWheatCost(FacilityKind kind)
+        /// <summary>그 종류를 하나 더 놓을 때 돈과 함께 쓰는 자원.</summary>
+        public IReadOnlyList<MaterialAmount> GetNextMaterialCosts(FacilityKind kind)
         {
-            return _config.GetStats(kind).BaseWheatCost * GetCostScale(kind);
+            double scale = GetCostScale(kind);
+            return _config.GetStats(kind).BaseMaterialCosts.Select(cost => new MaterialAmount(cost.Kind, cost.Amount * scale)).ToArray();
+        }
+
+        /// <summary>그 종류를 몇 개 놓았는지.</summary>
+        public int GetCount(FacilityKind kind)
+        {
+            return _kindByCoord.Values.Count(placedKind => placedKind == kind);
         }
 
         public bool CanPlaceAt(HexCoord coord)
@@ -113,7 +122,7 @@ namespace Hexpanse.Domain.Facilities
             return _world.OwnedTiles.Where(CanPlaceAt).ToArray();
         }
 
-        /// <summary>해금됐고 돈과 밀이 충분하며 놓을 자리가 있는지 알린다.</summary>
+        /// <summary>해금됐고 돈과 자원이 충분하며 놓을 자리가 있는지 알린다.</summary>
         public bool CanPurchase(FacilityKind kind)
         {
             // 매 프레임 불리므로 비용이 모자라면 타일을 훑지 않는다.
@@ -125,25 +134,19 @@ namespace Hexpanse.Domain.Facilities
         {
             return kind switch
             {
-                FacilityKind.Farm => CalculateFarmOutput(coord),
                 FacilityKind.Temple => CalculateTempleOutput(coord),
                 FacilityKind.Market => CalculateMarketOutput(coord),
                 FacilityKind.Mine => CalculateMineOutput(coord),
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+                _ => GetBaseOutput(kind) * GetRate(kind, coord),
             };
         }
 
-        /// <summary>그 자리의 시설 하나가 1초에 만드는 밀이나 철. 만드는 자원이 없는 종류면 0이다.</summary>
+        /// <summary>그 자리의 시설 하나가 1초에 만드는 자원. 만드는 자원이 없는 종류면 0이다.</summary>
         public double CalculateMaterialOutput(FacilityKind kind, HexCoord coord)
         {
             // 수도의 인구 배율은 곱하지 않는다.
             FacilityStats stats = _config.GetStats(kind);
-            return kind switch
-            {
-                FacilityKind.Farm => stats.MaterialOutput * GetFarmRate(coord),
-                FacilityKind.Mine => stats.MaterialOutput * (1d + GetTerrainBonus(stats, coord)),
-                _ => 0d,
-            };
+            return stats.Material.HasValue ? stats.MaterialOutput * GetRate(kind, coord) : 0d;
         }
 
         // 놓을 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-004).
@@ -156,7 +159,7 @@ namespace Hexpanse.Domain.Facilities
 
             // 보유 수가 늘면 비용이 달라지므로 놓기 전에 쓴다.
             _economy.TrySpend(GetNextCost(kind));
-            _economy.Materials.TrySpend(MaterialKind.Wheat, GetNextWheatCost(kind));
+            _economy.Materials.TrySpend(GetNextMaterialCosts(kind));
             _kindByCoord.Add(coord, kind);
             _economy.SetFacilityEffects(CalculateEffects());
             FacilityPlaced?.Invoke(coord);
@@ -184,13 +187,12 @@ namespace Hexpanse.Domain.Facilities
 
         private double GetCostScale(FacilityKind kind)
         {
-            int ownedCount = _kindByCoord.Values.Count(ownedKind => ownedKind == kind);
-            return Math.Pow(_config.GetStats(kind).CostRate, ownedCount);
+            return Math.Pow(_config.GetStats(kind).CostRate, GetCount(kind));
         }
 
         private bool CanAfford(FacilityKind kind)
         {
-            return _economy.CanSpend(GetNextCost(kind)) && _economy.Materials.CanSpend(MaterialKind.Wheat, GetNextWheatCost(kind));
+            return _economy.CanSpend(GetNextCost(kind)) && _economy.Materials.CanSpend(GetNextMaterialCosts(kind));
         }
 
         private void Restore(IEnumerable<PlacedFacility> placedFacilities)
@@ -229,17 +231,29 @@ namespace Hexpanse.Domain.Facilities
             return _world.GetTerrain(coord) == stats.FavoredTerrain ? stats.TerrainBonus : 0d;
         }
 
-        // 이웃과 지형의 보너스는 서로 곱하지 않고 더한다.
-        private double GetFarmRate(HexCoord coord)
+        // 신전, 시장, 광산은 이웃을 세는 규칙이 달라 따로 계산한다.
+        private int CountFavoredNeighbors(FacilityKind kind, HexCoord coord)
         {
-            FacilityStats stats = _config.GetStats(FacilityKind.Farm);
-            int neighborFarmCount = coord.Neighbors().Count(neighbor => IsFacility(neighbor, FacilityKind.Farm));
-            return 1d + (stats.AdjacencyBonus * neighborFarmCount) + GetTerrainBonus(stats, coord);
+            return kind switch
+            {
+                FacilityKind.Farm or FacilityKind.Ranch => CountNeighborFacilities(coord, FacilityKind.Farm),
+                FacilityKind.Smithy => CountNeighborFacilities(coord, FacilityKind.Mine),
+                FacilityKind.Library => CountNeighborFacilities(coord, FacilityKind.Temple),
+                FacilityKind.Lumberyard => coord.Neighbors().Count(neighbor => _world.TryGetTile(neighbor, out ResourceTier tier) && tier == ResourceTier.Tier1),
+                _ => 0,
+            };
         }
 
-        private double CalculateFarmOutput(HexCoord coord)
+        private int CountNeighborFacilities(HexCoord coord, FacilityKind kind)
         {
-            return GetBaseOutput(FacilityKind.Farm) * GetFarmRate(coord);
+            return coord.Neighbors().Count(neighbor => IsFacility(neighbor, kind));
+        }
+
+        // 이웃과 지형의 보너스는 서로 곱하지 않고 더한다.
+        private double GetRate(FacilityKind kind, HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(kind);
+            return 1d + (stats.AdjacencyBonus * CountFavoredNeighbors(kind, coord)) + GetTerrainBonus(stats, coord);
         }
 
         private double CalculateTempleOutput(HexCoord coord)
@@ -268,14 +282,20 @@ namespace Hexpanse.Domain.Facilities
             return _kindByCoord.Where(facility => facility.Value == kind && !_suspended.Contains(facility.Key)).Select(facility => facility.Key);
         }
 
-        private double SumOutput(FacilityKind kind)
+        private double SumOutput(FacilityEffectKind effectKind)
         {
-            return GetWorkingTiles(kind).Sum(coord => CalculateOutput(kind, coord));
+            return s_kinds
+                .Where(kind => _config.GetStats(kind).EffectKind == effectKind)
+                .Sum(kind => GetWorkingTiles(kind).Sum(coord => CalculateOutput(kind, coord)));
         }
 
-        private double SumMaterialOutput(FacilityKind kind)
+        private MaterialAmount[] SumMaterialOutputs()
         {
-            return GetWorkingTiles(kind).Sum(coord => CalculateMaterialOutput(kind, coord));
+            return s_kinds
+                .Where(kind => _config.GetStats(kind).Material.HasValue)
+                .Select(kind => new MaterialAmount(
+                    _config.GetStats(kind).Material.Value, GetWorkingTiles(kind).Sum(coord => CalculateMaterialOutput(kind, coord))))
+                .ToArray();
         }
 
         private bool IsFacility(HexCoord coord, FacilityKind kind)
@@ -287,12 +307,11 @@ namespace Hexpanse.Domain.Facilities
         private FacilityEffects CalculateEffects()
         {
             return new FacilityEffects(
-                SumOutput(FacilityKind.Farm),
-                SumOutput(FacilityKind.Temple),
-                SumOutput(FacilityKind.Market),
-                SumOutput(FacilityKind.Mine),
-                SumMaterialOutput(FacilityKind.Farm),
-                SumMaterialOutput(FacilityKind.Mine));
+                SumOutput(FacilityEffectKind.Population),
+                SumOutput(FacilityEffectKind.Click),
+                SumOutput(FacilityEffectKind.IncomeRate),
+                SumOutput(FacilityEffectKind.ResourceIncome),
+                SumMaterialOutputs());
         }
 
         // 시장과 광산의 효과는 이웃한 자원의 개발에 따라 달라진다 (EC-008).
@@ -301,7 +320,7 @@ namespace Hexpanse.Domain.Facilities
             _economy.SetFacilityEffects(CalculateEffects());
         }
 
-        // 농장과 신전의 효과에 수도의 인구 배율이 들어 있다.
+        // 인구를 늘리는 시설의 효과에 수도의 인구 배율이 들어 있다.
         private void OnCapitalLevelChanged(int level)
         {
             _economy.SetFacilityEffects(CalculateEffects());

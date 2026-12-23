@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Newtonsoft.Json;
@@ -12,6 +13,21 @@ namespace Hexpanse.Network
     public static class PlayerDataSerializer
     {
         private const int CurrentSaveVersion = 1;
+
+        private static MaterialAmount[] ReadMaterials(PlayerDataDto data)
+        {
+            return new[]
+            {
+                new MaterialAmount(MaterialKind.Wheat, data.Wheat ?? 0d),
+                new MaterialAmount(MaterialKind.Iron, data.Iron ?? 0d),
+                new MaterialAmount(MaterialKind.Wood, data.Wood ?? 0d),
+                new MaterialAmount(MaterialKind.Stone, data.Stone ?? 0d),
+                new MaterialAmount(MaterialKind.Fish, data.Fish ?? 0d),
+                new MaterialAmount(MaterialKind.Leather, data.Leather ?? 0d),
+                new MaterialAmount(MaterialKind.Tools, data.Tools ?? 0d),
+                new MaterialAmount(MaterialKind.Knowledge, data.Knowledge ?? 0d),
+            };
+        }
 
         /// <summary>GET /player 응답을 읽는다. 읽을 수 없으면 예외 없이 false를 돌려준다.</summary>
         public static bool TryRead(string responseBody, out PlayerSaveData saveData, out int offlineSeconds)
@@ -68,8 +84,7 @@ namespace Hexpanse.Network
             }
 
             saveData = new PlayerSaveData(
-                data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, data.Wheat ?? 0d, data.Iron ?? 0d, data.CapitalLevel,
-                developedTiles, placedFacilities,
+                data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
                 data.Settings.AutoPlace, data.Settings.AutoExpand);
             offlineSeconds = response.OfflineSeconds;
             return true;
@@ -102,8 +117,14 @@ namespace Hexpanse.Network
                 Population = saveData.Population,
                 Money = saveData.Money,
                 CapitalLevel = saveData.CapitalLevel,
-                Wheat = saveData.Wheat,
-                Iron = saveData.Iron,
+                Wheat = saveData.GetMaterial(MaterialKind.Wheat),
+                Iron = saveData.GetMaterial(MaterialKind.Iron),
+                Wood = saveData.GetMaterial(MaterialKind.Wood),
+                Stone = saveData.GetMaterial(MaterialKind.Stone),
+                Fish = saveData.GetMaterial(MaterialKind.Fish),
+                Leather = saveData.GetMaterial(MaterialKind.Leather),
+                Tools = saveData.GetMaterial(MaterialKind.Tools),
+                Knowledge = saveData.GetMaterial(MaterialKind.Knowledge),
                 Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
                 OwnedTiles = ownedTiles,
                 Resources = resources,

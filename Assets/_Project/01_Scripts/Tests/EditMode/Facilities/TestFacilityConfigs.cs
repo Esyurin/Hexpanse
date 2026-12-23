@@ -1,4 +1,5 @@
 ﻿using System;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 
@@ -9,14 +10,27 @@ namespace Hexpanse.Tests.EditMode.Facilities
     /// </summary>
     internal static class TestFacilityConfigs
     {
+        private static FacilityStats Create(
+            FacilityKind kind, double baseCost, double effect, double adjacencyBonus, int unlockLevel, double materialOutput, double terrainBonus,
+            params MaterialAmount[] materialCosts)
+        {
+            return new FacilityStats(kind, baseCost, 1.5d, effect, adjacencyBonus, unlockLevel, materialCosts, materialOutput, terrainBonus);
+        }
+
         public static FacilityStats[] DefaultStats()
         {
             return new[]
             {
-                new FacilityStats(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1, 0d, 1d, 0.5d),
-                new FacilityStats(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2, 30d, 0d, 0d),
-                new FacilityStats(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 60d, 0d, 0d),
-                new FacilityStats(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 90d, 1d, 1d),
+                Create(FacilityKind.Farm, 100d, 1d, 0.25d, 1, 1d, 0.5d),
+                Create(FacilityKind.Lumberyard, 150d, 0d, 0.25d, 2, 1d, 0d, new MaterialAmount(MaterialKind.Wheat, 20d)),
+                Create(FacilityKind.Temple, 200d, 1d, 2d, 2, 0d, 0d, new MaterialAmount(MaterialKind.Wood, 30d)),
+                Create(FacilityKind.Quarry, 300d, 0d, 0d, 3, 1d, 1d, new MaterialAmount(MaterialKind.Wheat, 30d), new MaterialAmount(MaterialKind.Wood, 30d)),
+                Create(FacilityKind.Market, 400d, 0.25d, 0.05d, 3, 0d, 0d, new MaterialAmount(MaterialKind.Wood, 40d), new MaterialAmount(MaterialKind.Stone, 20d)),
+                Create(FacilityKind.Mine, 600d, 0.5d, 0d, 4, 1d, 1d, new MaterialAmount(MaterialKind.Stone, 60d)),
+                Create(FacilityKind.Fishery, 900d, 5d, 0d, 5, 1d, 0.5d, new MaterialAmount(MaterialKind.Wood, 60d), new MaterialAmount(MaterialKind.Iron, 20d)),
+                Create(FacilityKind.Ranch, 1800d, 3d, 0.25d, 6, 1d, 0d, new MaterialAmount(MaterialKind.Wheat, 200d), new MaterialAmount(MaterialKind.Fish, 60d)),
+                Create(FacilityKind.Smithy, 3500d, 0.05d, 0.25d, 7, 1d, 0d, new MaterialAmount(MaterialKind.Stone, 200d), new MaterialAmount(MaterialKind.Iron, 100d)),
+                Create(FacilityKind.Library, 7500d, 5d, 0.25d, 8, 1d, 0d, new MaterialAmount(MaterialKind.Leather, 120d), new MaterialAmount(MaterialKind.Tools, 80d)),
             };
         }
 

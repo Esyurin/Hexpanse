@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
@@ -78,13 +79,13 @@ namespace Hexpanse.Game.Facilities
             // 자원 타일에는 시설을 지을 수 없으므로 지형의 보너스도 없다.
             _world.TryGetTile(coord, out ResourceTier tier);
             TerrainKind terrain = _world.GetTerrain(coord);
-            FacilityStats favoringStats = _facilities.FindFavoringStats(terrain);
-            if (tier != ResourceTier.None || favoringStats == null)
+            string rules = string.Join("\n", _facilities.GetFavoringStats(terrain).Select(TerrainFormat.FormatTerrainRule));
+            if (tier != ResourceTier.None || rules.Length == 0)
             {
                 return false;
             }
 
-            Show(TerrainFormat.GetName(terrain), TerrainFormat.FormatTerrainRule(favoringStats));
+            Show(TerrainFormat.GetName(terrain), rules);
             return true;
         }
 
@@ -142,14 +143,15 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind buyKind = button.Kind;
                 Show(FacilityNames.GetName(buyKind), FacilityTooltipFormat.FormatPurchase(
                     _facilities.GetStats(buyKind), _facilities.GetBaseOutput(buyKind), _facilities.GetNextCost(buyKind),
-                    _facilities.GetNextWheatCost(buyKind)));
+                    _facilities.GetNextMaterialCosts(buyKind)));
                 PlaceBesideButton(button);
                 return;
             }
 
             if (_capitalButton.IsHovered)
             {
-                Show("수도", CapitalTooltipFormat.Format(_capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.NextIronCost));
+                Show("수도", CapitalTooltipFormat.Format(
+                    _capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.GetNextMaterialCosts()));
                 PlaceBesideButton(_capitalButton);
                 return;
             }

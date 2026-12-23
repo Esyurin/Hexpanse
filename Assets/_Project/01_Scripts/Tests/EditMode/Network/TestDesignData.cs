@@ -6,7 +6,7 @@
     internal static class TestDesignData
     {
         public const string ValidBody = @"{
-            ""version"": 2,
+            ""version"": 7,
             ""tables"": {
                 ""constants"": [
                     { ""key"": ""capital_base_cost"", ""value"": 150 },
@@ -14,6 +14,9 @@
                     { ""key"": ""capital_iron_base_cost"", ""value"": 30 },
                     { ""key"": ""capital_iron_cost_rate"", ""value"": 2 },
                     { ""key"": ""capital_iron_start_level"", ""value"": 5 },
+                    { ""key"": ""capital_knowledge_base_cost"", ""value"": 60 },
+                    { ""key"": ""capital_knowledge_cost_rate"", ""value"": 2 },
+                    { ""key"": ""capital_knowledge_start_level"", ""value"": 9 },
                     { ""key"": ""capital_population_bonus"", ""value"": 0.1 },
                     { ""key"": ""event_duration_seconds"", ""value"": 30 },
                     { ""key"": ""event_interval_seconds"", ""value"": 60 },
@@ -38,7 +41,30 @@
                     { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25, ""unlock_level"": 1, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0.5 },
                     { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2, ""unlock_level"": 2, ""wheat_cost"": 30, ""material_output"": 0, ""terrain_bonus"": 0 },
                     { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05, ""unlock_level"": 3, ""wheat_cost"": 60, ""material_output"": 0, ""terrain_bonus"": 0 },
-                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 4, ""wheat_cost"": 90, ""material_output"": 1, ""terrain_bonus"": 1 }
+                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 4, ""wheat_cost"": 90, ""material_output"": 1, ""terrain_bonus"": 1 },
+                    { ""id"": ""lumberyard"", ""base_cost"": 150, ""cost_rate"": 1.5, ""effect_value"": 0, ""adj_value"": 0.25, ""unlock_level"": 2, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
+                    { ""id"": ""quarry"", ""base_cost"": 300, ""cost_rate"": 1.5, ""effect_value"": 0, ""adj_value"": 0, ""unlock_level"": 3, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 1 },
+                    { ""id"": ""fishery"", ""base_cost"": 900, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0, ""unlock_level"": 5, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0.5 },
+                    { ""id"": ""ranch"", ""base_cost"": 1800, ""cost_rate"": 1.5, ""effect_value"": 3, ""adj_value"": 0.25, ""unlock_level"": 6, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
+                    { ""id"": ""smithy"", ""base_cost"": 3500, ""cost_rate"": 1.5, ""effect_value"": 0.05, ""adj_value"": 0.25, ""unlock_level"": 7, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
+                    { ""id"": ""library"", ""base_cost"": 7500, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0.25, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 }
+                ],
+                ""facility_costs"": [
+                    { ""facility_id"": ""temple"", ""material"": ""wood"", ""amount"": 30 },
+                    { ""facility_id"": ""market"", ""material"": ""stone"", ""amount"": 20 },
+                    { ""facility_id"": ""market"", ""material"": ""wood"", ""amount"": 40 },
+                    { ""facility_id"": ""mine"", ""material"": ""stone"", ""amount"": 60 },
+                    { ""facility_id"": ""lumberyard"", ""material"": ""wheat"", ""amount"": 20 },
+                    { ""facility_id"": ""quarry"", ""material"": ""wheat"", ""amount"": 30 },
+                    { ""facility_id"": ""quarry"", ""material"": ""wood"", ""amount"": 30 },
+                    { ""facility_id"": ""fishery"", ""material"": ""iron"", ""amount"": 20 },
+                    { ""facility_id"": ""fishery"", ""material"": ""wood"", ""amount"": 60 },
+                    { ""facility_id"": ""ranch"", ""material"": ""fish"", ""amount"": 60 },
+                    { ""facility_id"": ""ranch"", ""material"": ""wheat"", ""amount"": 200 },
+                    { ""facility_id"": ""smithy"", ""material"": ""iron"", ""amount"": 100 },
+                    { ""facility_id"": ""smithy"", ""material"": ""stone"", ""amount"": 200 },
+                    { ""facility_id"": ""library"", ""material"": ""leather"", ""amount"": 120 },
+                    { ""facility_id"": ""library"", ""material"": ""tools"", ""amount"": 80 }
                 ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },

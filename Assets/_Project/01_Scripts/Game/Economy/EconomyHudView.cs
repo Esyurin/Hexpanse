@@ -38,7 +38,7 @@ namespace Hexpanse.Game.Economy
 
         private void ShowIncome(double incomePerSecond)
         {
-            _incomeText.text = EconomyNumberFormat.FormatRate(incomePerSecond);
+            _incomeText.text = $"+{EconomyNumberFormat.FormatRate(incomePerSecond)}/초";
         }
 
         private void OnDestroy()

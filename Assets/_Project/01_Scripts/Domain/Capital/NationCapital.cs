@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Economy;
 
 namespace Hexpanse.Domain.Capital
@@ -26,7 +28,7 @@ namespace Hexpanse.Domain.Capital
             _economy.SetClickRate(PopulationRate);
         }
 
-        /// <summary>레벨이 오른 직후 새 레벨을 알린다. 돈과 철, 클릭당 인구도 이미 바뀌어 있다.</summary>
+        /// <summary>레벨이 오른 직후 새 레벨을 알린다. 돈과 자원, 클릭당 인구도 이미 바뀌어 있다.</summary>
         public event Action<int> LevelChanged;
 
         public int Level { get; private set; }
@@ -39,14 +41,18 @@ namespace Hexpanse.Domain.Capital
 
         public double NextCost => _config.BaseCost * Math.Pow(_config.CostRate, Level - StartLevel);
 
-        /// <summary>다음 레벨로 올릴 때 쓰는 철. 낮은 레벨에서는 0이다.</summary>
-        public double NextIronCost => Level + 1 < _config.IronStartLevel
-            ? 0d
-            : _config.IronBaseCost * Math.Pow(_config.IronCostRate, Level + 1 - _config.IronStartLevel);
+        public bool CanUpgrade => _economy.CanSpend(NextCost) && _economy.Materials.CanSpend(GetNextMaterialCosts());
 
-        public bool CanUpgrade => _economy.CanSpend(NextCost) && _economy.Materials.CanSpend(MaterialKind.Iron, NextIronCost);
+        /// <summary>다음 레벨로 올릴 때 돈과 함께 쓰는 자원. 낮은 레벨에서는 비어 있다.</summary>
+        public IReadOnlyList<MaterialAmount> GetNextMaterialCosts()
+        {
+            return _config.MaterialCosts
+                .Select(cost => new MaterialAmount(cost.Kind, cost.GetCost(Level + 1)))
+                .Where(cost => cost.Amount > 0d)
+                .ToArray();
+        }
 
-        // 바뀌기 전의 시간을 먼저 반영(Advance)한 뒤에 불러야 한다. 돈이나 철이 모자라면 상태를 바꾸지 않고 false를 돌려준다.
+        // 바뀌기 전의 시간을 먼저 반영(Advance)한 뒤에 불러야 한다. 돈이나 자원이 모자라면 상태를 바꾸지 않고 false를 돌려준다.
         public bool TryUpgrade()
         {
             if (!CanUpgrade)
@@ -55,7 +61,7 @@ namespace Hexpanse.Domain.Capital
             }
 
             _economy.TrySpend(NextCost);
-            _economy.Materials.TrySpend(MaterialKind.Iron, NextIronCost);
+            _economy.Materials.TrySpend(GetNextMaterialCosts());
             Level++;
             _economy.SetClickRate(PopulationRate);
             LevelChanged?.Invoke(Level);

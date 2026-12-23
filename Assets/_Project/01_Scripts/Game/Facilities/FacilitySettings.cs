@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Game.Economy;
 using UnityEngine;
 
 namespace Hexpanse.Game.Facilities
@@ -16,13 +19,13 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private double _effect;
         [SerializeField] private double _adjacencyBonus;
         [SerializeField] private int _unlockLevel;
-        [SerializeField] private double _baseWheatCost;
+        [SerializeField] private List<MaterialAmountSettings> _baseMaterialCosts;
         [SerializeField] private double _materialOutput;
         [SerializeField] private double _terrainBonus;
 
         public FacilitySettings(
-            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost,
-            double materialOutput, double terrainBonus)
+            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel,
+            double materialOutput, double terrainBonus, params MaterialAmountSettings[] baseMaterialCosts)
         {
             _kind = kind;
             _baseCost = baseCost;
@@ -30,14 +33,16 @@ namespace Hexpanse.Game.Facilities
             _effect = effect;
             _adjacencyBonus = adjacencyBonus;
             _unlockLevel = unlockLevel;
-            _baseWheatCost = baseWheatCost;
             _materialOutput = materialOutput;
             _terrainBonus = terrainBonus;
+            _baseMaterialCosts = baseMaterialCosts.ToList();
         }
 
         public FacilityStats ToStats()
         {
-            return new FacilityStats(_kind, _baseCost, _costRate, _effect, _adjacencyBonus, _unlockLevel, _baseWheatCost, _materialOutput, _terrainBonus);
+            return new FacilityStats(
+                _kind, _baseCost, _costRate, _effect, _adjacencyBonus, _unlockLevel, _baseMaterialCosts.Select(cost => cost.ToAmount()).ToArray(),
+                _materialOutput, _terrainBonus);
         }
     }
 }

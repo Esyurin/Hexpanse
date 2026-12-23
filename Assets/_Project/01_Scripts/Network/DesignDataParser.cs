@@ -28,6 +28,9 @@ namespace Hexpanse.Network
         private const string CapitalIronStartLevelKey = "capital_iron_start_level";
         private const string CapitalIronBaseCostKey = "capital_iron_base_cost";
         private const string CapitalIronCostRateKey = "capital_iron_cost_rate";
+        private const string CapitalKnowledgeStartLevelKey = "capital_knowledge_start_level";
+        private const string CapitalKnowledgeBaseCostKey = "capital_knowledge_base_cost";
+        private const string CapitalKnowledgeCostRateKey = "capital_knowledge_cost_rate";
         private const string TerrainMountainThresholdKey = "terrain_mountain_threshold";
         private const string TerrainRiverWidthKey = "terrain_river_half_width";
         private const string EventIntervalKey = "event_interval_seconds";
@@ -86,7 +89,37 @@ namespace Hexpanse.Network
                 new ResourceLevel((ResourceTier)level.Tier, level.Level, level.Cost, level.Income)));
         }
 
-        private static FacilityStats ToFacilityStats(FacilityStatsDto row)
+        private static CapitalMaterialCost CreateCapitalMaterialCost(
+            IReadOnlyDictionary<string, double> valueByKey, MaterialKind kind, string startLevelKey, string baseCostKey, string costRateKey)
+        {
+            return new CapitalMaterialCost(
+                kind, GetIntegerConstant(valueByKey, startLevelKey), GetConstant(valueByKey, baseCostKey), GetConstant(valueByKey, costRateKey));
+        }
+
+        private static CapitalConfig CreateCapitalConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            return new CapitalConfig(
+                GetConstant(valueByKey, CapitalBaseCostKey), GetConstant(valueByKey, CapitalCostRateKey), GetConstant(valueByKey, CapitalPopulationBonusKey),
+                new[]
+                {
+                    CreateCapitalMaterialCost(
+                        valueByKey, MaterialKind.Iron, CapitalIronStartLevelKey, CapitalIronBaseCostKey, CapitalIronCostRateKey),
+                    CreateCapitalMaterialCost(
+                        valueByKey, MaterialKind.Knowledge, CapitalKnowledgeStartLevelKey, CapitalKnowledgeBaseCostKey, CapitalKnowledgeCostRateKey),
+                });
+        }
+
+        private static MaterialAmount ToMaterialAmount(FacilityCostDto row)
+        {
+            if (!MaterialIds.TryGetKind(row.Material, out MaterialKind kind))
+            {
+                throw new ArgumentException($"모르는 자원이다: {row.Material}");
+            }
+
+            return new MaterialAmount(kind, row.Amount);
+        }
+
+        private static FacilityStats ToFacilityStats(FacilityStatsDto row, IEnumerable<FacilityCostDto> costs)
         {
             if (!FacilityIds.TryGetKind(row.Id, out FacilityKind kind))
             {
@@ -94,14 +127,21 @@ namespace Hexpanse.Network
             }
 
             return new FacilityStats(
-                kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue, row.UnlockLevel, row.WheatCost, row.MaterialOutput,
-                row.TerrainBonus);
+                kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue, row.UnlockLevel, costs.Select(ToMaterialAmount).ToArray(),
+                row.MaterialOutput, row.TerrainBonus);
         }
 
         // 빈 테이블과 빠진 종류는 도메인이 거부한다.
-        private static FacilityConfig CreateFacilityConfig(IReadOnlyList<FacilityStatsDto> rows)
+        private static FacilityConfig CreateFacilityConfig(IReadOnlyList<FacilityStatsDto> rows, IReadOnlyList<FacilityCostDto> costs)
         {
-            return new FacilityConfig(rows.Select(ToFacilityStats));
+            // 시설 이름을 잘못 적은 비용이 조용히 빠지지 않게 한다.
+            FacilityCostDto unknown = costs.FirstOrDefault(cost => rows.All(row => row.Id != cost.FacilityId));
+            if (unknown != null)
+            {
+                throw new ArgumentException($"facility_costs에 없는 시설이 있다: {unknown.FacilityId}");
+            }
+
+            return new FacilityConfig(rows.Select(row => ToFacilityStats(row, costs.Where(cost => cost.FacilityId == row.Id))));
         }
 
         private static TileEventConfig CreateTileEventConfig(IReadOnlyDictionary<string, double> valueByKey)
@@ -116,7 +156,7 @@ namespace Hexpanse.Network
         {
             // 필수 표시는 목록의 원소가 null인지까지 검사하지 않는다.
             if (tables.Constants.Contains(null) || tables.ResourceSpawns.Contains(null)
-                || tables.ResourceLevels.Contains(null) || tables.Facilities.Contains(null))
+                || tables.ResourceLevels.Contains(null) || tables.Facilities.Contains(null) || tables.FacilityCosts.Contains(null))
             {
                 throw new ArgumentException("테이블에 null인 줄이 있다");
             }
@@ -127,11 +167,8 @@ namespace Hexpanse.Network
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
-                new CapitalConfig(
-                    GetConstant(valueByKey, CapitalBaseCostKey), GetConstant(valueByKey, CapitalCostRateKey), GetConstant(valueByKey, CapitalPopulationBonusKey),
-                    GetIntegerConstant(valueByKey, CapitalIronStartLevelKey), GetConstant(valueByKey, CapitalIronBaseCostKey),
-                    GetConstant(valueByKey, CapitalIronCostRateKey)),
-                CreateFacilityConfig(tables.Facilities),
+                CreateCapitalConfig(valueByKey),
+                CreateFacilityConfig(tables.Facilities, tables.FacilityCosts),
                 CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
                 new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));

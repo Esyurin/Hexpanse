@@ -1,7 +1,7 @@
 ﻿using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Game.Economy;
-using TMPro;
+using Hexpanse.Game.Facilities;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -14,9 +14,7 @@ namespace Hexpanse.Game.Capital
     [RequireComponent(typeof(Button))]
     public sealed class CapitalUpgradeButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
-        [SerializeField] private TMP_Text _label;
-        [SerializeField] private Color _upgradableLabelColor = Color.white;
-        [SerializeField] private Color _unavailableLabelColor = Color.white;
+        [SerializeField] private BuildCardView _card;
 
         private Button _button;
         private NationEconomy _economy;
@@ -42,7 +40,7 @@ namespace Hexpanse.Game.Capital
             _capital = capital;
             _economyTicker = economyTicker;
 
-            RefreshLabel();
+            RefreshCard();
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
             _economy.Materials.Changed += RefreshInteractable;
@@ -66,16 +64,15 @@ namespace Hexpanse.Game.Capital
         {
             bool canUpgrade = _capital.CanUpgrade;
             _button.interactable = canUpgrade;
-            _label.color = canUpgrade ? _upgradableLabelColor : _unavailableLabelColor;
+            _card.ShowAvailable(canUpgrade);
+            _card.RefreshAffordability(_economy);
         }
 
         // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
-        private void RefreshLabel()
+        private void RefreshCard()
         {
-            // 철까지 쓰면 두 비용만으로 버튼 폭이 찬다.
-            string cost = MaterialFormat.FormatCost(_capital.NextCost, MaterialKind.Iron, _capital.NextIronCost);
-            string costLine = _capital.NextIronCost > 0d ? cost : $"업그레이드 {cost}";
-            _label.text = $"<size=85%>수도 {_capital.Level}레벨</size>\n<size=65%>{costLine}</size>";
+            _card.ShowName($"수도 {_capital.Level}레벨", 0);
+            _card.ShowCost(_capital.NextCost, _capital.GetNextMaterialCosts(), _economy);
         }
 
         private void OnMoneyChanged(double money)
@@ -85,7 +82,7 @@ namespace Hexpanse.Game.Capital
 
         private void OnLevelChanged(int level)
         {
-            RefreshLabel();
+            RefreshCard();
             RefreshInteractable();
         }
 

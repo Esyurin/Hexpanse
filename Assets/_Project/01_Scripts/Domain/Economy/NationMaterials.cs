@@ -1,9 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Hexpanse.Domain.Economy
 {
     /// <summary>
-    /// 밀과 철의 보유량과 초당 생산. NationEconomy가 소유하고 돈과 같은 시점에 시간을 반영한다.
+    /// 자원별 보유량과 초당 생산. NationEconomy가 소유하고 돈과 같은 시점에 시간을 반영한다.
     /// </summary>
     public sealed class NationMaterials
     {
@@ -12,12 +14,20 @@ namespace Hexpanse.Domain.Economy
         private readonly double[] _amounts = new double[s_kindCount];
         private readonly double[] _outputsPerSecond = new double[s_kindCount];
 
-        public NationMaterials(double wheat = 0d, double iron = 0d)
+        /// <param name="startAmounts">시작 보유량. 없는 종류는 0이다.</param>
+        public NationMaterials(params MaterialAmount[] startAmounts)
         {
-            ValidateStartAmount(wheat, nameof(wheat));
-            ValidateStartAmount(iron, nameof(iron));
-            _amounts[(int)MaterialKind.Wheat] = wheat;
-            _amounts[(int)MaterialKind.Iron] = iron;
+            foreach (MaterialAmount start in startAmounts)
+            {
+                // NaN은 모든 비교가 거짓이라 허용 범위 안인지로 판정한다.
+                bool isValid = start.Amount >= 0d && !double.IsInfinity(start.Amount);
+                if (!isValid)
+                {
+                    throw new ArgumentException($"{start.Kind}의 시작값은 0 이상의 유한한 수여야 한다: {start.Amount}", nameof(startAmounts));
+                }
+
+                _amounts[(int)start.Kind] = start.Amount;
+            }
         }
 
         /// <summary>보유량이나 초당 생산이 바뀐 직후 알린다.</summary>
@@ -33,26 +43,37 @@ namespace Hexpanse.Domain.Economy
             return _outputsPerSecond[(int)kind];
         }
 
-        public bool CanSpend(MaterialKind kind, double amount)
+        public bool CanSpend(IEnumerable<MaterialAmount> costs)
         {
-            return amount <= GetAmount(kind);
+            return costs.All(cost => cost.Amount <= GetAmount(cost.Kind));
         }
 
-        // 모자라면 상태를 바꾸지 않고 false를 돌려준다.
-        public bool TrySpend(MaterialKind kind, double amount)
+        // 하나라도 모자라면 상태를 바꾸지 않고 false를 돌려준다. 비용에 같은 종류를 두 번 넣지 않는다.
+        public bool TrySpend(IReadOnlyCollection<MaterialAmount> costs)
         {
-            if (!CanSpend(kind, amount))
+            if (!CanSpend(costs))
             {
                 return false;
             }
 
-            if (amount != 0d)
+            if (costs.Count == 0)
             {
-                _amounts[(int)kind] -= amount;
-                Changed?.Invoke();
+                return true;
             }
 
+            foreach (MaterialAmount cost in costs)
+            {
+                _amounts[(int)cost.Kind] -= cost.Amount;
+            }
+
+            Changed?.Invoke();
             return true;
+        }
+
+        /// <summary>종류마다 하나씩 담은 지금의 보유량. 나중에 바뀌어도 돌려준 값은 그대로다.</summary>
+        public MaterialAmount[] GetAmounts()
+        {
+            return _amounts.Select((amount, index) => new MaterialAmount((MaterialKind)index, amount)).ToArray();
         }
 
         /// <summary>시간 반영과 별개로 얻은 자원을 더한다.</summary>
@@ -63,15 +84,20 @@ namespace Hexpanse.Domain.Economy
         }
 
         // NationEconomy가 시설 효과를 받을 때만 부른다.
-        internal void SetOutputs(double wheatPerSecond, double ironPerSecond)
+        internal void SetOutputs(IReadOnlyList<MaterialAmount> outputsPerSecond)
         {
-            if (wheatPerSecond == GetOutputPerSecond(MaterialKind.Wheat) && ironPerSecond == GetOutputPerSecond(MaterialKind.Iron))
+            var outputs = new double[s_kindCount];
+            foreach (MaterialAmount output in outputsPerSecond)
+            {
+                outputs[(int)output.Kind] = output.Amount;
+            }
+
+            if (outputs.SequenceEqual(_outputsPerSecond))
             {
                 return;
             }
 
-            _outputsPerSecond[(int)MaterialKind.Wheat] = wheatPerSecond;
-            _outputsPerSecond[(int)MaterialKind.Iron] = ironPerSecond;
+            outputs.CopyTo(_outputsPerSecond, 0);
             Changed?.Invoke();
         }
 
@@ -88,16 +114,6 @@ namespace Hexpanse.Domain.Economy
             if (hasOutput)
             {
                 Changed?.Invoke();
-            }
-        }
-
-        private static void ValidateStartAmount(double amount, string paramName)
-        {
-            // NaN은 모든 비교가 거짓이라 허용 범위 안인지로 판정한다.
-            bool isValid = amount >= 0d && !double.IsInfinity(amount);
-            if (!isValid)
-            {
-                throw new ArgumentException($"자원의 시작값은 0 이상의 유한한 수여야 한다: {amount}", paramName);
             }
         }
     }

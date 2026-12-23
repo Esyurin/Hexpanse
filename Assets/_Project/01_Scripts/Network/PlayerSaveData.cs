@@ -15,8 +15,8 @@ namespace Hexpanse.Network
     public sealed class PlayerSaveData
     {
         public PlayerSaveData(
-            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money, double wheat, double iron,
-            int? capitalLevel,
+            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
+            IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
@@ -24,8 +24,7 @@ namespace Hexpanse.Network
             OwnedTiles = ownedTiles;
             Population = population;
             Money = money;
-            Wheat = wheat;
-            Iron = iron;
+            Materials = materials;
             CapitalLevel = capitalLevel;
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
@@ -38,8 +37,9 @@ namespace Hexpanse.Network
         public IReadOnlyList<HexCoord> OwnedTiles { get; }
         public double Population { get; }
         public double Money { get; }
-        public double Wheat { get; }
-        public double Iron { get; }
+
+        /// <summary>자원별 보유량. 없는 종류는 0이다.</summary>
+        public IReadOnlyList<MaterialAmount> Materials { get; }
 
         /// <summary>수도 업그레이드가 없던 때의 저장 데이터면 null이다.</summary>
         public int? CapitalLevel { get; }
@@ -49,6 +49,11 @@ namespace Hexpanse.Network
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
 
+        public double GetMaterial(MaterialKind kind)
+        {
+            return Materials.Where(material => material.Kind == kind).Sum(material => material.Amount);
+        }
+
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
@@ -56,7 +61,7 @@ namespace Hexpanse.Network
         {
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
-                economy.Materials.GetAmount(MaterialKind.Wheat), economy.Materials.GetAmount(MaterialKind.Iron), capital.Level,
+                economy.Materials.GetAmounts(), capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }

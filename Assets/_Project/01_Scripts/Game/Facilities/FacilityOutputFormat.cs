@@ -11,21 +11,27 @@ namespace Hexpanse.Game.Facilities
     {
         private const double PercentScale = 100d;
 
-        /// <summary>시설의 효과와, 밀이나 철을 만들면 그 생산량을 다음 줄에 쓴다.</summary>
+        /// <summary>시설의 효과와 만드는 자원을 한 줄씩 쓴다. 자원만 만드는 시설은 한 줄이다.</summary>
         public static string FormatWithMaterial(FacilityStats stats, double output, double materialOutput)
         {
-            string effectLine = Format(stats.Kind, output);
-            return stats.Material is MaterialKind material ? $"{effectLine}\n{MaterialFormat.FormatOutput(material, materialOutput)}" : effectLine;
+            string effectLine = Format(stats.EffectKind, output);
+            if (stats.Material is not MaterialKind material)
+            {
+                return effectLine;
+            }
+
+            string materialLine = MaterialFormat.FormatOutput(material, materialOutput);
+            return effectLine.Length == 0 ? materialLine : $"{effectLine}\n{materialLine}";
         }
 
-        public static string Format(FacilityKind kind, double output)
+        public static string Format(FacilityEffectKind effectKind, double output)
         {
-            return kind switch
+            return effectKind switch
             {
-                FacilityKind.Farm => $"인구 +{EconomyNumberFormat.FormatRateTrimmed(output)}/초",
-                FacilityKind.Temple => $"클릭 +{EconomyNumberFormat.FormatRateTrimmed(output)}",
-                FacilityKind.Market => $"수입 +{EconomyNumberFormat.FormatRateTrimmed(output * PercentScale)}%",
-                FacilityKind.Mine => $"자원 +{EconomyNumberFormat.FormatRateTrimmed(output)}/초",
+                FacilityEffectKind.Population => $"인구 +{EconomyNumberFormat.FormatRateTrimmed(output)}/초",
+                FacilityEffectKind.Click => $"클릭 +{EconomyNumberFormat.FormatRateTrimmed(output)}",
+                FacilityEffectKind.IncomeRate => $"수입 +{EconomyNumberFormat.FormatRateTrimmed(output * PercentScale)}%",
+                FacilityEffectKind.ResourceIncome => $"자원 +{EconomyNumberFormat.FormatRateTrimmed(output)}/초",
                 _ => string.Empty,
             };
         }

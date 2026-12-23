@@ -1,4 +1,7 @@
-﻿namespace Hexpanse.Domain.Economy
+﻿using System;
+using System.Collections.Generic;
+
+namespace Hexpanse.Domain.Economy
 {
     /// <summary>
     /// 모든 시설의 효과를 합한 값. 경제는 시설 종류와 이웃을 모른다 (Facility ADR-001).
@@ -7,14 +10,13 @@
     {
         public FacilityEffects(
             double populationPerSecond, double populationPerClick, double incomeRate, double resourceIncomePerSecond,
-            double wheatPerSecond = 0d, double ironPerSecond = 0d)
+            IReadOnlyList<MaterialAmount> materialsPerSecond = null)
         {
             PopulationPerSecond = populationPerSecond;
             PopulationPerClick = populationPerClick;
             IncomeRate = incomeRate;
             ResourceIncomePerSecond = resourceIncomePerSecond;
-            WheatPerSecond = wheatPerSecond;
-            IronPerSecond = ironPerSecond;
+            MaterialsPerSecond = materialsPerSecond ?? Array.Empty<MaterialAmount>();
         }
 
         public double PopulationPerSecond { get; }
@@ -28,7 +30,7 @@
         /// <summary>개발 수입에 더하는 초당 수입. 비율을 곱하기 전이다.</summary>
         public double ResourceIncomePerSecond { get; }
 
-        public double WheatPerSecond { get; }
-        public double IronPerSecond { get; }
+        /// <summary>자원마다 한 번씩 나온다. 만들지 않는 자원은 없다.</summary>
+        public IReadOnlyList<MaterialAmount> MaterialsPerSecond { get; }
     }
 }

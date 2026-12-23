@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Economy;
+﻿using System.Collections.Generic;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Map;
@@ -22,9 +23,9 @@ namespace Hexpanse.Game.Facilities
         }
 
         /// <summary>하나 지었을 때의 기본 효과, 보너스 조건, 다음 비용.</summary>
-        public static string FormatPurchase(FacilityStats stats, double baseOutput, double cost, double wheatCost)
+        public static string FormatPurchase(FacilityStats stats, double baseOutput, double cost, IReadOnlyList<MaterialAmount> materialCosts)
         {
-            string costLine = $"비용 {MaterialFormat.FormatCost(cost, MaterialKind.Wheat, wheatCost)}";
+            string costLine = $"비용 {MaterialFormat.FormatCost(cost, materialCosts)}";
 
             // 광산의 돈 수입은 이웃이 있어야만 생기므로 철만 보여 준다 (Facility Spec 5.2).
             string outputLine = stats.Kind == FacilityKind.Mine
@@ -37,12 +38,22 @@ namespace Hexpanse.Game.Facilities
         {
             return stats.Kind switch
             {
-                FacilityKind.Farm => $"이웃한 농장마다 효과 +{FormatPercent(stats.AdjacencyBonus)}%\n{TerrainFormat.FormatFacilityRule(stats)}",
+                FacilityKind.Farm => $"{FormatNeighborRule("농장", stats)}\n{TerrainFormat.FormatFacilityRule(stats)}",
                 FacilityKind.Temple => $"수도 옆이면 효과 {EconomyNumberFormat.FormatRateTrimmed(stats.AdjacencyBonus)}배",
                 FacilityKind.Market => $"이웃한 개발된 자원마다 +{FormatPercent(stats.AdjacencyBonus)}%p",
                 FacilityKind.Mine => $"이웃한 자원 수입 +{FormatPercent(stats.Effect)}%\n{TerrainFormat.FormatFacilityRule(stats)}",
+                FacilityKind.Lumberyard => FormatNeighborRule("나무", stats),
+                FacilityKind.Quarry or FacilityKind.Fishery => TerrainFormat.FormatFacilityRule(stats),
+                FacilityKind.Ranch => FormatNeighborRule("농장", stats),
+                FacilityKind.Smithy => FormatNeighborRule("광산", stats),
+                FacilityKind.Library => FormatNeighborRule("신전", stats),
                 _ => string.Empty,
             };
+        }
+
+        private static string FormatNeighborRule(string neighborName, FacilityStats stats)
+        {
+            return $"이웃한 {neighborName}마다 효과 +{FormatPercent(stats.AdjacencyBonus)}%";
         }
 
         private static string FormatPercent(double ratio)

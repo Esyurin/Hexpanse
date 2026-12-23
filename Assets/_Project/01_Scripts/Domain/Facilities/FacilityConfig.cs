@@ -30,6 +30,20 @@ namespace Hexpanse.Domain.Facilities
                     throw new ArgumentException($"{kind}의 수치가 없다", nameof(stats));
                 }
             }
+
+            // 시설마다 필요한 자원이 달라야 여러 자원을 고루 만들게 된다.
+            foreach (IGrouping<int, FacilityStats> sameMaterials in _statsByKind.Values.GroupBy(GetMaterialMask))
+            {
+                if (sameMaterials.Count() > 1)
+                {
+                    throw new ArgumentException($"필요한 자원이 같은 시설이 있다: {string.Join(", ", sameMaterials.Select(row => row.Kind))}", nameof(stats));
+                }
+            }
+        }
+
+        private static int GetMaterialMask(FacilityStats stats)
+        {
+            return stats.BaseMaterialCosts.Aggregate(0, (mask, cost) => mask | (1 << (int)cost.Kind));
         }
 
         public FacilityStats GetStats(FacilityKind kind)
@@ -48,10 +62,10 @@ namespace Hexpanse.Domain.Facilities
                 .Max();
         }
 
-        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 없으면 null이다.</summary>
-        public FacilityStats FindFavoringStats(TerrainKind terrain)
+        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 먼저 해금되는 시설이 앞에 온다.</summary>
+        public IEnumerable<FacilityStats> GetFavoringStats(TerrainKind terrain)
         {
-            return _statsByKind.Values.FirstOrDefault(stats => stats.FavoredTerrain == terrain);
+            return _statsByKind.Values.Where(stats => stats.FavoredTerrain == terrain).OrderBy(stats => stats.UnlockLevel);
         }
 
         /// <summary>그 수도 레벨이 되면 새로 지을 수 있는 시설.</summary>

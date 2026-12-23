@@ -124,7 +124,7 @@ namespace Hexpanse.Domain.Events
                 return _facilities.GetStats(kind).Material;
             }
 
-            return _facilities.FindFavoringStats(_world.GetTerrain(coord))?.Material;
+            return _facilities.GetFavoringStats(_world.GetTerrain(coord)).FirstOrDefault()?.Material;
         }
 
         private void Begin()

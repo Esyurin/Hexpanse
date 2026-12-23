@@ -37,7 +37,7 @@ namespace Hexpanse.Domain.Economy
         public double Population { get; private set; }
         public double Money { get; private set; }
 
-        /// <summary>밀과 철. 시간은 Advance가 함께 반영한다.</summary>
+        /// <summary>시설이 만드는 자원. 시간은 Advance가 함께 반영한다.</summary>
         public NationMaterials Materials { get; }
 
         /// <summary>클릭 한 번에 늘어나는 인구. 수도 레벨과 시설 효과를 포함한다.</summary>
@@ -105,7 +105,7 @@ namespace Hexpanse.Domain.Economy
         {
             double previousIncome = IncomePerSecond;
             _facilityEffects = effects;
-            Materials.SetOutputs(effects.WheatPerSecond, effects.IronPerSecond);
+            Materials.SetOutputs(effects.MaterialsPerSecond);
             if (IncomePerSecond != previousIncome)
             {
                 IncomeChanged?.Invoke(IncomePerSecond);
