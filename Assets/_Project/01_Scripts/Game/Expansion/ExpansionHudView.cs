@@ -15,6 +15,8 @@ namespace Hexpanse.Game.Expansion
         private const string RemainingLabel = "다음 확장까지";
 
         [SerializeField] private TMP_Text _expansionText;
+        [SerializeField] private Color _readyColor = Color.white;
+        [SerializeField] private Color _remainingColor = Color.white;
 
         private TerritoryExpansion _expansion;
 
@@ -30,11 +32,13 @@ namespace Hexpanse.Game.Expansion
             if (_expansion.CanExpand)
             {
                 _expansionText.text = ReadyText;
+                _expansionText.color = _readyColor;
                 return;
             }
 
             string remaining = EconomyNumberFormat.FormatAmountCeiling(_expansion.RemainingPopulation);
             _expansionText.text = $"{RemainingLabel} {remaining}";
+            _expansionText.color = _remainingColor;
         }
 
         private void OnDestroy()
