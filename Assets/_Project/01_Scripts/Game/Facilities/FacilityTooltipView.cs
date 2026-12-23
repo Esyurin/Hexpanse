@@ -3,9 +3,11 @@ using System.Linq;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Capital;
 using Hexpanse.Game.Expansion;
+using Hexpanse.Game.Festivals;
 using Hexpanse.Game.Map;
 using TMPro;
 using UnityEngine;
@@ -14,7 +16,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 수도와 건설 버튼, 내 타일, 다른 국가의 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
+    /// 수도와 축제, 건설 버튼, 내 타일, 다른 국가의 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
     /// </summary>
     public sealed class FacilityTooltipView : MonoBehaviour
     {
@@ -22,6 +24,7 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private HexMapView _mapView;
         [SerializeField] private Camera _camera;
         [SerializeField] private CapitalUpgradeButton _capitalButton;
+        [SerializeField] private FestivalButton _festivalButton;
         [SerializeField] private List<FacilityBuyButton> _buyButtons;
         [SerializeField] private RectTransform _panel;
         [SerializeField] private TMP_Text _titleText;
@@ -34,6 +37,7 @@ namespace Hexpanse.Game.Facilities
 
         private HexWorld _world;
         private NationCapital _capital;
+        private NationFestival _festival;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private TerritoryInfluence _influence;
@@ -41,11 +45,12 @@ namespace Hexpanse.Game.Facilities
         private RectTransform _canvasRect;
 
         public void Bind(
-            HexWorld world, NationCapital capital, NationFacilities facilities, FacilityPlacement placement, TerritoryInfluence influence,
-            TerritoryDefense defense)
+            HexWorld world, NationCapital capital, NationFestival festival, NationFacilities facilities, FacilityPlacement placement,
+            TerritoryInfluence influence, TerritoryDefense defense)
         {
             _world = world;
             _capital = capital;
+            _festival = festival;
             _facilities = facilities;
             _placement = placement;
             _influence = influence;
@@ -221,6 +226,13 @@ namespace Hexpanse.Game.Facilities
                 Show("수도", CapitalTooltipFormat.Format(
                     _capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.GetNextMaterialCosts()));
                 PlaceBesideButton(_capitalButton);
+                return;
+            }
+
+            if (_festivalButton.IsHovered)
+            {
+                Show("축제", FestivalFormat.FormatTooltip(_festival.PopulationBonus, _festival.DurationSeconds, _festival.GetNextCosts()));
+                PlaceBesideButton(_festivalButton);
                 return;
             }
 

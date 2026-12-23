@@ -7,6 +7,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 using Newtonsoft.Json;
@@ -37,6 +38,10 @@ namespace Hexpanse.Network
         private const string RivalInfluencePerTileKey = "rival_influence_per_tile";
         private const string DefenseClickCountKey = "defense_click_count";
         private const string DefenseHoldSecondsKey = "defense_hold_seconds";
+        private const string FestivalUnlockLevelKey = "festival_unlock_level";
+        private const string FestivalDurationKey = "festival_duration_seconds";
+        private const string FestivalPopulationBonusKey = "festival_population_bonus";
+        private const string FestivalCostRateKey = "festival_cost_rate";
         private const string FacilityRefundRateKey = "facility_refund_rate";
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
@@ -106,6 +111,30 @@ namespace Hexpanse.Network
             return new RivalConfig(
                 GetIntegerConstant(valueByKey, RivalCountKey), GetIntegerConstant(valueByKey, RivalDistanceKey),
                 GetConstant(valueByKey, RivalClaimSecondsKey), GetIntegerConstant(valueByKey, RivalMaxTilesKey));
+        }
+
+        private static DefenseConfig CreateDefenseConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            var reinforceCosts = new[]
+            {
+                new MaterialAmount(MaterialKind.Wood, GetConstant(valueByKey, "defense_wood_cost")),
+                new MaterialAmount(MaterialKind.Stone, GetConstant(valueByKey, "defense_stone_cost")),
+                new MaterialAmount(MaterialKind.Iron, GetConstant(valueByKey, "defense_iron_cost")),
+            };
+            return new DefenseConfig(GetIntegerConstant(valueByKey, DefenseClickCountKey), GetConstant(valueByKey, DefenseHoldSecondsKey), reinforceCosts);
+        }
+
+        private static FestivalConfig CreateFestivalConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            var costs = new[]
+            {
+                new MaterialAmount(MaterialKind.Wheat, GetConstant(valueByKey, "festival_wheat_cost")),
+                new MaterialAmount(MaterialKind.Fish, GetConstant(valueByKey, "festival_fish_cost")),
+                new MaterialAmount(MaterialKind.Leather, GetConstant(valueByKey, "festival_leather_cost")),
+            };
+            return new FestivalConfig(
+                GetIntegerConstant(valueByKey, FestivalUnlockLevelKey), GetConstant(valueByKey, FestivalDurationKey),
+                GetConstant(valueByKey, FestivalPopulationBonusKey), costs, GetConstant(valueByKey, FestivalCostRateKey));
         }
 
         // 빈 테이블과 빠진 단계는 도메인이 거부한다.
@@ -191,9 +220,10 @@ namespace Hexpanse.Network
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateInfluenceConfig(valueByKey),
                 CreateRivalConfig(valueByKey),
-                new DefenseConfig(GetIntegerConstant(valueByKey, DefenseClickCountKey), GetConstant(valueByKey, DefenseHoldSecondsKey)),
+                CreateDefenseConfig(valueByKey),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateCapitalConfig(valueByKey),
+                CreateFestivalConfig(valueByKey),
                 CreateFacilityConfig(tables.Facilities, tables.FacilityCosts, GetConstant(valueByKey, FacilityRefundRateKey)),
                 CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),

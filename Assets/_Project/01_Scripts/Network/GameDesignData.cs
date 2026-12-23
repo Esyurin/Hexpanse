@@ -4,6 +4,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 
@@ -16,7 +17,7 @@ namespace Hexpanse.Network
     {
         public GameDesignData(
             MapConfig map, EconomyConfig economy, ExpansionConfig expansion, InfluenceConfig influence, RivalConfig rivals, DefenseConfig defense,
-            DevelopmentConfig development, CapitalConfig capital, FacilityConfig facilities, TileEventConfig tileEvents, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
+            DevelopmentConfig development, CapitalConfig capital, FestivalConfig festival, FacilityConfig facilities, TileEventConfig tileEvents, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
         {
             Map = map;
             Economy = economy;
@@ -26,6 +27,7 @@ namespace Hexpanse.Network
             Defense = defense;
             Development = development;
             Capital = capital;
+            Festival = festival;
             Facilities = facilities;
             TileEvents = tileEvents;
             OfflineIncome = offlineIncome;
@@ -40,6 +42,7 @@ namespace Hexpanse.Network
         public DefenseConfig Defense { get; }
         public DevelopmentConfig Development { get; }
         public CapitalConfig Capital { get; }
+        public FestivalConfig Festival { get; }
         public FacilityConfig Facilities { get; }
         public TileEventConfig TileEvents { get; }
         public OfflineIncomeConfig OfflineIncome { get; }

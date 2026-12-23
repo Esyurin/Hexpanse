@@ -4,6 +4,7 @@ using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 using Newtonsoft.Json;
@@ -52,6 +53,16 @@ namespace Hexpanse.Network
             }
 
             return true;
+        }
+
+        private static FestivalRecord ReadFestival(FestivalDto festival)
+        {
+            return festival == null ? default : new FestivalRecord(festival.Count, festival.RemainingSeconds);
+        }
+
+        private static FestivalDto ToDto(FestivalRecord festival)
+        {
+            return festival.HeldCount == 0 ? null : new FestivalDto { Count = festival.HeldCount, RemainingSeconds = festival.RemainingSeconds };
         }
 
         /// <summary>GET /player 응답을 읽는다. 읽을 수 없으면 예외 없이 false를 돌려준다.</summary>
@@ -126,7 +137,7 @@ namespace Hexpanse.Network
 
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                influencedTiles, rivals, data.Settings.AutoPlace, data.Settings.AutoExpand);
+                influencedTiles, rivals, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -174,6 +185,7 @@ namespace Hexpanse.Network
                 Rivals = saveData.Rivals
                     .Select(rival => new RivalTerritoryDto { Capital = ToDto(rival.Capital), Tiles = rival.Tiles.Select(ToDto).ToList() })
                     .ToList(),
+                Festival = ToDto(saveData.Festival),
                 Settings = new PlayerSettingsDto { AutoExpand = saveData.IsAutoExpandEnabled, AutoPlace = saveData.IsAutoPlaceEnabled },
             });
         }

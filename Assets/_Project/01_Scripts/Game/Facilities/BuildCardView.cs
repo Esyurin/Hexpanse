@@ -13,6 +13,8 @@ namespace Hexpanse.Game.Facilities
     /// </summary>
     public sealed class BuildCardView : MonoBehaviour
     {
+        private const int MaterialsBeforeBreak = 2;
+
         [SerializeField] private TMP_Text _nameText;
         [SerializeField] private TMP_Text _countText;
         [SerializeField] private TMP_Text _costText;
@@ -47,6 +49,7 @@ namespace Hexpanse.Game.Facilities
             _costText.text = requirement;
         }
 
+        /// <summary>돈을 쓰지 않으면 0을 넘긴다. 그러면 자원만 보여 준다.</summary>
         public void ShowCost(double money, IReadOnlyList<MaterialAmount> materials, NationEconomy economy)
         {
             _money = money;
@@ -63,10 +66,16 @@ namespace Hexpanse.Game.Facilities
                 return;
             }
 
-            string moneyLine = Colorize($"돈 {EconomyNumberFormat.FormatAmountCeiling(_money)}", _shownAffordable[0]);
-            IEnumerable<string> materials = _materials.Select((material, index) =>
-                Colorize(MaterialFormat.FormatAmount(material.Kind, material.Amount), _shownAffordable[index + 1]));
-            _costText.text = _materials.Count == 0 ? moneyLine : $"{moneyLine}\n{string.Join("  ", materials)}";
+            string[] materials = _materials.Select((material, index) =>
+                Colorize(MaterialFormat.FormatAmount(material.Kind, material.Amount), _shownAffordable[index + 1])).ToArray();
+
+            // 자원만 쓰는 비용은 한 줄에 다 들어가지 않으므로 돈의 자리에 앞의 자원을 나눠 쓴다.
+            int firstLineCount = _money > 0d ? 0 : MaterialsBeforeBreak;
+            string firstLine = _money > 0d
+                ? Colorize($"돈 {EconomyNumberFormat.FormatAmountCeiling(_money)}", _shownAffordable[0])
+                : string.Join("  ", materials.Take(firstLineCount));
+            string secondLine = string.Join("  ", materials.Skip(firstLineCount));
+            _costText.text = secondLine.Length == 0 ? firstLine : $"{firstLine}\n{secondLine}";
         }
 
         private bool UpdateAffordable(NationEconomy economy)

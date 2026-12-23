@@ -25,6 +25,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
 
         private HexWorld _world;
         private TerritoryInfluence _influence;
+        private NationMaterials _materials;
         private TerritoryDefense _defense;
 
         // 표적은 이웃 5칸이 다른 국가의 타일이라 유효 영향력 5 - 1 - 1 = 3, 480초 뒤에 빼앗긴다.
@@ -41,14 +42,20 @@ namespace Hexpanse.Tests.EditMode.Expansion
             CreateDefense();
         }
 
+        private static MaterialAmount[] Costs()
+        {
+            return new[] { new MaterialAmount(MaterialKind.Wood, 100d), new MaterialAmount(MaterialKind.Iron, 200d) };
+        }
+
         private void CreateDefense(params TileInfluence[] saved)
         {
-            var economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), 0d, 0d, TestMaterials.Plenty());
+            var economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), 0d, 0d, new NationMaterials(new MaterialAmount(MaterialKind.Wood, 150d), new MaterialAmount(MaterialKind.Iron, 500d)));
             var development = new ResourceDevelopment(_world, economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             var capital = new NationCapital(economy, TestCapitals.DefaultConfig());
             var facilities = new NationFacilities(_world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             _influence = new TerritoryInfluence(_world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), facilities, capital, saved);
-            _defense = new TerritoryDefense(_world, _influence, new DefenseConfig(RequiredClicks, HoldSeconds));
+            _materials = economy.Materials;
+            _defense = new TerritoryDefense(_world, _influence, _materials, new DefenseConfig(RequiredClicks, HoldSeconds, Costs()));
         }
 
         private void Click(int count)
@@ -109,6 +116,46 @@ namespace Hexpanse.Tests.EditMode.Expansion
             Assert.That(_influence.IsAtRisk(s_target), Is.False);
             Assert.That(_defense.GetClickCount(s_target), Is.Zero);
             Assert.That(_defense.TryClick(s_target), Is.False);
+        }
+
+        [Test]
+        public void TryReinforce_OnAttackedTile_SpendsAndHoldsTile()
+        {
+            _influence.Advance(240d);
+            Click(1);
+            var defended = new List<HexCoord>();
+            _defense.Defended += defended.Add;
+
+            Assert.That(_defense.TryReinforce(s_target), Is.True);
+
+            Assert.That(defended, Is.EqualTo(new[] { s_target }));
+            Assert.That((_influence.GetProgress(s_target), _influence.GetHoldSeconds(s_target)), Is.EqualTo((0d, HoldSeconds)));
+            Assert.That(_defense.GetClickCount(s_target), Is.Zero);
+            Assert.That((_materials.GetAmount(MaterialKind.Wood), _materials.GetAmount(MaterialKind.Iron)), Is.EqualTo((50d, 300d)));
+
+            // 이미 고정한 타일에는 자원을 더 쓰지 않는다.
+            Assert.That(_defense.TryReinforce(s_target), Is.False);
+            Assert.That(_materials.GetAmount(MaterialKind.Iron), Is.EqualTo(300d));
+        }
+
+        [Test]
+        public void TryReinforce_WithoutEnoughMaterials_ReturnsFalse()
+        {
+            Assert.That(_defense.TryReinforce(s_target), Is.True);
+            _influence.Advance(HoldSeconds);
+
+            Assert.That(_influence.IsAtRisk(s_target), Is.True);
+            Assert.That(_defense.CanReinforce(s_target), Is.False);
+            Assert.That(_defense.TryReinforce(s_target), Is.False);
+            Assert.That((_materials.GetAmount(MaterialKind.Wood), _materials.GetAmount(MaterialKind.Iron)), Is.EqualTo((50d, 300d)));
+        }
+
+        [Test]
+        public void TryReinforce_OnSafeTile_ReturnsFalse()
+        {
+            Assert.That(_defense.CanReinforce(s_safe), Is.False);
+            Assert.That(_defense.TryReinforce(s_safe), Is.False);
+            Assert.That(_materials.GetAmount(MaterialKind.Iron), Is.EqualTo(500d));
         }
 
         [Test]
@@ -185,7 +232,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
         [TestCase(100, double.PositiveInfinity, "holdSeconds")]
         public void CreateConfig_WithInvalidValue_Throws(int requiredClicks, double holdSeconds, string expectedParamName)
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => new DefenseConfig(requiredClicks, holdSeconds));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new DefenseConfig(requiredClicks, holdSeconds, Costs()));
 
             Assert.That(exception.ParamName, Is.EqualTo(expectedParamName));
         }
