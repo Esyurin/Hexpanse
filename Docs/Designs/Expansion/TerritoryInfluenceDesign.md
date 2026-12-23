@@ -1,0 +1,68 @@
+# 영향력 설계
+
+설계 수준: Level 2
+
+## 1. 기능 개요 및 요구사항
+
+- 점령한 타일마다 **영향력**이 있고, 점령되지 않은 타일마다 **영향도**가 있다.
+- 점령되지 않은 타일은 이웃한 내 타일의 영향력을 더한 만큼 영향력을 받아 영향도가 오른다. 100%가 되면 저절로 내 타일이 된다.
+- 받는 영향력이 1 늘 때마다 속도가 2배가 된다. 이웃 6칸이 모두 내 타일이면 0%에서 100%까지 1분이 걸린다.
+
+| 이웃한 내 타일 | 6 | 5 | 4 | 3 | 2 | 1 |
+|---|---|---|---|---|---|---|
+| 걸리는 시간 | 1분 | 2분 | 4분 | 8분 | 16분 | 32분 |
+
+- 걸리는 시간 = `60초 × 2^(6 − 받는 영향력)`. 모든 타일의 영향력은 1이다.
+- 인구로 넓히는 확장과 함께 일어난다. 인구 조건을 채우지 않아도 점령되고, 인구를 쓰지 않는다. 얻은 타일은 보유 타일 수에 들어가므로 다음 확장의 기준 인구는 올라간다.
+- 접속해 있는 동안에만 오른다. 영향도는 저장하고, 다시 접속하면 이어서 오른다.
+- 저절로 점령될 때 카메라는 움직이지 않는다.
+- 다른 국가의 영향력과 영토를 빼앗는 규칙은 이 설계에 없다.
+
+| 수치 | 값 | 위치 |
+|---|---|---|
+| 받는 영향력이 6일 때 걸리는 시간 | 60초 | `constants.influence_claim_seconds` |
+| 받는 영향력이 1 줄 때마다 늘어나는 배수 | 2 | `constants.influence_growth_base` |
+| 타일 하나의 영향력 | 1 | `constants.influence_per_tile` |
+
+## 2. 변경 범위
+
+| 파일 | 구분 |
+|---|---|
+| [`Assets/_Project/01_Scripts/Domain/Expansion/InfluenceConfig.cs`](../../../Assets/_Project/01_Scripts/Domain/Expansion/InfluenceConfig.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Domain/Expansion/TileInfluence.cs`](../../../Assets/_Project/01_Scripts/Domain/Expansion/TileInfluence.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Domain/Expansion/TerritoryInfluence.cs`](../../../Assets/_Project/01_Scripts/Domain/Expansion/TerritoryInfluence.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Game/Expansion/InfluenceFormat.cs`](../../../Assets/_Project/01_Scripts/Game/Expansion/InfluenceFormat.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Game/Expansion/TerritoryInfluenceView.cs`](../../../Assets/_Project/01_Scripts/Game/Expansion/TerritoryInfluenceView.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Game/Facilities/FacilityTooltipView.cs`](../../../Assets/_Project/01_Scripts/Game/Facilities/FacilityTooltipView.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Game/Map/HexMapView.cs`](../../../Assets/_Project/01_Scripts/Game/Map/HexMapView.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs`](../../../Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Network/DesignDataParser.cs`](../../../Assets/_Project/01_Scripts/Network/DesignDataParser.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Network/GameDesignData.cs`](../../../Assets/_Project/01_Scripts/Network/GameDesignData.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Network/PlayerDataDtos.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerDataDtos.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Network/PlayerSaveData.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerSaveData.cs) | 수정 |
+
+씬에 `TerritoryInfluence` 오브젝트(`TerritoryInfluenceView`)를 두고 지도, 경제의 시간, 내 영토의 머티리얼을 연결한다.
+
+서버 저장소는 `constants`에 위 세 줄을 추가한다. **서버의 기획 데이터를 새 클라이언트보다 먼저 배포한다.**
+
+## 3. 실행 흐름
+
+1. 복원할 때 `TerritoryInfluence`가 내 타일마다 이웃한 빈 타일에 영향력을 더하고, 저장된 영향도를 넣는다. 지금 영향력을 받지 않는 타일이나 0과 1 사이가 아닌 값은 버린다. 영향도는 다시 차오르므로 저장 데이터 전체를 거부하지 않는다.
+2. `TerritoryInfluenceView`가 매 프레임 경제의 시간을 먼저 반영하고(`EconomyTicker.ApplyElapsed`) 영향력의 시간을 흘린다(`TerritoryInfluence.Advance`). 타일이 늘기 전의 수입이 이전 값으로 계산된다.
+3. 모든 타일의 영향도를 올린 뒤 100%가 된 타일을 점령한다(`HexWorld.TryClaim`). 색이 번지는 연출, 저장, 링 추가, 축하는 이미 있는 획득 알림으로 똑같이 일어난다.
+4. 획득 알림을 받으면 그 타일의 영향도를 지우고 이웃한 빈 타일에 영향력을 더한다. 직접 넓힌 타일도 같다. 이미 쌓인 영향도는 그대로 두고 속도만 빨라진다.
+5. 빈 타일의 가운데부터 내 영토의 색을 채워 그린다. 채운 넓이의 비율이 영향도와 같고, 2%보다 작으면 점처럼 보여 그리지 않는다. 타일을 한 번에 묶어 그리므로 타일 수가 늘어도 그리기 호출은 늘지 않는다.
+6. 타일에 마우스를 올리면 내 타일은 영향력을, 이웃한 빈 타일은 영향도, 받는 영향력, 점령까지 남은 시간을 보여 준다.
+
+프레임 시간에는 상한이 있어 브라우저 탭이 뒤에 있던 동안에는 영향도가 오르지 않는다.
+
+## 4. 저장
+
+`influence`에 영향도가 0보다 큰 타일을 `{q, r, progress}`로 저장한다. 이 필드가 없는 이전 저장 데이터는 모든 영향도를 0으로 시작한다.
+
+## 5. 검증
+
+- 밸런스: `Tools/BalanceSimulation/balance_sim.py`에 타일의 자리와 영향력을 넣어 확인한다. 시드 8개 평균으로 30분에 139타일이고, 그중 50타일을 영향력으로 얻는다. 얻은 타일이 다음 확장의 기준 인구를 올리므로 전체 속도는 크게 달라지지 않고, 영토 안쪽의 빈 곳이 저절로 메워진다.
+- EditMode: 이웃 수마다 걸리는 시간, 직접 넓힌 뒤 속도와 쌓인 영향도, 동시에 여러 타일 점령, 링 추가, 저장과 복원, 버리는 저장값, 잘못된 설정, 기획 데이터의 필수 값.
+- Play 모드: 빈 타일과 물 위의 표시, 이웃 6칸인 타일의 자동 점령, 내 타일과 빈 타일의 설명, 점령 뒤 다음 확장 기준.
