@@ -4,22 +4,24 @@ using UnityEngine;
 namespace Hexpanse.Game.Map
 {
     /// <summary>
-    /// 타일 하나의 표시. 받은 메시, 머티리얼, 아이콘만 그리고 게임 규칙은 계산하지 않는다 (NFR-001).
+    /// 타일 하나의 표시. 받은 메시, 머티리얼, 아이콘만 다루고 게임 규칙은 계산하지 않는다 (NFR-001).
+    /// 밑의 육각기둥과 지형은 직접 그리지 않고 <see cref="TileBatchRenderer"/>가 묶어서 그린다.
     /// </summary>
     public sealed class HexTileView : MonoBehaviour
     {
         // 번지는 색이 밑의 타일과 같은 면에서 깜빡이지 않도록 조금 크게 그린다.
         private const float SpreadScale = 1.01f;
 
-        [SerializeField] private MeshFilter _baseFilter;
-        [SerializeField] private MeshRenderer _baseRenderer;
         [SerializeField] private SpriteRenderer _iconRenderer;
-        [SerializeField] private MeshFilter _terrainFilter;
-        [SerializeField] private MeshRenderer _terrainRenderer;
         [SerializeField] private MeshFilter _spreadFilter;
         [SerializeField] private MeshRenderer _spreadRenderer;
 
+        private TileBatchRenderer _batches;
+        private Mesh _baseMesh;
+        private Mesh _terrainMesh;
+        private Material[] _terrainMaterials;
         private Material _baseMaterial;
+        private Material _drawnBaseMaterial; // 색이 번지는 동안에는 이전 색이다.
         private Vector3 _spreadOrigin;
         private bool _isSpreading;
 
@@ -35,15 +37,22 @@ namespace Hexpanse.Game.Map
             set
             {
                 Vector3 position = transform.localPosition;
+                if (position.y == value)
+                {
+                    return;
+                }
+
                 position.y = value;
                 transform.localPosition = position;
+                _batches.Invalidate();
             }
         }
 
-        public void Initialize(HexCoord coord, Mesh mesh, Quaternion iconRotation)
+        public void Initialize(HexCoord coord, Mesh mesh, Quaternion iconRotation, TileBatchRenderer batches)
         {
             Coord = coord;
-            _baseFilter.sharedMesh = mesh;
+            _batches = batches;
+            _baseMesh = mesh;
             _spreadFilter.sharedMesh = mesh;
 
             // 카메라는 회전하지 않으므로 만들 때 한 번만 맞춘다.
@@ -60,9 +69,25 @@ namespace Hexpanse.Game.Map
         /// <summary>타일 위에 산이나 강을 얹는다. 부르지 않으면 평지다.</summary>
         public void SetTerrain(Mesh mesh, Material[] materials)
         {
-            _terrainFilter.sharedMesh = mesh;
-            _terrainRenderer.sharedMaterials = materials;
-            _terrainRenderer.gameObject.SetActive(true);
+            _terrainMesh = mesh;
+            _terrainMaterials = materials;
+            _batches.Invalidate();
+        }
+
+        /// <summary>이 타일의 육각기둥과 지형을 묶음에 넣는다.</summary>
+        public void AddTo(TileBatchRenderer batches)
+        {
+            Matrix4x4 matrix = transform.localToWorldMatrix;
+            batches.Add(_baseMesh, 0, _drawnBaseMaterial, matrix);
+            if (_terrainMesh == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _terrainMaterials.Length; i++)
+            {
+                batches.Add(_terrainMesh, i, _terrainMaterials[i], matrix);
+            }
         }
 
         // 색이 번지는 동안에는 번지는 쪽의 색만 바꾸고, 밑의 색은 다 번진 뒤에 바뀐다.
@@ -72,7 +97,7 @@ namespace Hexpanse.Game.Map
             _spreadRenderer.sharedMaterial = material;
             if (!_isSpreading)
             {
-                _baseRenderer.sharedMaterial = material;
+                ShowBaseMaterial(material);
             }
         }
 
@@ -81,7 +106,7 @@ namespace Hexpanse.Game.Map
         {
             _isSpreading = true;
             _spreadOrigin = localOrigin;
-            _baseRenderer.sharedMaterial = previousMaterial;
+            ShowBaseMaterial(previousMaterial);
         }
 
         /// <summary>번진 정도를 0~1로 정한다. 1이면 번짐을 끝낸다.</summary>
@@ -91,7 +116,7 @@ namespace Hexpanse.Game.Map
             {
                 _isSpreading = false;
                 _spreadRenderer.gameObject.SetActive(false);
-                _baseRenderer.sharedMaterial = _baseMaterial;
+                ShowBaseMaterial(_baseMaterial);
                 return;
             }
 
@@ -100,6 +125,12 @@ namespace Hexpanse.Game.Map
             spread.localPosition = _spreadOrigin * (1f - progress);
             spread.localScale = new Vector3(progress * SpreadScale, SpreadScale, progress * SpreadScale);
             _spreadRenderer.gameObject.SetActive(true);
+        }
+
+        private void ShowBaseMaterial(Material material)
+        {
+            _drawnBaseMaterial = material;
+            _batches.Invalidate();
         }
     }
 }
