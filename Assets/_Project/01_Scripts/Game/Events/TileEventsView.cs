@@ -86,6 +86,7 @@ namespace Hexpanse.Game.Events
                 }
             }
 
+            _mapView.ShowRebellion(_events.ActiveKind == TileEventKind.Rebellion ? tiles[0] : null);
             _noticeButton.gameObject.SetActive(_events.ActiveKind.HasValue);
             PlayStartSound();
         }

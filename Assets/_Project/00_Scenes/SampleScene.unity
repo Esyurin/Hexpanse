@@ -26110,9 +26110,9 @@ MonoBehaviour:
   _ownedColor: {r: 0.2, g: 0.56, b: 1, a: 1}
   _capitalColor: {r: 1, g: 0.93, b: 0.7, a: 1}
   _rivalColors:
-  - {r: 0.88, g: 0.22, b: 0.18, a: 1}
+  - {r: 0.45, g: 0.45, b: 0.47, a: 1}
   - {r: 0.66, g: 0.32, b: 0.9, a: 1}
-  _rebelColor: {r: 1, g: 0.6, b: 0.12, a: 1}
+  _rebelColor: {r: 0.95, g: 0.16, b: 0.12, a: 1}
 --- !u!114 &1050606944
 MonoBehaviour:
   m_ObjectHideFlags: 0

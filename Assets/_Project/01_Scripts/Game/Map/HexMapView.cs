@@ -56,6 +56,7 @@ namespace Hexpanse.Game.Map
         private RiverMaterials _riverMaterials;
         private TerritoryBorders _borders;
         private FacilityKind? _highlightedFacilityKind;
+        private HexCoord? _rebellingTile;
 
         public float TileSize => _tileSize;
         public Mesh TileMesh => _tileMesh;
@@ -112,6 +113,27 @@ namespace Hexpanse.Game.Map
             foreach (PlacedFacility facility in _facilities.GetPlacedFacilities())
             {
                 RefreshBaseMaterial(facility.Coord);
+            }
+        }
+
+        /// <summary>반란이 일어난 내 타일을 반란군의 색으로 보여 준다. null이면 끈다.</summary>
+        public void ShowRebellion(HexCoord? rebellingTile)
+        {
+            if (rebellingTile == _rebellingTile)
+            {
+                return;
+            }
+
+            HexCoord? previous = _rebellingTile;
+            _rebellingTile = rebellingTile;
+            if (previous is HexCoord ended)
+            {
+                RefreshBaseMaterial(ended);
+            }
+
+            if (rebellingTile is HexCoord started)
+            {
+                RefreshBaseMaterial(started);
             }
         }
 
@@ -246,6 +268,11 @@ namespace Hexpanse.Game.Map
             bool isHighlighted = _highlighted.Contains(coord);
             if (_world.IsOwned(coord))
             {
+                if (coord == _rebellingTile)
+                {
+                    return _rebelMaterial;
+                }
+
                 if (_highlightedFacilityKind.HasValue
                     && _facilities.TryGetFacility(coord, out FacilityKind kind)
                     && kind == _highlightedFacilityKind)

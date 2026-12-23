@@ -26,7 +26,7 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _SideColor: {r: 0.55, g: 0.22, b: 0.02, a: 1}
-    - _TopColor: {r: 1, g: 0.62, b: 0.15, a: 1}
+    - _SideColor: {r: 0.6, g: 0.05, b: 0.04, a: 1}
+    - _TopColor: {r: 1, g: 0.5, b: 0.42, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
