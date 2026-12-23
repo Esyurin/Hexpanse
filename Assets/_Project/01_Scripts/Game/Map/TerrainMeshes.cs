@@ -9,27 +9,14 @@ namespace Hexpanse.Game.Map
     /// </summary>
     public sealed class TerrainMeshes
     {
-        private const int PeakSideCount = 6;
-
         // 윗면과 같은 높이에서 깜빡이지 않게 띄운다.
         private const float WaterOffset = 0.012f;
 
-        // 눈이 덮이기 시작하는 높이의 비율.
-        private const float SnowLine = 0.62f;
-
-        // 아이콘이 가운데에 서므로 봉우리는 뒤쪽 가장자리에 둔다. x, z는 중심에서의 위치, y는 높이, w는 밑면 반지름이다.
-        private static readonly Vector4[] s_peaks =
-        {
-            new(-0.08f, 0.62f, 0.5f, 0.34f),
-            new(-0.5f, 0.44f, 0.3f, 0.27f),
-            new(0.4f, 0.48f, 0.36f, 0.29f),
-        };
-
         private readonly Dictionary<int, Mesh> _riverMeshByMask = new();
+        private readonly Mesh[] _mountainMeshes = new Mesh[MountainMesh.VariantCount];
         private readonly float _tileSize;
         private readonly float _tileDrawScale;
         private readonly float _tileHeight;
-        private Mesh _mountainMesh;
 
         public TerrainMeshes(float tileSize, float tileDrawScale, float tileHeight)
         {
@@ -38,10 +25,17 @@ namespace Hexpanse.Game.Map
             _tileHeight = tileHeight;
         }
 
-        /// <summary>산의 메시. 0번 서브메시는 바위, 1번은 눈이다.</summary>
-        public Mesh GetMountain()
+        /// <summary>산의 메시. 이웃한 산끼리 모양이 겹치지 않게 좌표로 고른다.</summary>
+        public Mesh GetMountain(HexCoord coord)
         {
-            return _mountainMesh != null ? _mountainMesh : _mountainMesh = CreateMountain();
+            // 여섯 이웃은 모두 Q - R이 1이나 2만큼 달라 나머지가 다르다.
+            int variant = (((coord.Q - coord.R) % MountainMesh.VariantCount) + MountainMesh.VariantCount) % MountainMesh.VariantCount;
+            if (_mountainMeshes[variant] == null)
+            {
+                _mountainMeshes[variant] = MountainMesh.Create(variant, _tileSize, _tileHeight);
+            }
+
+            return _mountainMeshes[variant];
         }
 
         /// <summary>강의 메시. 이웃한 강이 있는 방향으로 물길을 잇고, 하나도 없으면 연못이 된다.</summary>
@@ -73,56 +67,19 @@ namespace Hexpanse.Game.Map
             }
 
             _riverMeshByMask.Clear();
-            Object.Destroy(_mountainMesh);
-        }
-
-        private Mesh CreateMountain()
-        {
-            var vertices = new List<Vector3>();
-            var rockTriangles = new List<int>();
-            var snowTriangles = new List<int>();
-            foreach (Vector4 peak in s_peaks)
+            foreach (Mesh mesh in _mountainMeshes)
             {
-                Vector3 bottom = new Vector3(peak.x, 0f, peak.z) * _tileSize + Vector3.up * _tileHeight;
-                Vector3 top = bottom + Vector3.up * (peak.y * _tileSize);
-                for (int side = 0; side < PeakSideCount; side++)
-                {
-                    Vector3 from = bottom + GetRim(side, PeakSideCount, peak.w * _tileSize);
-                    Vector3 to = bottom + GetRim(side + 1, PeakSideCount, peak.w * _tileSize);
-                    Vector3 snowFrom = Vector3.Lerp(from, top, SnowLine);
-                    Vector3 snowTo = Vector3.Lerp(to, top, SnowLine);
-                    AddTriangle(vertices, rockTriangles, from, snowTo, snowFrom);
-                    AddTriangle(vertices, rockTriangles, from, to, snowTo);
-                    AddTriangle(vertices, snowTriangles, snowFrom, snowTo, top);
-                }
+                Object.Destroy(mesh);
             }
-
-            var mesh = new Mesh { name = "Mountain", subMeshCount = 2 };
-            mesh.SetVertices(vertices);
-            mesh.SetTriangles(rockTriangles, 0);
-            mesh.SetTriangles(snowTriangles, 1);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
         }
 
-        // 타일 윗면을 덮는 육각형. 물길의 모양은 이어진 방향을 받은 River 셰이더가 그린다.
+        // 타일 윗면을 덮는다. 물길의 모양은 이어진 방향을 받은 River 셰이더가 그린다.
         private Mesh CreateRiver(int mask)
         {
-            float size = _tileSize * _tileDrawScale;
             var vertices = new List<Vector3>();
-            var shapes = new List<Vector3>();
-            var triangles = new List<int>();
-            Vector3 center = Vector3.up * (_tileHeight + WaterOffset);
-            Quaternion toCorner = Quaternion.Euler(0f, 30f, 0f);
-            for (int side = 0; side < HexCoord.DirectionCount; side++)
-            {
-                AddTriangle(
-                    vertices, triangles, center,
-                    center + toCorner * GetRim(side, HexCoord.DirectionCount, size),
-                    center + toCorner * GetRim(side + 1, HexCoord.DirectionCount, size));
-            }
+            HexPrismMesh.AddTop(vertices, new List<Vector2>(), _tileSize * _tileDrawScale, _tileHeight + WaterOffset);
 
+            var shapes = new List<Vector3>();
             foreach (Vector3 vertex in vertices)
             {
                 shapes.Add(new Vector3(mask, vertex.x / _tileSize, vertex.z / _tileSize));
@@ -131,30 +88,9 @@ namespace Hexpanse.Game.Map
             var mesh = new Mesh { name = $"River {mask}" };
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, shapes);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateNormals();
+            mesh.SetTriangles(HexPrismMesh.GetSequentialTriangles(vertices.Count), 0);
             mesh.RecalculateBounds();
             return mesh;
-        }
-
-        // index가 커지면 위에서 볼 때 시계 방향으로 돈다.
-        private static Vector3 GetRim(int index, int count, float radius)
-        {
-            float angle = -2f * Mathf.PI * index / count;
-            return new Vector3(radius * Mathf.Cos(angle), 0f, radius * Mathf.Sin(angle));
-        }
-
-        // 면마다 꼭짓점을 따로 둬 노멀을 분리한다.
-        private static void AddTriangle(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, Vector3 c)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                triangles.Add(vertices.Count + i);
-            }
-
-            vertices.Add(a);
-            vertices.Add(b);
-            vertices.Add(c);
         }
     }
 }

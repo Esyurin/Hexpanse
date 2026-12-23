@@ -11779,7 +11779,6 @@ MonoBehaviour:
   _sameFacilityMaterial: {fileID: 2100000, guid: e1fce062f994a564f87166b1966d380a, type: 2}
   _mountainMaterials:
   - {fileID: 2100000, guid: eb4b4201984ae874487b38a60f871df7, type: 2}
-  - {fileID: 2100000, guid: b8a1e31fa47db7746ab22ad7794da4f5, type: 2}
   _riverMaterials:
   - {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}
   _cameraTransform: {fileID: 330585546}

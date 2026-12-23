@@ -25,9 +25,9 @@ namespace Hexpanse.Tests.EditMode.Map
         }
 
         [Test]
-        public void Create_Has18Triangles()
+        public void Create_Has30Triangles()
         {
-            Assert.That(_mesh.triangles.Length, Is.EqualTo(18 * 3));
+            Assert.That(_mesh.triangles.Length, Is.EqualTo(30 * 3));
         }
 
         [Test]
@@ -43,11 +43,10 @@ namespace Hexpanse.Tests.EditMode.Map
                 Vector3 c = vertices[triangles[i + 2]];
                 Vector3 normal = Vector3.Cross(b - a, c - a);
 
-                bool isTop = Mathf.Approximately(a.y, Height)
-                    && Mathf.Approximately(b.y, Height)
-                    && Mathf.Approximately(c.y, Height);
+                // 깎은 모서리는 바깥과 위를 함께 향하고, 옆면은 바닥에 닿는다.
+                bool isSide = Mathf.Min(a.y, b.y, c.y) < Tolerance;
                 Vector3 center = (a + b + c) / 3f;
-                Vector3 outward = isTop ? Vector3.up : new Vector3(center.x, 0f, center.z);
+                Vector3 outward = isSide ? new Vector3(center.x, 0f, center.z) : Vector3.up;
 
                 Assert.That(Vector3.Dot(normal, outward), Is.GreaterThan(0f), $"triangle {i / 3}");
             }

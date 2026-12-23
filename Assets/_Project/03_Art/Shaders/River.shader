@@ -45,8 +45,7 @@ Shader "Hexpanse/River"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "TerrainCommon.hlsl"
 
             // 타일 중심에서 변의 중점까지의 거리. 타일 크기 1 기준이다.
             #define EDGE_DISTANCE 0.8660254
@@ -79,23 +78,6 @@ Shader "Hexpanse/River"
                 float3 positionWS : TEXCOORD0;
                 float3 uv : TEXCOORD1;
             };
-
-            float Hash(float2 cell)
-            {
-                float3 p = frac(float3(cell.xyx) * 0.1031);
-                p += dot(p, p.yzx + 33.33);
-                return frac((p.x + p.y) * p.z);
-            }
-
-            float Noise(float2 p)
-            {
-                float2 cell = floor(p);
-                float2 t = p - cell;
-                t = t * t * (3.0 - 2.0 * t);
-                return lerp(
-                    lerp(Hash(cell), Hash(cell + float2(1, 0)), t.x),
-                    lerp(Hash(cell + float2(0, 1)), Hash(cell + float2(1, 1)), t.x), t.y);
-            }
 
             float2 GetDirection(int index)
             {
@@ -202,10 +184,8 @@ Shader "Hexpanse/River"
                 color = lerp(color, _WallColor.rgb, smoothstep(-pixel, pixel, water));
                 color = lerp(color, _BankColor.rgb, smoothstep(-pixel, pixel, shore));
 
-                Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half3 lighting = light.color * saturate(light.direction.y) * light.shadowAttenuation + SampleSH(half3(0, 1, 0));
                 float alpha = 1.0 - smoothstep(_BankWidth - pixel, _BankWidth + pixel, shore);
-                return half4(color * lighting, alpha);
+                return half4(color * GetTerrainLighting(input.positionWS, half3(0, 1, 0)), alpha);
             }
             ENDHLSL
         }
