@@ -42,14 +42,19 @@ Material:
     - _BankWidth: 0.07
     - _FlowSpeed: 0.35
     - _FoamWidth: 0.025
-    - _HalfWidth: 0.21
+    - _HalfWidth: 0.19
+    - _InnerMeander: 0.12
     - _LakeRadius: 0.4
+    - _Meander: 0.15
+    - _StateRim: 0
+    - _StateRimWidth: 0.06
     - _Wobble: 0.035
     m_Colors:
     - _BankColor: {r: 0.86, g: 0.77, b: 0.54999995, a: 1}
     - _DeepColor: {r: 0.12999997, g: 0.5, b: 0.72, a: 1}
     - _FoamColor: {r: 0.95, g: 1, b: 1, a: 1}
     - _ShallowColor: {r: 0.41999996, g: 0.82, b: 0.86, a: 1}
+    - _StateColor: {r: 1, g: 1, b: 1, a: 1}
     - _WallColor: {r: 0.5, g: 0.39999998, b: 0.27999997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
