@@ -137,7 +137,7 @@ namespace Hexpanse.Network
 
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                influencedTiles, rivals, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand);
+                influencedTiles, rivals, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -186,7 +186,12 @@ namespace Hexpanse.Network
                     .Select(rival => new RivalTerritoryDto { Capital = ToDto(rival.Capital), Tiles = rival.Tiles.Select(ToDto).ToList() })
                     .ToList(),
                 Festival = ToDto(saveData.Festival),
-                Settings = new PlayerSettingsDto { AutoExpand = saveData.IsAutoExpandEnabled, AutoPlace = saveData.IsAutoPlaceEnabled },
+                Settings = new PlayerSettingsDto
+                {
+                    AutoExpand = saveData.IsAutoExpandEnabled,
+                    AutoPlace = saveData.IsAutoPlaceEnabled,
+                    AutoDevelop = saveData.IsAutoDevelopEnabled,
+                },
             });
         }
     }

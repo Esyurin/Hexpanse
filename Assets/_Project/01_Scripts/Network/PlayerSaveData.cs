@@ -20,7 +20,7 @@ namespace Hexpanse.Network
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
-            IReadOnlyList<RivalTerritory> rivals, FestivalRecord festival, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
+            IReadOnlyList<RivalTerritory> rivals, FestivalRecord festival, bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -36,6 +36,7 @@ namespace Hexpanse.Network
             Festival = festival;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
+            IsAutoDevelopEnabled = isAutoDevelopEnabled;
         }
 
         public int Seed { get; }
@@ -65,6 +66,9 @@ namespace Hexpanse.Network
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
 
+        /// <summary>자동 강화가 없던 때의 저장 데이터면 꺼져 있다.</summary>
+        public bool IsAutoDevelopEnabled { get; }
+
         public double GetMaterial(MaterialKind kind)
         {
             return Materials.Where(material => material.Kind == kind).Sum(material => material.Amount);
@@ -73,7 +77,8 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion)
+            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion,
+            AutoDevelopment autoDevelopment)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
@@ -81,7 +86,7 @@ namespace Hexpanse.Network
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(), festival.GetRecord(),
-                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
+                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled, autoDevelopment.IsEnabled);
         }
     }
 }

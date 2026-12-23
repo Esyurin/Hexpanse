@@ -96,6 +96,7 @@ namespace Hexpanse.Network
     {
         [Preserve, JsonProperty("auto_expand", Required = Required.Always)] public bool AutoExpand { get; set; }
         [Preserve, JsonProperty("auto_place", Required = Required.Always)] public bool AutoPlace { get; set; }
+        [Preserve, JsonProperty("auto_develop")] public bool AutoDevelop { get; set; }
     }
 
     [Preserve]
