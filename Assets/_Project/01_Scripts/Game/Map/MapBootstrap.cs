@@ -34,7 +34,6 @@ namespace Hexpanse.Game.Map
         [SerializeField] private TerritoryEffectsView _territoryEffects;
         [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
-        [SerializeField] private FacilityLabelsView _facilityLabels;
         [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
@@ -233,16 +232,16 @@ namespace Hexpanse.Game.Map
 
         private void BeginGame(int offlineSeconds)
         {
+            // 지도와 글자가 카메라 각도를 읽으므로 먼저 맞춘다.
+            _cameraRig.ResetView();
+            _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
             _milestoneBanner.Bind(milestones);
-            _cameraRig.ResetView();
-            _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);
             _expansionHud.Bind(_expansion);
             _developmentLabels.Bind(_world, _economy, _development);
-            _facilityLabels.Bind(_facilities);
             foreach (FacilityBuyButton buyButton in _facilityBuyButtons)
             {
                 buyButton.Bind(_world, _economy, _facilities, _placement, _economyTicker);

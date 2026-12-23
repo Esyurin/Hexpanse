@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Hexpanse.Game.Map
 {
     /// <summary>
-    /// 타일 하나의 표시. 받은 메시와 머티리얼만 그리고 게임 규칙은 계산하지 않는다 (NFR-001).
+    /// 타일 하나의 표시. 받은 메시, 머티리얼, 아이콘만 그리고 게임 규칙은 계산하지 않는다 (NFR-001).
     /// </summary>
     public sealed class HexTileView : MonoBehaviour
     {
@@ -13,8 +13,7 @@ namespace Hexpanse.Game.Map
 
         [SerializeField] private MeshFilter _baseFilter;
         [SerializeField] private MeshRenderer _baseRenderer;
-        [SerializeField] private MeshFilter _markerFilter;
-        [SerializeField] private MeshRenderer _markerRenderer;
+        [SerializeField] private SpriteRenderer _iconRenderer;
         [SerializeField] private MeshFilter _spreadFilter;
         [SerializeField] private MeshRenderer _spreadRenderer;
 
@@ -36,21 +35,21 @@ namespace Hexpanse.Game.Map
             }
         }
 
-        public void Initialize(HexCoord coord, Mesh mesh, Material markerMaterial)
+        public void Initialize(HexCoord coord, Mesh mesh, Quaternion iconRotation)
         {
             Coord = coord;
             _baseFilter.sharedMesh = mesh;
-            _markerFilter.sharedMesh = mesh;
             _spreadFilter.sharedMesh = mesh;
 
-            if (markerMaterial == null)
-            {
-                _markerRenderer.gameObject.SetActive(false);
-                return;
-            }
+            // 카메라는 회전하지 않으므로 만들 때 한 번만 맞춘다.
+            _iconRenderer.transform.rotation = iconRotation;
+        }
 
-            _markerRenderer.sharedMaterial = markerMaterial;
-            _markerRenderer.gameObject.SetActive(true);
+        /// <summary>타일 위 아이콘을 바꾼다. null이면 숨긴다.</summary>
+        public void SetIcon(Sprite icon)
+        {
+            _iconRenderer.sprite = icon;
+            _iconRenderer.gameObject.SetActive(icon != null);
         }
 
         // 색이 번지는 동안에는 번지는 쪽의 색만 바꾸고, 밑의 색은 다 번진 뒤에 바뀐다.

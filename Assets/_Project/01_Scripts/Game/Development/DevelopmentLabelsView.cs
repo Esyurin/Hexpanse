@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Hexpanse.Game.Development
 {
     /// <summary>
-    /// 소유한 자원 타일 위에 이름, 개발 단계, 다음 비용을 표시한다 (ResourceDevelopment ADR-002).
+    /// 소유한 자원 타일 위에 개발 단계와 다음 비용을 표시한다 (ResourceDevelopment ADR-002). 자원 종류는 타일 아이콘이 보여 준다.
     /// 단계, 비용, 개발 가능 여부는 도메인 조회만 쓴다 (NFR-002).
     /// </summary>
     public sealed class DevelopmentLabelsView : MonoBehaviour
@@ -44,18 +44,6 @@ namespace Hexpanse.Game.Development
             _development.TileDeveloped += RefreshLabel;
         }
 
-        // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
-        private static string GetResourceName(ResourceTier tier)
-        {
-            return tier switch
-            {
-                ResourceTier.Tier1 => "나무",
-                ResourceTier.Tier2 => "돌",
-                ResourceTier.Tier3 => "금",
-                _ => string.Empty,
-            };
-        }
-
         private void TryCreateLabel(HexCoord coord)
         {
             _world.TryGetTile(coord, out ResourceTier tier);
@@ -74,14 +62,12 @@ namespace Hexpanse.Game.Development
 
         private void RefreshLabel(HexCoord coord)
         {
-            _world.TryGetTile(coord, out ResourceTier tier);
-            string text = $"{GetResourceName(tier)} {_development.GetLevel(coord)}/{_development.GetMaxLevel(coord)}";
-            if (_development.TryGetNextLevel(coord, out ResourceLevel nextLevel))
-            {
-                text += $"\n{EconomyNumberFormat.FormatAmountCeiling(nextLevel.Cost)}";
-            }
+            // 아이콘 위에 단계, 아래에 비용을 쓴다. 비용이 없어도 두 줄을 유지해야 단계가 제자리에 있다.
+            string cost = _development.TryGetNextLevel(coord, out ResourceLevel nextLevel)
+                ? EconomyNumberFormat.FormatAmountCeiling(nextLevel.Cost)
+                : " ";
 
-            _labelByCoord[coord].text = text;
+            _labelByCoord[coord].text = $"{_development.GetLevel(coord)}/{_development.GetMaxLevel(coord)}\n{cost}";
             RefreshColor(coord);
         }
 

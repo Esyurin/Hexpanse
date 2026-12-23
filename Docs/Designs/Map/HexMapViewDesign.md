@@ -20,7 +20,7 @@ HEX-1에서 만든 지도 도메인(`HexWorld`)의 상태를 사선 카메라 �
 - `Assets/_Project/01_Scripts/Game/`에는 `Hexpanse.Game.asmdef`만 있고 C# 코드가 없다. 참조는 `Hexpanse.Domain`, `Hexpanse.Network`, `UniTask`, `Unity.InputSystem`이다.
 - `Hexpanse.Tests.EditMode.asmdef`는 `Hexpanse.Domain`, 테스트 러너, `nunit.framework.dll`만 참조한다. ADR-002에 따라 `Hexpanse.Game` 참조를 추가한다.
 - 도메인 공개 API(`Hexpanse.Domain.Map`): `HexWorld.CreateNew(int, MapConfig)`, `Restore(...)`, `Radius`, `TryGetTile(HexCoord, out ResourceTier)`, `IsOwned`, `IsCapital`, `GetExpandableTiles()`, `TryClaim`, 이벤트 `TileClaimed`(`Action<HexCoord>`)·`RingAdded`(`Action<int, IReadOnlyList<HexCoord>>`). `HexCoord.Range(HexCoord, int)`, `HexCoord.Zero`. `ResourceTier`는 `None`/`Tier1`~`Tier3`. `MapConfig(int startRadius, IEnumerable<ResourceSpawnRule>)`, `ResourceSpawnRule(int minRing, int? maxRing, ResourceTier tier, double chance, int guaranteed)`이며 잘못된 값은 `ArgumentException`으로 거부한다.
-- `Assets/_Project/00_Scenes/SampleScene.unity`: Main Camera(원근, FOV 60, 위치 (0, 1, −10)), Directional Light, Global Volume만 있다.
+- `Assets/_Project/00_Scenes/SampleScene.unity`: Main Camera(당시 원근, FOV 60, 지금은 직교, 위치 (0, 1, −10)), Directional Light, Global Volume만 있다.
 - 입력: `ProjectSettings`의 `activeInputHandler: 1`(Input System 전용).
 - 패키지: Cinemachine 3.1.8이 설치돼 있지만 쓰지 않는다(ADR-003).
 - Odin Inspector(`Assets/Plugins/Sirenix`)는 작업 폴더에 있지만 git에 추가되지 않았다. 이 기능은 Unity 기본 Attribute만 쓴다(사용자 결정).
@@ -80,7 +80,7 @@ classDiagram
 
 - 지도·영토 상태(반지름, 타일 종류, 소유, 확장 가능 여부)는 도메인 `HexWorld`가 소유한다. 뷰는 사본을 판정 근거로 쓰지 않는다.
 - `HexMapView`는 좌표 → `HexTileView` 사전과, 강조 차이 갱신용으로 마지막으로 조회한 확장 가능 집합을 소유한다. 이 집합은 도메인 조회 결과를 그대로 담은 표시용 기록이다.
-- `MapCameraRig`는 피벗, 피치, 거리와 이동·줌 한계(경계 원 반지름, 최대 거리)를 소유한다.
+- `MapCameraRig`는 피벗, 피치, 직교 크기(줌)와 이동·줌 한계(경계 원 반지름, 최대 줌)를 소유한다.
 - `MapPointerInput`은 마우스 누름·드래그 상태를 소유하고, 같은 오브젝트(Main Camera)의 리그를 Inspector 참조로 호출한다.
 - `MapBootstrap`은 `HexWorld` 인스턴스를 만들고 참조를 갖는다. 시드·기획 데이터·저장 데이터를 정하는 곳은 여기 한 곳이며, 서버 연동 때 이곳만 바꾼다(FR-018).
 
