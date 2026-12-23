@@ -60,7 +60,8 @@ namespace Hexpanse.Game.Facilities
             _text.enabled = preview.HasValue;
             if (preview is (FacilityKind kind, HexCoord coord))
             {
-                _text.text = FacilityOutputFormat.Format(kind, _facilities.CalculateOutput(kind, coord));
+                _text.text = FacilityOutputFormat.FormatWithMaterial(
+                    _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord));
             }
         }
     }

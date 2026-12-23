@@ -1,7 +1,7 @@
 """Hexpanse 30분 페이싱 시뮬레이션.
 
 노션 「경제·성장 밸런스 설계서」의 수치로 플레이를 1초 단위로 흉내 내고,
-1분/5분/15분/30분 시점의 보유 타일 수를 페이싱 목표(4/15/40/80)와 비교한다.
+1분/5분/15분/30분 시점의 보유 타일 수를 페이싱 목표(4/15/60/125)와 비교한다.
 
 실행: python Tools/BalanceSimulation/balance_sim.py
 
@@ -30,6 +30,12 @@ FACILITY_UNLOCK_LEVEL = {"farm": 1, "temple": 2, "market": 3, "mine": 4}  # 필�
 CAPITAL_BASE_COST = 150        # 업그레이드 비용 = BASE × RATE^(레벨 - 1)
 CAPITAL_COST_RATE = 2.5
 CAPITAL_POP_BONUS = 0.1        # 레벨마다 클릭과 농장 인구 +10% (합산)
+WHEAT_COST = {"farm": 0, "temple": 30, "market": 60, "mine": 90}  # 시설을 짓는 데 쓰는 밀. 돈과 같은 비율로 늘어난다
+WHEAT_PER_FARM = 1.0           # 농장 1개당 초당 밀. 인접 보너스를 곱한다
+IRON_PER_MINE = 1.0            # 광산 1개당 초당 철
+CAPITAL_IRON_LEVEL = 4         # 이 레벨에서 올릴 때부터 철을 쓴다
+CAPITAL_IRON_BASE_COST = 30    # 철 비용 = BASE × RATE^(레벨 - CAPITAL_IRON_LEVEL)
+CAPITAL_IRON_COST_RATE = 2.0
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
@@ -47,7 +53,7 @@ CLICKS_LATE = 2
 EARLY_SECONDS = 300
 
 CHECKPOINTS = (60, 300, 900, 1800)
-TARGET_TILES = {60: 4, 300: 15, 900: 40, 1800: 80}
+TARGET_TILES = {60: 4, 300: 15, 900: 60, 1800: 125}
 
 
 def expansion_threshold(owned):
@@ -61,6 +67,8 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
     owned = 1  # 수도
     facilities = {key: 0 for key in FACILITY_BASE_COST}
     resources = []  # [등급, 단계]
+    wheat = 0.0
+    iron = 0.0
     capital_level = 1
     firsts = {}
     snapshots = {}
@@ -74,6 +82,9 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         farm_mult = 1 + ADJ_FARM_BONUS * min(max(farms - 1, 0), ADJ_FARM_AVG_NEIGHBORS)
         capital_mult = 1 + CAPITAL_POP_BONUS * (capital_level - 1)
         population += (clicks * click_pop + FARM_POP * farms * farm_mult) * capital_mult
+
+        wheat += WHEAT_PER_FARM * farms * farm_mult
+        iron += IRON_PER_MINE * facilities["mine"]
 
         money_mult = 1 + ADJ_MARKET_MULT * facilities["market"]
         boosted = min(len(resources), facilities["mine"] * 2)
@@ -99,24 +110,35 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                     break
 
         while True:
-            options = [(CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None)]
+            # 자원이 모자란 항목은 건너뛰고 돈으로 살 수 있는 다른 항목을 찾는다.
+            options = []
+            iron_cost = 0.0
+            if capital_level >= CAPITAL_IRON_LEVEL:
+                iron_cost = CAPITAL_IRON_BASE_COST * CAPITAL_IRON_COST_RATE ** (capital_level - CAPITAL_IRON_LEVEL)
+            if iron >= iron_cost:
+                options.append((CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None))
             free_tiles = owned - 1 - sum(facilities.values()) - len(resources)
             if free_tiles > 0:
                 for key, base in FACILITY_BASE_COST.items():
-                    if capital_level >= FACILITY_UNLOCK_LEVEL[key]:
+                    has_wheat = wheat >= WHEAT_COST[key] * FACILITY_COST_RATE ** facilities[key]
+                    if capital_level >= FACILITY_UNLOCK_LEVEL[key] and has_wheat:
                         options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
             for index, (tier, level) in enumerate(resources):
                 if level < 3:
                     options.append((RESOURCE_COST[tier][level], "resource", index))
+            if not options:
+                break
             cost, kind, target = min(options, key=lambda option: option[0])
             if cost > money:
                 break
             money -= cost
             if kind == "capital":
+                iron -= iron_cost
                 capital_level += 1
                 firsts.setdefault(f"capital{capital_level}", second)
             elif kind == "facility":
                 firsts.setdefault(target, second)
+                wheat -= WHEAT_COST[target] * FACILITY_COST_RATE ** facilities[target]
                 facilities[target] += 1
             else:
                 firsts.setdefault("develop", second)
@@ -129,6 +151,9 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                 "income": int(income_per_second),
                 "capital": capital_level,
                 "money": int(money),
+                "wheat": int(wheat),
+                "iron": int(iron),
+                "facilities": dict(facilities),
             }
 
     return snapshots, firsts
@@ -143,7 +168,7 @@ def main():
             snapshots, firsts = run(seed, clicks_early, clicks_late)
             tiles = " / ".join(str(snapshots[t]["tiles"]) for t in CHECKPOINTS)
             last = snapshots[CHECKPOINTS[-1]]
-            print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 40 / 80), "
+            print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 60 / 125), "
                   f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
 
 

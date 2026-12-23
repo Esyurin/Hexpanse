@@ -16,8 +16,12 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private double _effect;
         [SerializeField] private double _adjacencyBonus;
         [SerializeField] private int _unlockLevel;
+        [SerializeField] private double _baseWheatCost;
+        [SerializeField] private double _materialOutput;
 
-        public FacilitySettings(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel)
+        public FacilitySettings(
+            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost,
+            double materialOutput)
         {
             _kind = kind;
             _baseCost = baseCost;
@@ -25,11 +29,13 @@ namespace Hexpanse.Game.Facilities
             _effect = effect;
             _adjacencyBonus = adjacencyBonus;
             _unlockLevel = unlockLevel;
+            _baseWheatCost = baseWheatCost;
+            _materialOutput = materialOutput;
         }
 
         public FacilityStats ToStats()
         {
-            return new FacilityStats(_kind, _baseCost, _costRate, _effect, _adjacencyBonus, _unlockLevel);
+            return new FacilityStats(_kind, _baseCost, _costRate, _effect, _adjacencyBonus, _unlockLevel, _baseWheatCost, _materialOutput);
         }
     }
 }

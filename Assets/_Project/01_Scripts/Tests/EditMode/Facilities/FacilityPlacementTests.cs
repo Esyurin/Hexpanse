@@ -7,6 +7,7 @@ using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
+using Hexpanse.Tests.EditMode.Economy;
 using Hexpanse.Tests.EditMode.Map;
 using NUnit.Framework;
 
@@ -46,7 +47,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
                 Assert.That(world.TryClaim(coord), Is.True);
             }
 
-            _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money);
+            _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money, TestMaterials.Plenty());
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             _placement = new FacilityPlacement(_facilities, PickIndex, false);

@@ -15,7 +15,8 @@ namespace Hexpanse.Network
     public sealed class PlayerSaveData
     {
         public PlayerSaveData(
-            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money, int? capitalLevel,
+            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money, double wheat, double iron,
+            int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
@@ -23,6 +24,8 @@ namespace Hexpanse.Network
             OwnedTiles = ownedTiles;
             Population = population;
             Money = money;
+            Wheat = wheat;
+            Iron = iron;
             CapitalLevel = capitalLevel;
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
@@ -35,6 +38,8 @@ namespace Hexpanse.Network
         public IReadOnlyList<HexCoord> OwnedTiles { get; }
         public double Population { get; }
         public double Money { get; }
+        public double Wheat { get; }
+        public double Iron { get; }
 
         /// <summary>수도 업그레이드가 없던 때의 저장 데이터면 null이다.</summary>
         public int? CapitalLevel { get; }
@@ -50,7 +55,8 @@ namespace Hexpanse.Network
             FacilityPlacement placement, AutoExpansion autoExpansion)
         {
             return new PlayerSaveData(
-                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money, capital.Level,
+                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
+                economy.Materials.GetAmount(MaterialKind.Wheat), economy.Materials.GetAmount(MaterialKind.Iron), capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }

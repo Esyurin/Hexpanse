@@ -6,6 +6,7 @@ using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
+using Hexpanse.Tests.EditMode.Economy;
 using Hexpanse.Tests.EditMode.Map;
 using NUnit.Framework;
 
@@ -37,15 +38,25 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
         private void Start(MapConfig map, double population, double money, params HexCoord[] owned)
         {
+            StartCore(map, TestMaterials.Plenty(), population, money, owned);
+        }
+
+        private void StartCore(MapConfig map, NationMaterials materials, double population, double money, HexCoord[] owned)
+        {
             _world = HexWorld.CreateNew(Seed, map);
             foreach (HexCoord coord in owned)
             {
                 Assert.That(_world.TryClaim(coord), Is.True);
             }
 
-            _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
+            _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money, materials);
             _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(_world, _economy, _development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
+        }
+
+        private void Start(NationMaterials materials, double population, double money, params HexCoord[] owned)
+        {
+            StartCore(TestFacilityConfigs.BlankMap(), materials, population, money, owned);
         }
 
         private void PlaceFarms(params HexCoord[] coords)
@@ -81,6 +92,49 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_facilities.TryPlace(FacilityKind.Farm, s_east), Is.False);
             Assert.That(_economy.Money, Is.EqualTo(99.9d));
             Assert.That(_facilities.TryGetFacility(s_east, out _), Is.False);
+        }
+
+        // 신전의 밀 비용은 30이고 돈과 같은 비율로 늘어난다.
+        [Test]
+        public void TryPlace_WithWheatCost_SpendsGrowingWheat()
+        {
+            Start(new NationMaterials(75d, 0d), 0d, 500d, s_east, s_southEast);
+
+            Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_east), Is.True);
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(45d));
+            Assert.That(_facilities.GetNextWheatCost(FacilityKind.Temple), Is.EqualTo(45d));
+            Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_southEast), Is.True);
+
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.Zero);
+            Assert.That(_economy.Money, Is.Zero);
+        }
+
+        [Test]
+        public void TryPlace_WithoutEnoughWheat_ChangesNothing()
+        {
+            Start(new NationMaterials(29.9d, 1000d), 0d, 1000d, s_east);
+
+            Assert.That(_facilities.CanPurchase(FacilityKind.Temple), Is.False);
+            Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_east), Is.False);
+            Assert.That(_economy.Money, Is.EqualTo(1000d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(29.9d));
+            Assert.That(_facilities.CanPurchase(FacilityKind.Farm), Is.True);
+        }
+
+        // 이웃한 농장은 서로 25%씩 더 만들고, 광산은 이웃이 없어도 철을 만든다.
+        [Test]
+        public void TryPlace_ProducesMaterialsPerSecond()
+        {
+            Start(new NationMaterials(90d, 0d), 0d, 100000d, s_east, s_southEast, s_west);
+            PlaceFarms(s_east, s_southEast);
+            Assert.That(_facilities.TryPlace(FacilityKind.Mine, s_west), Is.True);
+
+            Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Farm, s_east), Is.EqualTo(1.25d));
+            Assert.That(_economy.Materials.GetOutputPerSecond(MaterialKind.Wheat), Is.EqualTo(2.5d));
+            Assert.That(_economy.Materials.GetOutputPerSecond(MaterialKind.Iron), Is.EqualTo(1d));
+            _economy.Advance(4d);
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(10d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(4d));
         }
 
         // VS-001 S-04 / AC-002. 소유하지 않은 타일, 수도, 시설이 있는 타일, 지도 밖.

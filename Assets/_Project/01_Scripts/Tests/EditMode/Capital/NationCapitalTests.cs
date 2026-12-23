@@ -7,6 +7,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Tests.EditMode.Development;
+using Hexpanse.Tests.EditMode.Economy;
 using Hexpanse.Tests.EditMode.Facilities;
 using NUnit.Framework;
 
@@ -24,13 +25,18 @@ namespace Hexpanse.Tests.EditMode.Capital
 
         private void Start(double money, int level = NationCapital.StartLevel, params PlacedFacility[] placedFacilities)
         {
+            StartWithMaterials(TestMaterials.Plenty(), money, level, placedFacilities);
+        }
+
+        private void StartWithMaterials(NationMaterials materials, double money, int level, params PlacedFacility[] placedFacilities)
+        {
             HexWorld world = HexWorld.CreateNew(12345, TestFacilityConfigs.BlankMap());
             foreach (HexCoord coord in new[] { s_nextToCapital, s_far, s_farther })
             {
                 Assert.That(world.TryClaim(coord), Is.True);
             }
 
-            _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money);
+            _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money, materials);
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _capital = new NationCapital(_economy, TestCapitals.DefaultConfig(), level);
             _facilities = new NationFacilities(world, _economy, development, _capital, TestFacilityConfigs.Default(), placedFacilities);
@@ -75,6 +81,43 @@ namespace Hexpanse.Tests.EditMode.Capital
             Assert.That(_capital.Level, Is.EqualTo(2));
             Assert.That(_economy.Money, Is.Zero);
             Assert.That(_economy.PopulationPerClick, Is.EqualTo(1.1d).Within(1e-12d));
+        }
+
+        // 5레벨로 올릴 때부터 철을 쓰고, 그 뒤로 두 배씩 늘어난다.
+        [TestCase(1, 0d)]
+        [TestCase(3, 0d)]
+        [TestCase(4, 30d)]
+        [TestCase(5, 60d)]
+        [TestCase(7, 240d)]
+        public void NextIronCost_StartsAtConfiguredLevel(int level, double expected)
+        {
+            Start(0d, level);
+
+            Assert.That(_capital.NextIronCost, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TryUpgrade_WithIronCost_SpendsIron()
+        {
+            StartWithMaterials(new NationMaterials(0d, 30d), 100000d, 4);
+
+            Assert.That(_capital.TryUpgrade(), Is.True);
+
+            Assert.That(_capital.Level, Is.EqualTo(5));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.Zero);
+        }
+
+        [Test]
+        public void TryUpgrade_WithoutEnoughIron_ChangesNothing()
+        {
+            StartWithMaterials(new NationMaterials(100d, 29.9d), 100000d, 4);
+
+            Assert.That(_capital.CanUpgrade, Is.False);
+            Assert.That(_capital.TryUpgrade(), Is.False);
+
+            Assert.That(_capital.Level, Is.EqualTo(4));
+            Assert.That(_economy.Money, Is.EqualTo(100000d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(29.9d));
         }
 
         [Test]
@@ -173,16 +216,22 @@ namespace Hexpanse.Tests.EditMode.Capital
             Assert.That(levels, Is.EqualTo(new[] { 2 }));
         }
 
-        [TestCase(0d, 2.5d, 0.1d, "baseCost")]
-        [TestCase(double.NaN, 2.5d, 0.1d, "baseCost")]
-        [TestCase(double.PositiveInfinity, 2.5d, 0.1d, "baseCost")]
-        [TestCase(150d, 0.9d, 0.1d, "costRate")]
-        [TestCase(150d, double.NaN, 0.1d, "costRate")]
-        [TestCase(150d, 2.5d, -0.1d, "populationBonus")]
-        [TestCase(150d, 2.5d, double.NaN, "populationBonus")]
-        public void NewConfig_WithInvalidValue_Throws(double baseCost, double costRate, double populationBonus, string paramName)
+        [TestCase(0d, 2.5d, 0.1d, 5, 30d, 2d, "baseCost")]
+        [TestCase(double.NaN, 2.5d, 0.1d, 5, 30d, 2d, "baseCost")]
+        [TestCase(double.PositiveInfinity, 2.5d, 0.1d, 5, 30d, 2d, "baseCost")]
+        [TestCase(150d, 0.9d, 0.1d, 5, 30d, 2d, "costRate")]
+        [TestCase(150d, double.NaN, 0.1d, 5, 30d, 2d, "costRate")]
+        [TestCase(150d, 2.5d, -0.1d, 5, 30d, 2d, "populationBonus")]
+        [TestCase(150d, 2.5d, double.NaN, 5, 30d, 2d, "populationBonus")]
+        [TestCase(150d, 2.5d, 0.1d, 1, 30d, 2d, "ironStartLevel")]
+        [TestCase(150d, 2.5d, 0.1d, 5, -1d, 2d, "ironBaseCost")]
+        [TestCase(150d, 2.5d, 0.1d, 5, double.NaN, 2d, "ironBaseCost")]
+        [TestCase(150d, 2.5d, 0.1d, 5, 30d, 0.9d, "ironCostRate")]
+        [TestCase(150d, 2.5d, 0.1d, 5, 30d, double.PositiveInfinity, "ironCostRate")]
+        public void NewConfig_WithInvalidValue_Throws(double baseCost, double costRate, double populationBonus, int ironStartLevel, double ironBaseCost, double ironCostRate, string paramName)
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => new CapitalConfig(baseCost, costRate, populationBonus));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new CapitalConfig(
+                baseCost, costRate, populationBonus, ironStartLevel, ironBaseCost, ironCostRate));
             Assert.That(exception.ParamName, Is.EqualTo(paramName));
         }
     }
