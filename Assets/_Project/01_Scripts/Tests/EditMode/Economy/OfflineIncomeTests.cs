@@ -79,5 +79,28 @@ namespace Hexpanse.Tests.EditMode.Economy
             Assert.That(economy.IncomePerSecond, Is.EqualTo(income));
             Assert.That(world.OwnedTiles, Has.Count.EqualTo(owned.Length));
         }
+
+        // VS-002 S-02 / AC-006
+        [TestCase(59d, 10d, false)]
+        [TestCase(60d, 10d, true)]
+        [TestCase(60d, 0.02d, true)]
+        [TestCase(60d, 0.01d, false)]
+        [TestCase(HourSeconds, 0d, false)]
+        [TestCase(-60d, 10d, false)]
+        public void ShouldAnnounce_NeedsMinuteAndMoney(double elapsedSeconds, double incomePerSecond, bool expected)
+        {
+            Assert.That(new OfflineIncome(new OfflineIncomeConfig(8d, 1d), elapsedSeconds, incomePerSecond).ShouldAnnounce, Is.EqualTo(expected));
+        }
+
+        // VS-002 S-03 / AC-007
+        [TestCase(8d * HourSeconds, false)]
+        [TestCase((8d * HourSeconds) + 1d, true)]
+        public void IsCapped_OnlyBeyondMaxHours_KeepsRealElapsed(double elapsedSeconds, bool expected)
+        {
+            var income = new OfflineIncome(new OfflineIncomeConfig(8d, 1d), elapsedSeconds, 10d);
+
+            Assert.That(income.IsCapped, Is.EqualTo(expected));
+            Assert.That(income.ElapsedSeconds, Is.EqualTo(elapsedSeconds));
+        }
     }
 }

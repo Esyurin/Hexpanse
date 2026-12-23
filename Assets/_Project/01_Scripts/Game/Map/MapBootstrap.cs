@@ -41,6 +41,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
+        [SerializeField] private OfflineIncomePopup _offlineIncomePopup;
         [SerializeField, Header("Dev (Login Skipped)")] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -218,6 +219,12 @@ namespace Hexpanse.Game.Map
 
             _economy.Earn(income.Money);
             _autoSave.RequestImmediateSave();
+
+            // 팝업은 결과만 알린다. 닫지 않고 나가도 받은 돈은 그대로다 (OfflineIncome ADR-001).
+            if (income.ShouldAnnounce)
+            {
+                _offlineIncomePopup.Show(income, _designData.OfflineIncome.MaxHours);
+            }
         }
 
         private void BeginGame(int offlineSeconds)
