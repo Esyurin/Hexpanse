@@ -67,4 +67,4 @@ classDiagram
 | VS | 문서 | 상태 |
 | --- | --- | --- |
 | VS-001 다시 접속하면 쌓인 돈 받기 | `OfflineIncomeDesign_VS001.md` | 구현 완료 |
-| VS-002 얼마를 받았는지 팝업으로 알기 | VS-001 구현 뒤 작성 | - |
+| VS-002 얼마를 받았는지 팝업으로 알기 | `OfflineIncomeDesign_VS002.md` | 구현 완료 |
