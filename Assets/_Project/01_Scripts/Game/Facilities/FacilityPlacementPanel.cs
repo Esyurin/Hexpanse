@@ -33,7 +33,7 @@ namespace Hexpanse.Game.Facilities
         {
             // 새 효과는 배치한 순간부터 적용한다 (Facility EC-005).
             _economyTicker.ApplyElapsed();
-            _placement.TryPlaceRandomly();
+            _placement.TryPlaceAutomatically();
         }
 
         private void ShowPlacement()

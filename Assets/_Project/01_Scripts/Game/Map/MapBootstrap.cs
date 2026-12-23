@@ -305,7 +305,9 @@ namespace Hexpanse.Game.Map
                 _capital = new NationCapital(_economy, _designData.Capital, capitalLevel);
                 _festival = new NationFestival(_economy, _capital, _designData.Festival, saveData.Festival);
                 _facilities = new NationFacilities(world, _economy, _development, _capital, _designData.Facilities, saveData.PlacedFacilities);
-                _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
+                _placement = new FacilityPlacement(
+                    _facilities, new FacilitySiteSelector(world, _development, _facilities), count => UnityEngine.Random.Range(0, count),
+                    saveData.IsAutoPlaceEnabled);
                 _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
                 _autoDevelopment = new AutoDevelopment(world, _economy, _development, _placement, saveData.IsAutoDevelopEnabled);

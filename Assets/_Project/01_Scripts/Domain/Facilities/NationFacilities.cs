@@ -166,6 +166,30 @@ namespace Hexpanse.Domain.Facilities
             return IsUnlocked(kind) && !HasReachedLimit(kind) && CanAfford(kind) && _world.OwnedTiles.Any(CanPlaceAt);
         }
 
+        /// <summary>
+        /// 이웃과 지형의 보너스를 더한 그 자리의 배율. 서로 곱하지 않고 더한다. 신전, 시장, 광산은 이웃을 세는 규칙이 달라 지형만 들어 있다.
+        /// </summary>
+        public double GetRate(FacilityKind kind, HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(kind);
+            return 1d + (stats.AdjacencyBonus * CountFavoredNeighbors(kind, coord)) + GetTerrainBonus(stats, coord);
+        }
+
+        /// <summary>그 자리에 놓으면 이웃한 시설들이 더 얻는 배율의 합.</summary>
+        public double GetBonusToNeighbors(FacilityKind kind, HexCoord coord)
+        {
+            double bonus = 0d;
+            foreach (HexCoord neighbor in coord.Neighbors())
+            {
+                if (_kindByCoord.TryGetValue(neighbor, out FacilityKind neighborKind) && GetFavoredNeighbor(neighborKind) == kind)
+                {
+                    bonus += _config.GetStats(neighborKind).AdjacencyBonus;
+                }
+            }
+
+            return bonus;
+        }
+
         /// <summary>그 자리의 시설 하나가 내는 효과. 놓기 전에 물어도 놓은 뒤와 같다 (AC-011).</summary>
         public double CalculateOutput(FacilityKind kind, HexCoord coord)
         {
@@ -308,28 +332,29 @@ namespace Hexpanse.Domain.Facilities
         }
 
         // 신전, 시장, 광산은 이웃을 세는 규칙이 달라 따로 계산한다.
-        private int CountFavoredNeighbors(FacilityKind kind, HexCoord coord)
+        private static FacilityKind? GetFavoredNeighbor(FacilityKind kind)
         {
             return kind switch
             {
-                FacilityKind.Farm or FacilityKind.Ranch => CountNeighborFacilities(coord, FacilityKind.Farm),
-                FacilityKind.Smithy => CountNeighborFacilities(coord, FacilityKind.Mine),
-                FacilityKind.Library => CountNeighborFacilities(coord, FacilityKind.Temple),
-                FacilityKind.Lumberyard => coord.Neighbors().Count(neighbor => _world.TryGetTile(neighbor, out ResourceTier tier) && tier == ResourceTier.Tier1),
-                _ => 0,
+                FacilityKind.Farm or FacilityKind.Ranch => FacilityKind.Farm,
+                FacilityKind.Smithy => FacilityKind.Mine,
+                FacilityKind.Library => FacilityKind.Temple,
+                _ => null,
             };
         }
 
-        private int CountNeighborFacilities(HexCoord coord, FacilityKind kind)
+        private int CountFavoredNeighbors(FacilityKind kind, HexCoord coord)
         {
-            return coord.Neighbors().Count(neighbor => IsFacility(neighbor, kind));
-        }
+            if (GetFavoredNeighbor(kind) is FacilityKind favored)
+            {
+                return coord.Neighbors().Count(neighbor => IsFacility(neighbor, favored));
+            }
 
-        // 이웃과 지형의 보너스는 서로 곱하지 않고 더한다.
-        private double GetRate(FacilityKind kind, HexCoord coord)
-        {
-            FacilityStats stats = _config.GetStats(kind);
-            return 1d + (stats.AdjacencyBonus * CountFavoredNeighbors(kind, coord)) + GetTerrainBonus(stats, coord);
+            return kind switch
+            {
+                FacilityKind.Lumberyard => coord.Neighbors().Count(neighbor => _world.TryGetTile(neighbor, out ResourceTier tier) && tier == ResourceTier.Tier1),
+                _ => 0,
+            };
         }
 
         private double CalculateTempleOutput(HexCoord coord)
