@@ -55,9 +55,22 @@ namespace Hexpanse.Game.Map
         /// <summary>지면의 그 자리가 화면 가운데에 오게 부드럽게 옮긴다. 줌은 유지하고, 드래그하면 멈춘다.</summary>
         public void FocusOn(Vector3 groundPosition)
         {
+            // 옮기는 중에 목표만 바뀌면 속도를 이어 간다.
+            if (_focusTarget == null)
+            {
+                _focusVelocity = Vector3.zero;
+            }
+
             // 경계 밖을 목표로 두면 제한된 피벗이 닿지 못해 이동이 끝나지 않는다.
             _focusTarget = Vector3.ClampMagnitude(new Vector3(groundPosition.x, 0f, groundPosition.z), _boundaryRadius);
-            _focusVelocity = Vector3.zero;
+        }
+
+        /// <summary>화면에 보이는 지면의 범위. Rect의 x는 월드 x, y는 월드 z다.</summary>
+        public Rect GetGroundView()
+        {
+            // 기울여 내려다보므로 지면의 세로가 화면보다 길게 담긴다.
+            var halfSize = new Vector2(_viewHalfHeight * _camera.aspect, _viewHalfHeight / Mathf.Sin(_pitch * Mathf.Deg2Rad));
+            return new Rect(new Vector2(_pivot.x, _pivot.z) - halfSize, halfSize * 2f);
         }
 
         public void Pan(Vector2 screenFrom, Vector2 screenTo)

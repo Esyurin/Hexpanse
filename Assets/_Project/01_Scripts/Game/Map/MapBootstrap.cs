@@ -36,6 +36,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private HexMapView _mapView;
         [SerializeField] private MapCameraRig _cameraRig;
         [SerializeField] private MapPointerInput _pointerInput;
+        [SerializeField] private MinimapView _minimap;
         [SerializeField] private EconomyHudView _economyHud;
         [SerializeField] private List<MaterialHudView> _materialHuds;
         [SerializeField] private ExpansionHudView _expansionHud;
@@ -433,6 +434,7 @@ namespace Hexpanse.Game.Map
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _mapView.Bind(_world, _expansion, _facilities, _placement);
+            _minimap.Bind(_world, _mapView.TileSize);
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
             _influenceView.Bind(_influence, _rivals);
