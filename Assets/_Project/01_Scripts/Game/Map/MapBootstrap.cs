@@ -73,7 +73,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _expansionExponent = 1.9d;
         [SerializeField] private List<int> _milestoneTiles = new() { 25, 50, 100 };
         [SerializeField, Header("Influence")] private double _influenceClaimSeconds = 60d;
-        [SerializeField] private double _influenceGrowthBase = 2d;
+        [SerializeField] private double _influenceGrowthBase = 2.267933155264d;
         [SerializeField] private double _influencePerTile = 1d;
         [SerializeField, Header("Development")]
         private List<ResourceLevelSettings> _resourceLevels = new()
