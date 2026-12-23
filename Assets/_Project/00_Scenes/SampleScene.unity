@@ -19619,8 +19619,7 @@ MonoBehaviour:
   _sameFacilityMaterial: {fileID: 2100000, guid: e1fce062f994a564f87166b1966d380a, type: 2}
   _mountainMaterials:
   - {fileID: 2100000, guid: eb4b4201984ae874487b38a60f871df7, type: 2}
-  _riverMaterials:
-  - {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}
+  _riverMaterial: {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}
   _cameraTransform: {fileID: 330585546}
   _capitalIcon: {fileID: 21300000, guid: 3de26dc3593ca804ca5a8fe1374972d4, type: 3}
   _woodIcon: {fileID: 21300000, guid: 101de9b13688cf44cb955d48eab6987a, type: 3}

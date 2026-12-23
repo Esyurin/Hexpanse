@@ -20,6 +20,7 @@ namespace Hexpanse.Game.Map
         private Mesh _baseMesh;
         private Mesh _terrainMesh;
         private Material[] _terrainMaterials;
+        private RiverMaterials _riverMaterials;
         private Material _baseMaterial;
         private Material _drawnBaseMaterial; // 색이 번지는 동안에는 이전 색이다.
         private Vector3 _spreadOrigin;
@@ -66,11 +67,19 @@ namespace Hexpanse.Game.Map
             _iconRenderer.gameObject.SetActive(icon != null);
         }
 
-        /// <summary>타일 위에 산이나 강을 얹는다. 부르지 않으면 평지다.</summary>
-        public void SetTerrain(Mesh mesh, Material[] materials)
+        /// <summary>타일 위에 산을 얹는다. 산도 강도 얹지 않으면 평지다.</summary>
+        public void SetMountain(Mesh mesh, Material[] materials)
         {
             _terrainMesh = mesh;
             _terrainMaterials = materials;
+            _batches.Invalidate();
+        }
+
+        /// <summary>타일 위에 강을 얹는다. 물이 타일의 상태 테두리를 가리므로 물도 같은 테두리를 그린다.</summary>
+        public void SetRiver(Mesh mesh, RiverMaterials materials)
+        {
+            _terrainMesh = mesh;
+            _riverMaterials = materials;
             _batches.Invalidate();
         }
 
@@ -81,6 +90,12 @@ namespace Hexpanse.Game.Map
             batches.Add(_baseMesh, 0, _drawnBaseMaterial, matrix);
             if (_terrainMesh == null)
             {
+                return;
+            }
+
+            if (_riverMaterials != null)
+            {
+                batches.Add(_terrainMesh, 0, _riverMaterials.Get(_drawnBaseMaterial), matrix);
                 return;
             }
 
