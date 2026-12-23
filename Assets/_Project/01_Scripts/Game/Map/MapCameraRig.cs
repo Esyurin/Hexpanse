@@ -46,6 +46,13 @@ namespace Hexpanse.Game.Map
             ClampAndApply();
         }
 
+        /// <summary>지면의 그 자리가 화면 가운데에 오게 옮긴다. 줌은 유지한다.</summary>
+        public void FocusOn(Vector3 groundPosition)
+        {
+            _pivot = new Vector3(groundPosition.x, 0f, groundPosition.z);
+            ClampAndApply();
+        }
+
         public void Pan(Vector2 screenFrom, Vector2 screenTo)
         {
             if (!TryProjectToGround(screenFrom, out Vector3 groundFrom))

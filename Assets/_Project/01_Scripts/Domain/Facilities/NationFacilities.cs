@@ -19,6 +19,7 @@ namespace Hexpanse.Domain.Facilities
         private readonly NationCapital _capital;
         private readonly FacilityConfig _config;
         private readonly Dictionary<HexCoord, FacilityKind> _kindByCoord = new();
+        private readonly HashSet<HexCoord> _suspended = new();
 
         // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 배치 알림도 내지 않는다 (Spec 5.7).
         // 이미 지은 시설은 해금 레벨이 나중에 올라도 그대로 둔다.
@@ -162,6 +163,25 @@ namespace Hexpanse.Domain.Facilities
             return true;
         }
 
+        /// <summary>그 시설이 잠시 멈춰 아무 효과도 내지 않는지 알린다.</summary>
+        public bool IsSuspended(HexCoord coord)
+        {
+            return _suspended.Contains(coord);
+        }
+
+        // 멈춘 시설 전체를 넘긴다. 바뀌기 전의 시간을 먼저 반영(NationEconomy.Advance)한 뒤에 불러야 한다. 이웃에게 주는 보너스는 그대로다.
+        public void SetSuspended(IReadOnlyCollection<HexCoord> coords)
+        {
+            if (_suspended.SetEquals(coords))
+            {
+                return;
+            }
+
+            _suspended.Clear();
+            _suspended.UnionWith(coords);
+            _economy.SetFacilityEffects(CalculateEffects());
+        }
+
         private double GetCostScale(FacilityKind kind)
         {
             int ownedCount = _kindByCoord.Values.Count(ownedKind => ownedKind == kind);
@@ -243,14 +263,19 @@ namespace Hexpanse.Domain.Facilities
             return coord.Neighbors().Sum(_development.GetIncome) * stats.Effect * (1d + GetTerrainBonus(stats, coord));
         }
 
+        private IEnumerable<HexCoord> GetWorkingTiles(FacilityKind kind)
+        {
+            return _kindByCoord.Where(facility => facility.Value == kind && !_suspended.Contains(facility.Key)).Select(facility => facility.Key);
+        }
+
         private double SumOutput(FacilityKind kind)
         {
-            return _kindByCoord.Where(facility => facility.Value == kind).Sum(facility => CalculateOutput(kind, facility.Key));
+            return GetWorkingTiles(kind).Sum(coord => CalculateOutput(kind, coord));
         }
 
         private double SumMaterialOutput(FacilityKind kind)
         {
-            return _kindByCoord.Where(facility => facility.Value == kind).Sum(facility => CalculateMaterialOutput(kind, facility.Key));
+            return GetWorkingTiles(kind).Sum(coord => CalculateMaterialOutput(kind, coord));
         }
 
         private bool IsFacility(HexCoord coord, FacilityKind kind)
