@@ -43,11 +43,14 @@ namespace Hexpanse.Domain.Capital
 
         public bool CanUpgrade => _economy.CanSpend(NextCost) && _economy.Materials.CanSpend(GetNextMaterialCosts());
 
-        /// <summary>다음 레벨로 올릴 때 돈과 함께 쓰는 자원. 낮은 레벨에서는 비어 있다.</summary>
+        /// <summary>다음 레벨로 올릴 때 돈과 함께 쓰는 자원. 레벨마다 하나만 쓴다.</summary>
         public IReadOnlyList<MaterialAmount> GetNextMaterialCosts()
         {
+            int targetLevel = Level + 1;
             return _config.MaterialCosts
-                .Select(cost => new MaterialAmount(cost.Kind, cost.GetCost(Level + 1)))
+                .Where(cost => cost.StartLevel <= targetLevel)
+                .TakeLast(1)
+                .Select(cost => new MaterialAmount(cost.Kind, cost.GetCost(targetLevel)))
                 .Where(cost => cost.Amount > 0d)
                 .ToArray();
         }

@@ -5,6 +5,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Facilities;
 using Hexpanse.Tests.EditMode.Map;
@@ -66,7 +67,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That((data.Influence.ClaimSeconds, data.Influence.GrowthBase, data.Influence.TileInfluence), Is.EqualTo((60d, 2d, 1d)));
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
-                Is.EqualTo(new[] { (MaterialKind.Iron, 5, 30d, 2d), (MaterialKind.Knowledge, 9, 60d, 2d) }));
+                Is.EqualTo(TestCapitals.DefaultConfig().MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate))));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
@@ -254,6 +255,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("capital_base_cost")]
         [TestCase("capital_cost_rate")]
         [TestCase("capital_population_bonus")]
+        [TestCase("capital_wheat_start_level")]
+        [TestCase("capital_tools_base_cost")]
         [TestCase("capital_iron_start_level")]
         [TestCase("capital_iron_base_cost")]
         [TestCase("capital_iron_cost_rate")]

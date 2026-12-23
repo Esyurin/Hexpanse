@@ -20,6 +20,8 @@ namespace Hexpanse.Network
             ["knowledge"] = MaterialKind.Knowledge,
         };
 
+        public static IReadOnlyDictionary<string, MaterialKind> KindById => s_kindById;
+
         public static bool TryGetKind(string id, out MaterialKind kind)
         {
             return s_kindById.TryGetValue(id, out kind);

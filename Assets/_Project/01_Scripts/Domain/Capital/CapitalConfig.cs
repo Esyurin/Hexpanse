@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Hexpanse.Domain.Capital
 {
@@ -29,10 +30,16 @@ namespace Hexpanse.Domain.Capital
                 throw new ArgumentException($"수도의 인구 보너스는 0 이상의 유한한 수여야 한다: {populationBonus}", nameof(populationBonus));
             }
 
+            // 한 레벨에는 자원 하나만 쓰므로 시작하는 레벨이 겹치면 하나가 쓰이지 않는다.
+            if (materialCosts.Select(cost => cost.StartLevel).Distinct().Count() != materialCosts.Count)
+            {
+                throw new ArgumentException("자원을 쓰기 시작하는 수도 레벨이 겹친다", nameof(materialCosts));
+            }
+
             BaseCost = baseCost;
             CostRate = costRate;
             PopulationBonus = populationBonus;
-            MaterialCosts = materialCosts;
+            MaterialCosts = materialCosts.OrderBy(cost => cost.StartLevel).ToArray();
         }
 
         /// <summary>1레벨에서 2레벨로 올리는 비용.</summary>
@@ -44,7 +51,7 @@ namespace Hexpanse.Domain.Capital
         /// <summary>레벨마다 클릭과 시설로 얻는 인구에 더하는 비율. 0.1이면 10%씩 늘어난다.</summary>
         public double PopulationBonus { get; }
 
-        /// <summary>돈과 함께 쓰는 자원별 비용.</summary>
+        /// <summary>돈과 함께 쓰는 자원별 비용. 쓰기 시작하는 레벨 순서다.</summary>
         public IReadOnlyList<CapitalMaterialCost> MaterialCosts { get; }
     }
 }

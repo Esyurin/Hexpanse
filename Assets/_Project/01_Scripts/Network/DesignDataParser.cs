@@ -41,12 +41,6 @@ namespace Hexpanse.Network
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
         private const string CapitalPopulationBonusKey = "capital_population_bonus";
-        private const string CapitalIronStartLevelKey = "capital_iron_start_level";
-        private const string CapitalIronBaseCostKey = "capital_iron_base_cost";
-        private const string CapitalIronCostRateKey = "capital_iron_cost_rate";
-        private const string CapitalKnowledgeStartLevelKey = "capital_knowledge_start_level";
-        private const string CapitalKnowledgeBaseCostKey = "capital_knowledge_base_cost";
-        private const string CapitalKnowledgeCostRateKey = "capital_knowledge_cost_rate";
         private const string TerrainMountainThresholdKey = "terrain_mountain_threshold";
         private const string TerrainRiverWidthKey = "terrain_river_half_width";
         private const string EventIntervalKey = "event_interval_seconds";
@@ -121,24 +115,20 @@ namespace Hexpanse.Network
                 new ResourceLevel((ResourceTier)level.Tier, level.Level, level.Cost, level.Income)));
         }
 
-        private static CapitalMaterialCost CreateCapitalMaterialCost(
-            IReadOnlyDictionary<string, double> valueByKey, MaterialKind kind, string startLevelKey, string baseCostKey, string costRateKey)
+        private static CapitalMaterialCost CreateCapitalMaterialCost(IReadOnlyDictionary<string, double> valueByKey, string id, MaterialKind kind)
         {
             return new CapitalMaterialCost(
-                kind, GetIntegerConstant(valueByKey, startLevelKey), GetConstant(valueByKey, baseCostKey), GetConstant(valueByKey, costRateKey));
+                kind,
+                GetIntegerConstant(valueByKey, $"capital_{id}_start_level"),
+                GetConstant(valueByKey, $"capital_{id}_base_cost"),
+                GetConstant(valueByKey, $"capital_{id}_cost_rate"));
         }
 
         private static CapitalConfig CreateCapitalConfig(IReadOnlyDictionary<string, double> valueByKey)
         {
             return new CapitalConfig(
                 GetConstant(valueByKey, CapitalBaseCostKey), GetConstant(valueByKey, CapitalCostRateKey), GetConstant(valueByKey, CapitalPopulationBonusKey),
-                new[]
-                {
-                    CreateCapitalMaterialCost(
-                        valueByKey, MaterialKind.Iron, CapitalIronStartLevelKey, CapitalIronBaseCostKey, CapitalIronCostRateKey),
-                    CreateCapitalMaterialCost(
-                        valueByKey, MaterialKind.Knowledge, CapitalKnowledgeStartLevelKey, CapitalKnowledgeBaseCostKey, CapitalKnowledgeCostRateKey),
-                });
+                MaterialIds.KindById.Select(pair => CreateCapitalMaterialCost(valueByKey, pair.Key, pair.Value)).ToArray());
         }
 
         private static MaterialAmount ToMaterialAmount(FacilityCostDto row)

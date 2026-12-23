@@ -105,12 +105,18 @@ namespace Hexpanse.Game.Map
         [SerializeField, Header("Capital")] private double _capitalBaseCost = 150d;
         [SerializeField] private double _capitalCostRate = 2.5d;
         [SerializeField] private double _capitalPopulationBonus = 0.1d;
-        [SerializeField] private int _capitalIronStartLevel = 5;
-        [SerializeField] private double _capitalIronBaseCost = 30d;
-        [SerializeField] private double _capitalIronCostRate = 2d;
-        [SerializeField] private int _capitalKnowledgeStartLevel = 9;
-        [SerializeField] private double _capitalKnowledgeBaseCost = 60d;
-        [SerializeField] private double _capitalKnowledgeCostRate = 2d;
+        [SerializeField]
+        private List<CapitalMaterialCostSettings> _capitalMaterialCosts = new()
+        {
+            new CapitalMaterialCostSettings(MaterialKind.Wheat, 2, 20d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Wood, 3, 20d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Stone, 4, 30d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Iron, 5, 30d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Fish, 6, 60d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Leather, 7, 90d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Tools, 8, 120d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Knowledge, 9, 60d, 2d),
+        };
         [SerializeField, Header("Facilities")] private double _facilityRefundRate = 0.5d;
         [SerializeField]
         private List<FacilitySettings> _facilitySettings = new()
@@ -207,11 +213,7 @@ namespace Hexpanse.Game.Map
                 CreateDevDevelopmentConfig(),
                 new CapitalConfig(
                     _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus,
-                    new[]
-                    {
-                        new CapitalMaterialCost(MaterialKind.Iron, _capitalIronStartLevel, _capitalIronBaseCost, _capitalIronCostRate),
-                        new CapitalMaterialCost(MaterialKind.Knowledge, _capitalKnowledgeStartLevel, _capitalKnowledgeBaseCost, _capitalKnowledgeCostRate),
-                    }),
+                    _capitalMaterialCosts.ConvertAll(settings => settings.ToCost())),
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats()), _facilityRefundRate),
                 new TileEventConfig(
                     _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,

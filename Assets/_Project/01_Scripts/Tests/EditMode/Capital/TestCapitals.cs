@@ -9,7 +9,13 @@ namespace Hexpanse.Tests.EditMode.Capital
         {
             return new CapitalConfig(150d, 2.5d, populationBonus, new[]
             {
+                new CapitalMaterialCost(MaterialKind.Wheat, 2, 20d, 2d),
+                new CapitalMaterialCost(MaterialKind.Wood, 3, 20d, 2d),
+                new CapitalMaterialCost(MaterialKind.Stone, 4, 30d, 2d),
                 new CapitalMaterialCost(MaterialKind.Iron, 5, 30d, 2d),
+                new CapitalMaterialCost(MaterialKind.Fish, 6, 60d, 2d),
+                new CapitalMaterialCost(MaterialKind.Leather, 7, 90d, 2d),
+                new CapitalMaterialCost(MaterialKind.Tools, 8, 120d, 2d),
                 new CapitalMaterialCost(MaterialKind.Knowledge, 9, 60d, 2d),
             });
         }
