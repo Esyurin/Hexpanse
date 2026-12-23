@@ -35,6 +35,8 @@ namespace Hexpanse.Network
         private const string RivalClaimSecondsKey = "rival_claim_seconds";
         private const string RivalMaxTilesKey = "rival_max_tiles";
         private const string RivalInfluencePerTileKey = "rival_influence_per_tile";
+        private const string DefenseClickCountKey = "defense_click_count";
+        private const string DefenseHoldSecondsKey = "defense_hold_seconds";
         private const string FacilityRefundRateKey = "facility_refund_rate";
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
@@ -199,6 +201,7 @@ namespace Hexpanse.Network
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateInfluenceConfig(valueByKey),
                 CreateRivalConfig(valueByKey),
+                new DefenseConfig(GetIntegerConstant(valueByKey, DefenseClickCountKey), GetConstant(valueByKey, DefenseHoldSecondsKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateCapitalConfig(valueByKey),
                 CreateFacilityConfig(tables.Facilities, tables.FacilityCosts, GetConstant(valueByKey, FacilityRefundRateKey)),

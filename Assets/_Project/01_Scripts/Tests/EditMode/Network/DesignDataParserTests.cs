@@ -62,6 +62,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            Assert.That((data.Defense.RequiredClicks, data.Defense.HoldSeconds), Is.EqualTo((100, 300d)));
             Assert.That((data.Influence.ClaimSeconds, data.Influence.GrowthBase, data.Influence.TileInfluence), Is.EqualTo((60d, 2d, 1d)));
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
@@ -248,6 +249,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("rival_claim_seconds")]
         [TestCase("rival_max_tiles")]
         [TestCase("rival_influence_per_tile")]
+        [TestCase("defense_click_count")]
+        [TestCase("defense_hold_seconds")]
         [TestCase("capital_base_cost")]
         [TestCase("capital_cost_rate")]
         [TestCase("capital_population_bonus")]
@@ -344,6 +347,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("influence_growth_base", 0.5)]
         [TestCase("influence_per_tile", 0)]
         [TestCase("influence_facility_bonus", -1)]
+        [TestCase("defense_click_count", 0)]
+        [TestCase("defense_click_count", 1.5)]
+        [TestCase("defense_hold_seconds", 0)]
         [TestCase("facility_refund_rate", 1.5)]
         [TestCase("rival_count", 1.5)]
         [TestCase("rival_distance", 0)]

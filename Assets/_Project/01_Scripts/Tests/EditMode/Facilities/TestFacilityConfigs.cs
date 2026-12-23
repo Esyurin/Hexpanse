@@ -17,6 +17,11 @@ namespace Hexpanse.Tests.EditMode.Facilities
             return new FacilityStats(kind, baseCost, 1.5d, effect, adjacencyBonus, unlockLevel, materialCosts, materialOutput, terrainBonus);
         }
 
+        private static FacilityStats CreateSpecial(FacilityKind kind, double cost, double influence, double range, int unlockLevel, params MaterialAmount[] materialCosts)
+        {
+            return new FacilityStats(kind, cost, 1d, influence, range, unlockLevel, materialCosts, 0d, 0d);
+        }
+
         public static FacilityStats[] DefaultStats()
         {
             return new[]
@@ -31,6 +36,9 @@ namespace Hexpanse.Tests.EditMode.Facilities
                 Create(FacilityKind.Ranch, 1800d, 3d, 0.25d, 6, 1d, 0d, new MaterialAmount(MaterialKind.Wheat, 200d), new MaterialAmount(MaterialKind.Fish, 60d)),
                 Create(FacilityKind.Smithy, 3500d, 0.05d, 0.25d, 7, 1d, 0d, new MaterialAmount(MaterialKind.Stone, 200d), new MaterialAmount(MaterialKind.Iron, 100d)),
                 Create(FacilityKind.Library, 7500d, 5d, 0.25d, 8, 1d, 0d, new MaterialAmount(MaterialKind.Leather, 120d), new MaterialAmount(MaterialKind.Tools, 80d)),
+                CreateSpecial(FacilityKind.Fortress, 12000d, 2d, 1d, 6, new MaterialAmount(MaterialKind.Wood, 150d), new MaterialAmount(MaterialKind.Stone, 150d), new MaterialAmount(MaterialKind.Iron, 80d)),
+                CreateSpecial(FacilityKind.Lighthouse, 40000d, 1d, 3d, 8, new MaterialAmount(MaterialKind.Wood, 300d), new MaterialAmount(MaterialKind.Tools, 60d)),
+                CreateSpecial(FacilityKind.Pyramid, 150000d, 0.5d, 0d, 10, new MaterialAmount(MaterialKind.Stone, 600d), new MaterialAmount(MaterialKind.Knowledge, 100d)),
             };
         }
 

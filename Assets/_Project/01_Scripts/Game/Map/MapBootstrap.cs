@@ -39,6 +39,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private TerritoryEffectsView _territoryEffects;
         [SerializeField] private TerritoryInfluenceView _influenceView;
+        [SerializeField] private TerritoryRiskView _riskView;
         [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private CapitalUpgradeButton _capitalUpgradeButton;
@@ -86,6 +87,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _rivalClaimSeconds = 30d;
         [SerializeField] private int _rivalMaxTiles = 90;
         [SerializeField] private double _rivalInfluencePerTile = 1.2d;
+        [SerializeField, Header("Defense")] private int _defenseClickCount = 100;
+        [SerializeField] private double _defenseHoldSeconds = 300d;
         [SerializeField, Header("Development")]
         private List<ResourceLevelSettings> _resourceLevels = new()
         {
@@ -131,6 +134,13 @@ namespace Hexpanse.Game.Map
                 new MaterialAmountSettings(MaterialKind.Stone, 200d), new MaterialAmountSettings(MaterialKind.Iron, 100d)),
             new FacilitySettings(FacilityKind.Library, 7500d, 1.5d, 5d, 0.25d, 8, 1d, 0d,
                 new MaterialAmountSettings(MaterialKind.Leather, 120d), new MaterialAmountSettings(MaterialKind.Tools, 80d)),
+            new FacilitySettings(FacilityKind.Fortress, 12000d, 1d, 2d, 1d, 6, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 150d), new MaterialAmountSettings(MaterialKind.Stone, 150d),
+                new MaterialAmountSettings(MaterialKind.Iron, 80d)),
+            new FacilitySettings(FacilityKind.Lighthouse, 40000d, 1d, 1d, 3d, 8, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 300d), new MaterialAmountSettings(MaterialKind.Tools, 60d)),
+            new FacilitySettings(FacilityKind.Pyramid, 150000d, 1d, 0.5d, 0d, 10, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Stone, 600d), new MaterialAmountSettings(MaterialKind.Knowledge, 100d)),
         };
         [SerializeField, Header("Tile Events")] private double _eventIntervalSeconds = 60d;
         [SerializeField] private double _eventDurationSeconds = 30d;
@@ -163,6 +173,7 @@ namespace Hexpanse.Game.Map
         private AutoExpansion _autoExpansion;
         private RivalNations _rivals;
         private TerritoryInfluence _influence;
+        private TerritoryDefense _defense;
         private TileEvents _tileEvents;
 
         private MapConfig CreateDevMapConfig()
@@ -192,6 +203,7 @@ namespace Hexpanse.Game.Map
                     _influenceClaimSeconds, _influenceGrowthBase, _influencePerTile, _influenceFacilityBonus, _influenceCapitalLevelBonus,
                     _influenceCapitalBonusMax, _influenceDefenseRate, _rivalInfluencePerTile),
                 new RivalConfig(_rivalCount, _rivalDistance, _rivalClaimSeconds, _rivalMaxTiles),
+                new DefenseConfig(_defenseClickCount, _defenseHoldSeconds),
                 CreateDevDevelopmentConfig(),
                 new CapitalConfig(
                     _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus,
@@ -252,6 +264,7 @@ namespace Hexpanse.Game.Map
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
                 _rivals = new RivalNations(world, _designData.Rivals, saveData.Rivals, count => UnityEngine.Random.Range(0, count));
                 _influence = new TerritoryInfluence(world, _designData.Influence, _facilities, _capital, saveData.InfluencedTiles);
+                _defense = new TerritoryDefense(world, _influence, _designData.Defense);
                 _tileEvents = new TileEvents(
                     world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
                 _world = world;
@@ -277,6 +290,13 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
+            // 빼앗기고 있는 타일의 클릭은 다른 일이 함께 일어나도 방어로 센다.
+            bool isDefending = _defense.TryClick(coord);
+            if (isDefending)
+            {
+                ShowDefense(coord);
+            }
+
             // 사건은 곧 사라지므로 개발과 인구보다 먼저 해결한다.
             if (_tileEvents.TryResolve(coord, out TileEventReward reward))
             {
@@ -296,7 +316,12 @@ namespace Hexpanse.Game.Map
             // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
             if (_economy.TryClickTile(coord))
             {
-                _populationClick.ShowGain(_economy.PopulationPerClick);
+                // 지키는 동안에는 늘어난 인구 대신 방어한 수를 보여 준다.
+                if (!isDefending)
+                {
+                    _populationClick.ShowGain(_economy.PopulationPerClick);
+                }
+
                 return;
             }
 
@@ -306,6 +331,18 @@ namespace Hexpanse.Game.Map
             {
                 FocusOnTile(coord);
             }
+        }
+
+        private void ShowDefense(HexCoord coord)
+        {
+            if (_influence.GetHoldSeconds(coord) > 0d)
+            {
+                _populationClick.ShowText("방어 완료");
+                _autoSave.RequestImmediateSave();
+                return;
+            }
+
+            _populationClick.ShowText(InfluenceFormat.FormatDefense(_defense.GetClickCount(coord), _defense.RequiredClicks));
         }
 
         // 자동 확장은 짧은 간격으로 이어지므로 따라가지 않는다. 직접 확장하거나 시설을 놓았을 때만 옮긴다.
@@ -349,6 +386,7 @@ namespace Hexpanse.Game.Map
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
             _influenceView.Bind(_influence, _rivals);
+            _riskView.Bind(_influence);
             _milestoneBanner.Bind(_world, milestones);
             _economyHud.Bind(_economy);
             foreach (MaterialHudView materialHud in _materialHuds)
@@ -370,7 +408,7 @@ namespace Hexpanse.Game.Map
             _autoPlaceToggle.Bind(_placement);
             _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
-            _facilityTooltip.Bind(_world, _capital, _facilities, _placement, _influence);
+            _facilityTooltip.Bind(_world, _capital, _facilities, _placement, _influence, _defense);
             _populationClick.Bind(_world);
             _tileEventsView.Bind(_tileEvents);
             _world.RingAdded += OnRingAdded;

@@ -15,7 +15,7 @@ namespace Hexpanse.Network
     public sealed class GameDesignData
     {
         public GameDesignData(
-            MapConfig map, EconomyConfig economy, ExpansionConfig expansion, InfluenceConfig influence, RivalConfig rivals,
+            MapConfig map, EconomyConfig economy, ExpansionConfig expansion, InfluenceConfig influence, RivalConfig rivals, DefenseConfig defense,
             DevelopmentConfig development, CapitalConfig capital, FacilityConfig facilities, TileEventConfig tileEvents, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
         {
             Map = map;
@@ -23,6 +23,7 @@ namespace Hexpanse.Network
             Expansion = expansion;
             Influence = influence;
             Rivals = rivals;
+            Defense = defense;
             Development = development;
             Capital = capital;
             Facilities = facilities;
@@ -36,6 +37,7 @@ namespace Hexpanse.Network
         public ExpansionConfig Expansion { get; }
         public InfluenceConfig Influence { get; }
         public RivalConfig Rivals { get; }
+        public DefenseConfig Defense { get; }
         public DevelopmentConfig Development { get; }
         public CapitalConfig Capital { get; }
         public FacilityConfig Facilities { get; }

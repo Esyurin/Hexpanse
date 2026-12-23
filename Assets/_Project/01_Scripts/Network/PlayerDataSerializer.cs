@@ -110,7 +110,7 @@ namespace Hexpanse.Network
                     return false;
                 }
 
-                influencedTiles.Add(new TileInfluence(new HexCoord(tile.Q, tile.R), tile.Progress));
+                influencedTiles.Add(new TileInfluence(new HexCoord(tile.Q, tile.R), tile.Progress, tile.HoldSeconds));
             }
 
             var rivals = new List<RivalTerritory>();
@@ -149,7 +149,7 @@ namespace Hexpanse.Network
             var influence = new List<TileInfluenceDto>(saveData.InfluencedTiles.Count);
             foreach (TileInfluence tile in saveData.InfluencedTiles)
             {
-                influence.Add(new TileInfluenceDto { Q = tile.Coord.Q, R = tile.Coord.R, Progress = tile.Progress });
+                influence.Add(new TileInfluenceDto { Q = tile.Coord.Q, R = tile.Coord.R, Progress = tile.Progress, HoldSeconds = tile.HoldSeconds });
             }
 
             return JsonConvert.SerializeObject(new PlayerDataDto

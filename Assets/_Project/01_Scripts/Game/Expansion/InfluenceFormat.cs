@@ -26,11 +26,34 @@ namespace Hexpanse.Game.Expansion
                 : $"{progressLine}\n상대의 영향력이 더 강함";
         }
 
-        /// <summary>빼앗기고 있는 내 타일의 영향도와 남은 시간. 영향도가 되돌아가는 중이면 시간은 없다.</summary>
-        public static string FormatAttacked(double progress, double effectiveInfluence, double remainingSeconds)
+        /// <summary>빼앗기고 있는 내 타일의 영향도, 남은 시간, 지키려고 클릭한 수.</summary>
+        public static string FormatAttacked(double progress, double remainingSeconds, int clickCount, int requiredClicks)
         {
-            string progressLine = $"상대의 {FormatProgress(progress)}";
-            return effectiveInfluence > 0d ? $"{progressLine}\n빼앗기기까지 {FormatTime(remainingSeconds)}" : progressLine;
+            return $"{FormatRetreating(progress)}\n빼앗기기까지 {FormatTime(remainingSeconds)}\n클릭으로 {FormatDefense(clickCount, requiredClicks)}";
+        }
+
+        /// <summary>내 타일에 쌓였다가 되돌아가고 있는 상대의 영향도.</summary>
+        public static string FormatRetreating(double progress)
+        {
+            return $"상대의 {FormatProgress(progress)}";
+        }
+
+        /// <summary>지켜 내서 빼앗기지 않는 내 타일의 남은 시간.</summary>
+        public static string FormatHeld(double holdSeconds)
+        {
+            return $"영향도 100% 고정\n{FormatTime(holdSeconds)} 남음";
+        }
+
+        /// <summary>지키려고 클릭한 수.</summary>
+        public static string FormatDefense(int clickCount, int requiredClicks)
+        {
+            return $"방어 {clickCount}/{requiredClicks}";
+        }
+
+        /// <summary>빼앗기고 있는 내 타일의 수와, 가장 먼저 빼앗길 때까지 남은 시간.</summary>
+        public static string FormatRiskNotice(int tileCount, double remainingSeconds)
+        {
+            return $"영토 {tileCount}곳 위험, {FormatTime(remainingSeconds)} 남음";
         }
 
         // 100%면 이미 주인이 바뀌었어야 하므로 반올림하지 않는다.

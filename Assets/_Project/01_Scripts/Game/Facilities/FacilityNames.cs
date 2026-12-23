@@ -21,6 +21,9 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind.Ranch => "목장",
                 FacilityKind.Smithy => "대장간",
                 FacilityKind.Library => "도서관",
+                FacilityKind.Fortress => "요새",
+                FacilityKind.Lighthouse => "등대",
+                FacilityKind.Pyramid => "피라미드",
                 _ => string.Empty,
             };
         }

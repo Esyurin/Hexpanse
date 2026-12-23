@@ -32,6 +32,7 @@ namespace Hexpanse.Game.Facilities
                 FacilityEffectKind.Click => $"클릭 +{EconomyNumberFormat.FormatRateTrimmed(output)}",
                 FacilityEffectKind.IncomeRate => $"수입 +{EconomyNumberFormat.FormatRateTrimmed(output * PercentScale)}%",
                 FacilityEffectKind.ResourceIncome => $"자원 +{EconomyNumberFormat.FormatRateTrimmed(output)}/초",
+                FacilityEffectKind.Influence => $"영향력 +{EconomyNumberFormat.FormatRateTrimmed(output)}",
                 _ => string.Empty,
             };
         }

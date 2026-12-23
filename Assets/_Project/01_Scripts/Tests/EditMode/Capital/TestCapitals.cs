@@ -23,7 +23,7 @@ namespace Hexpanse.Tests.EditMode.Capital
         /// <summary>모든 시설이 해금됐지만 인구 배율은 없는 수도. 수도와 상관없는 규칙을 시험할 때 쓴다.</summary>
         public static NationCapital CreateFullyUnlocked(NationEconomy economy)
         {
-            return new NationCapital(economy, CreateConfig(0d), 8);
+            return new NationCapital(economy, CreateConfig(0d), 11);
         }
     }
 }

@@ -71,6 +71,8 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("q", Required = Required.Always)] public int Q { get; set; }
         [Preserve, JsonProperty("r", Required = Required.Always)] public int R { get; set; }
         [Preserve, JsonProperty("progress", Required = Required.Always)] public double Progress { get; set; }
+        // 고정한 내 타일에만 있다.
+        [Preserve, JsonProperty("hold_seconds", DefaultValueHandling = DefaultValueHandling.Ignore)] public double HoldSeconds { get; set; }
     }
 
     [Preserve]

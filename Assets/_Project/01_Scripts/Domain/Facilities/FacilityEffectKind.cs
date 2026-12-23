@@ -17,5 +17,8 @@
 
         /// <summary>이웃한 자원의 초당 수입.</summary>
         ResourceIncome,
+
+        /// <summary>범위 안의 내 타일마다 더하는 영향력.</summary>
+        Influence,
     }
 }

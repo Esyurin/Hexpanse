@@ -9,7 +9,7 @@ namespace Hexpanse.Network
     public sealed class DesignDataLoader
     {
         // 시설이 4종이던 이전 빌드는 schema 없이 요청해 그때의 형식을 받는다.
-        private const string TablesPath = "/tables?schema=2";
+        private const string TablesPath = "/tables?schema=3";
 
         private readonly IServerTransport _transport;
         private readonly StartupRetry _retry;

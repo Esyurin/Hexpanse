@@ -33,7 +33,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0]), 0.5d));
         }
 
-        [TestCase((FacilityKind)10, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
+        [TestCase((FacilityKind)13, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
         [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
         [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
         [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
@@ -47,6 +47,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, -1d, 1, 0d, 0d, "adjacencyBonus")]
         [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.NaN, 1, 0d, 0d, "adjacencyBonus")]
         [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.PositiveInfinity, 1, 0d, 0d, "adjacencyBonus")]
+        [TestCase(FacilityKind.Fortress, 100d, 1.5d, 1d, 1.5d, 1, 0d, 0d, "adjacencyBonus")]
         [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 0, 0d, 0d, "unlockLevel")]
         [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, -1d, 0d, "materialOutput")]
         [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, double.PositiveInfinity, 0d, "materialOutput")]
@@ -98,7 +99,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(1, FacilityKind.Farm)]
         [TestCase(3, FacilityKind.Market, FacilityKind.Farm)]
         [TestCase(4, FacilityKind.Farm, FacilityKind.Mine, FacilityKind.Temple)]
-        [TestCase(1, (FacilityKind)10)]
+        [TestCase(1, (FacilityKind)13)]
         public void GetRequiredCapitalLevel_ReturnsHighestUnlockLevel(int expected, params FacilityKind[] kinds)
         {
             var placedFacilities = kinds.Select((kind, index) => new PlacedFacility(new HexCoord(index + 1, 0), kind));
@@ -108,7 +109,8 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
         [TestCase(2, FacilityKind.Lumberyard, FacilityKind.Temple)]
         [TestCase(4, FacilityKind.Mine)]
-        [TestCase(8, FacilityKind.Library)]
+        [TestCase(8, FacilityKind.Library, FacilityKind.Lighthouse)]
+        [TestCase(10, FacilityKind.Pyramid)]
         [TestCase(9)]
         public void GetUnlockedAt_ReturnsKindsOfThatLevel(int capitalLevel, params FacilityKind[] expected)
         {

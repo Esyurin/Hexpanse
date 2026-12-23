@@ -133,7 +133,10 @@ namespace Hexpanse.Domain.Events
 
         private void Begin()
         {
-            HexCoord[] facilityTiles = _facilities.GetPlacedFacilities().Select(facility => facility.Coord).ToArray();
+            HexCoord[] facilityTiles = _facilities.GetPlacedFacilities()
+                .Where(facility => !_facilities.GetStats(facility.Kind).IsSpecial)
+                .Select(facility => facility.Coord)
+                .ToArray();
             bool isStorm = facilityTiles.Length > 0 && _rollUnit() < _config.StormChance;
             HexCoord[] candidates = isStorm ? facilityTiles : _world.OwnedTiles.Where(coord => !_world.IsCapital(coord)).ToArray();
 

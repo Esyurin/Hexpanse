@@ -18,6 +18,8 @@ namespace Hexpanse.Domain.Expansion
         private readonly NationFacilities _facilities;
         private readonly NationCapital _capital;
         private readonly Dictionary<HexCoord, ContestedTile> _tiles = new();
+        private readonly Dictionary<HexCoord, double> _holdSecondsByCoord = new();
+        private readonly List<HexCoord> _heldCoords = new();
         private readonly List<HexCoord> _completed = new();
         private bool _isDirty = true;
 
@@ -38,6 +40,11 @@ namespace Hexpanse.Domain.Expansion
                 {
                     tile.Progress = saved.Progress;
                 }
+
+                if (saved.HoldSeconds > 0d && !double.IsInfinity(saved.HoldSeconds) && _world.IsOwned(saved.Coord))
+                {
+                    Hold(saved.Coord, saved.HoldSeconds);
+                }
             }
 
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
@@ -54,7 +61,7 @@ namespace Hexpanse.Domain.Expansion
         {
             if (_world.IsOwned(coord))
             {
-                return _config.GetTileInfluence(_facilities.TryGetFacility(coord, out _), _capital.Level);
+                return _config.GetTileInfluence(_facilities.TryGetFacility(coord, out _), _capital.Level) + _facilities.GetInfluenceBonus(coord);
             }
 
             return _world.GetRival(coord).HasValue ? _config.RivalTileInfluence : 0d;
@@ -84,7 +91,7 @@ namespace Hexpanse.Domain.Expansion
         public double GetRemainingSeconds(HexCoord coord)
         {
             double effectiveInfluence = GetEffectiveInfluence(coord);
-            return effectiveInfluence > 0d
+            return effectiveInfluence > 0d && !IsHeld(coord)
                 ? (1d - GetProgress(coord)) * _config.GetClaimSeconds(effectiveInfluence)
                 : double.PositiveInfinity;
         }
@@ -95,7 +102,44 @@ namespace Hexpanse.Domain.Expansion
             return _tiles.TryGetValue(coord, out ContestedTile tile) ? tile.Attacker : null;
         }
 
-        /// <summary>영향도가 0보다 큰 타일을 모두 담는다. 기존 내용은 지운다.</summary>
+        /// <summary>다른 국가의 영향력이 더 강해 빼앗기고 있는 내 타일인지 알린다. 고정한 타일은 아니다.</summary>
+        public bool IsAtRisk(HexCoord coord)
+        {
+            return _world.IsOwned(coord) && GetEffectiveInfluence(coord) > 0d && !IsHeld(coord);
+        }
+
+        /// <summary>빼앗기고 있는 내 타일을 먼저 빼앗길 순서로 담는다. 기존 내용은 지운다.</summary>
+        public void CopyTilesAtRiskTo(List<HexCoord> results)
+        {
+            Refresh();
+            results.Clear();
+            results.AddRange(_tiles.Keys.Where(IsAtRisk).OrderBy(GetRemainingSeconds));
+        }
+
+        /// <summary>상대의 영향도를 지우고, 그 시간 동안 내 타일을 빼앗기지 않게 한다.</summary>
+        public void Hold(HexCoord coord, double seconds)
+        {
+            _holdSecondsByCoord[coord] = seconds;
+            if (_tiles.TryGetValue(coord, out ContestedTile tile))
+            {
+                tile.Progress = 0d;
+            }
+        }
+
+        /// <summary>그 타일을 빼앗기지 않는 남은 시간. 고정하지 않았으면 0이다.</summary>
+        public double GetHoldSeconds(HexCoord coord)
+        {
+            return _holdSecondsByCoord.TryGetValue(coord, out double seconds) ? seconds : 0d;
+        }
+
+        /// <summary>고정한 내 타일을 모두 담는다. 기존 내용은 지운다.</summary>
+        public void CopyHeldTilesTo(List<HexCoord> results)
+        {
+            results.Clear();
+            results.AddRange(_holdSecondsByCoord.Keys);
+        }
+
+        /// <summary>영향도가 0보다 크거나 고정한 타일을 모두 담는다. 기존 내용은 지운다.</summary>
         public void CopyTo(List<TileInfluence> results)
         {
             results.Clear();
@@ -106,6 +150,12 @@ namespace Hexpanse.Domain.Expansion
                     results.Add(new TileInfluence(pair.Key, pair.Value.Progress));
                 }
             }
+
+            // 고정한 타일의 영향도는 언제나 0이라 위에서 담지 않는다.
+            foreach (KeyValuePair<HexCoord, double> pair in _holdSecondsByCoord)
+            {
+                results.Add(new TileInfluence(pair.Key, 0d, pair.Value));
+            }
         }
 
         public void Advance(double elapsedSeconds)
@@ -115,6 +165,11 @@ namespace Hexpanse.Domain.Expansion
             foreach (KeyValuePair<HexCoord, ContestedTile> pair in _tiles)
             {
                 ContestedTile tile = pair.Value;
+                if (IsHeld(pair.Key))
+                {
+                    continue;
+                }
+
                 tile.Progress = Math.Max(0d, tile.Progress + (elapsedSeconds * GetProgressPerSecond(tile)));
                 if (tile.Progress >= 1d)
                 {
@@ -122,10 +177,35 @@ namespace Hexpanse.Domain.Expansion
                 }
             }
 
+            AdvanceHolds(elapsedSeconds);
+
             // 주인이 바뀌면 이웃의 영향력도 바뀌므로 모두 올린 뒤에 바꾼다.
             foreach (HexCoord coord in _completed)
             {
                 ChangeOwner(coord);
+            }
+        }
+
+        private bool IsHeld(HexCoord coord)
+        {
+            return _holdSecondsByCoord.ContainsKey(coord);
+        }
+
+        private void AdvanceHolds(double elapsedSeconds)
+        {
+            // 돌면서 값을 바꿀 수 없어 좌표를 먼저 옮긴다.
+            CopyHeldTilesTo(_heldCoords);
+            foreach (HexCoord coord in _heldCoords)
+            {
+                double remainingSeconds = _holdSecondsByCoord[coord] - elapsedSeconds;
+                if (remainingSeconds > 0d)
+                {
+                    _holdSecondsByCoord[coord] = remainingSeconds;
+                }
+                else
+                {
+                    _holdSecondsByCoord.Remove(coord);
+                }
             }
         }
 

@@ -40,6 +40,8 @@
                     { ""key"": ""rival_claim_seconds"", ""value"": 30 },
                     { ""key"": ""rival_max_tiles"", ""value"": 90 },
                     { ""key"": ""rival_influence_per_tile"", ""value"": 1.2 },
+                    { ""key"": ""defense_click_count"", ""value"": 100 },
+                    { ""key"": ""defense_hold_seconds"", ""value"": 300 },
                     { ""key"": ""milestone_tiles_1"", ""value"": 25 },
                     { ""key"": ""milestone_tiles_2"", ""value"": 50 },
                     { ""key"": ""milestone_tiles_3"", ""value"": 100 },
@@ -60,7 +62,10 @@
                     { ""id"": ""fishery"", ""base_cost"": 900, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0, ""unlock_level"": 5, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0.5 },
                     { ""id"": ""ranch"", ""base_cost"": 1800, ""cost_rate"": 1.5, ""effect_value"": 3, ""adj_value"": 0.25, ""unlock_level"": 6, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
                     { ""id"": ""smithy"", ""base_cost"": 3500, ""cost_rate"": 1.5, ""effect_value"": 0.05, ""adj_value"": 0.25, ""unlock_level"": 7, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
-                    { ""id"": ""library"", ""base_cost"": 7500, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0.25, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 }
+                    { ""id"": ""library"", ""base_cost"": 7500, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0.25, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
+                    { ""id"": ""fortress"", ""base_cost"": 12000, ""cost_rate"": 1, ""effect_value"": 2, ""adj_value"": 1, ""unlock_level"": 6, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""lighthouse"", ""base_cost"": 40000, ""cost_rate"": 1, ""effect_value"": 1, ""adj_value"": 3, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""pyramid"", ""base_cost"": 150000, ""cost_rate"": 1, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 10, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 }
                 ],
                 ""facility_costs"": [
                     { ""facility_id"": ""temple"", ""material"": ""wood"", ""amount"": 30 },
@@ -77,7 +82,14 @@
                     { ""facility_id"": ""smithy"", ""material"": ""iron"", ""amount"": 100 },
                     { ""facility_id"": ""smithy"", ""material"": ""stone"", ""amount"": 200 },
                     { ""facility_id"": ""library"", ""material"": ""leather"", ""amount"": 120 },
-                    { ""facility_id"": ""library"", ""material"": ""tools"", ""amount"": 80 }
+                    { ""facility_id"": ""library"", ""material"": ""tools"", ""amount"": 80 },
+                    { ""facility_id"": ""fortress"", ""material"": ""wood"", ""amount"": 150 },
+                    { ""facility_id"": ""fortress"", ""material"": ""stone"", ""amount"": 150 },
+                    { ""facility_id"": ""fortress"", ""material"": ""iron"", ""amount"": 80 },
+                    { ""facility_id"": ""lighthouse"", ""material"": ""wood"", ""amount"": 300 },
+                    { ""facility_id"": ""lighthouse"", ""material"": ""tools"", ""amount"": 60 },
+                    { ""facility_id"": ""pyramid"", ""material"": ""stone"", ""amount"": 600 },
+                    { ""facility_id"": ""pyramid"", ""material"": ""knowledge"", ""amount"": 100 }
                 ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },

@@ -51,7 +51,7 @@ namespace Hexpanse.Network
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
 
-        /// <summary>주인이 바뀌고 있는 타일의 영향도. 0%인 타일은 없다.</summary>
+        /// <summary>주인이 바뀌고 있는 타일의 영향도와, 고정한 내 타일의 남은 시간. 둘 다 0인 타일은 없다.</summary>
         public IReadOnlyList<TileInfluence> InfluencedTiles { get; }
 
         /// <summary>다른 국가의 수도와 타일. 다른 국가가 없던 때의 저장 데이터면 비어 있다.</summary>

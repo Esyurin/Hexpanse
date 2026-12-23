@@ -189,13 +189,13 @@ namespace Hexpanse.Tests.EditMode.Network
                 new[] { new MaterialAmount(MaterialKind.Wheat, 12.5d), new MaterialAmount(MaterialKind.Iron, 4d), new MaterialAmount(MaterialKind.Knowledge, 7d) }, 3,
                 new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
                 new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) },
-                new[] { new TileInfluence(new HexCoord(2, -1), 0.25d) },
+                new[] { new TileInfluence(new HexCoord(2, -1), 0.25d), new TileInfluence(new HexCoord(1, -1), 0d, 120d) },
                 new[] { new RivalTerritory(new HexCoord(8, 0), new[] { new HexCoord(8, 0), new HexCoord(7, 0) }) }, true, false);
 
             Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
                 "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"capital_level\":3,\"wheat\":12.5,\"iron\":4.0,\"wood\":0.0,\"stone\":0.0,\"fish\":0.0,\"leather\":0.0,\"tools\":0.0,\"knowledge\":7.0,\"map\":{\"seed\":-5,\"radius\":4}," +
                 "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[{\"q\":1,\"r\":-1,\"level\":2}],\"facilities\":[{\"type\":\"farm\",\"q\":0,\"r\":1},{\"type\":\"market\",\"q\":-1,\"r\":0}]," +
-                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25}],\"rivals\":[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[{\"q\":8,\"r\":0},{\"q\":7,\"r\":0}]}],\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
+                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25},{\"q\":1,\"r\":-1,\"progress\":0.0,\"hold_seconds\":120.0}],\"rivals\":[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[{\"q\":8,\"r\":0},{\"q\":7,\"r\":0}]}],\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
         }
 
         [Test]
@@ -290,7 +290,7 @@ namespace Hexpanse.Tests.EditMode.Network
             var restoredDevelopment = new ResourceDevelopment(restoredWorld, restoredEconomy, TestDevelopmentConfigs.Default(), loaded.DevelopedTiles);
             var restored = new NationFacilities(restoredWorld, restoredEconomy, restoredDevelopment, TestCapitals.CreateFullyUnlocked(restoredEconomy), TestFacilityConfigs.Default(), loaded.PlacedFacilities);
 
-            Assert.That(loaded.CapitalLevel, Is.EqualTo(8));
+            Assert.That(loaded.CapitalLevel, Is.EqualTo(11));
             Assert.That(loaded.Materials, Is.EqualTo(economy.Materials.GetAmounts()));
             Assert.That(loaded.GetMaterial(MaterialKind.Wood), Is.EqualTo(1000000d - 30d - 40d));
             Assert.That(loaded.GetMaterial(MaterialKind.Stone), Is.EqualTo(1000000d - 20d - 60d));
