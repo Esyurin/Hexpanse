@@ -71,6 +71,34 @@ namespace Hexpanse.Tests.EditMode.Rivals
             Assert.That(_facilities.GetPlacedFacilities(), Is.Empty);
         }
 
+        // 내 타일과 빈 타일을 가리지 않고 주변 6칸이 함께 넘어간다.
+        [Test]
+        public void Rebellion_WhenIgnored_TakesEveryNeighbor()
+        {
+            var center = new HexCoord(2, 0);
+            Start(new[] { center, s_east, new HexCoord(3, -1) }, Array.Empty<HexCoord>());
+
+            IgnoreRebellion();
+
+            Assert.That(GetRebelTiles(), Is.EquivalentTo(center.Neighbors().Append(center)));
+            Assert.That(_world.OwnedTiles, Is.EquivalentTo(new[] { HexCoord.Zero }));
+        }
+
+        [Test]
+        public void Rebellion_WhenIgnored_SkipsProtectedNeighbors()
+        {
+            HexCoord[] neighbors = s_east.Neighbors().Where(coord => coord != HexCoord.Zero).ToArray();
+            Start(new[] { s_east, neighbors[0] }, Array.Empty<HexCoord>());
+            _influence.Hold(neighbors[0], 300d);
+            Assert.That(_world.TryAddRival(neighbors[1], Array.Empty<HexCoord>()), Is.True);
+
+            IgnoreRebellion();
+
+            Assert.That(GetRebelTiles(), Is.EquivalentTo(neighbors.Skip(2).Append(s_east)));
+            Assert.That(_world.OwnedTiles, Is.EquivalentTo(new[] { HexCoord.Zero, neighbors[0] }));
+            Assert.That(_world.GetRival(neighbors[1]), Is.EqualTo(0));
+        }
+
         [Test]
         public void Rebellion_OnHeldTile_TakesNothing()
         {
@@ -108,10 +136,10 @@ namespace Hexpanse.Tests.EditMode.Rivals
 
             IgnoreRebellion();
             _rebels.Advance(59d);
-            Assert.That(GetRebelTiles(), Has.Length.EqualTo(1));
+            Assert.That(GetRebelTiles(), Has.Length.EqualTo(6));
 
             _rebels.Advance(1d);
-            Assert.That(GetRebelTiles(), Has.Length.EqualTo(2));
+            Assert.That(GetRebelTiles(), Has.Length.EqualTo(7));
         }
 
         [Test]

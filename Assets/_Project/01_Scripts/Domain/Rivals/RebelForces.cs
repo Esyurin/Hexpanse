@@ -7,7 +7,7 @@ using Hexpanse.Domain.Map;
 namespace Hexpanse.Domain.Rivals
 {
     /// <summary>
-    /// 진압하지 못한 반란의 타일을 반란군에 넘기고, 정해진 간격으로 이웃한 타일을 하나씩 얻게 한다. 되찾는 일은 TerritoryInfluence가 한다.
+    /// 진압하지 못한 반란의 타일과 그 주변 타일을 반란군에 넘기고, 정해진 간격으로 이웃한 타일을 하나씩 얻게 한다. 되찾는 일은 TerritoryInfluence가 한다.
     /// </summary>
     public sealed class RebelForces
     {
@@ -48,9 +48,19 @@ namespace Hexpanse.Domain.Rivals
                 _waitedSeconds = 0d;
             }
 
-            if (CanTake(coord))
+            // 방어해서 고정한 타일의 반란은 주변으로도 번지지 않는다.
+            if (!CanTake(coord))
             {
-                Take(coord);
+                return;
+            }
+
+            Take(coord);
+            foreach (HexCoord neighbor in coord.Neighbors())
+            {
+                if (CanTake(neighbor))
+                {
+                    Take(neighbor);
+                }
             }
         }
 

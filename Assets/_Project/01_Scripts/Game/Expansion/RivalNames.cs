@@ -7,7 +7,7 @@ namespace Hexpanse.Game.Expansion
     /// </summary>
     internal static class RivalNames
     {
-        private static readonly string[] s_names = { "붉은 왕국", "보라 왕국" };
+        private static readonly string[] s_names = { "검은 왕국", "보라 왕국" };
 
         public static string GetName(int rival)
         {

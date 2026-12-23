@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: TileRivalRed
-  m_Shader: {fileID: 4800000, guid: 6680d1c96099f1a4c95ccbc9e59a70ca, type: 3}
+  m_Name: BorderRivalBlack
+  m_Shader: {fileID: 4800000, guid: 568c985e5d3c451429524f3852fb972c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -24,16 +24,9 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _StateGlow: 0.6
-    - _StateRim: 0.7
-    - _StateRimWidth: 0.03
-    - _StateTint: 0.42
+    m_Floats: []
     m_Colors:
-    - _DirtColor: {r: 0.5, g: 0.36999997, b: 0.24999997, a: 1}
-    - _DirtDarkColor: {r: 0.35999998, g: 0.25999996, b: 0.18999997, a: 1}
-    - _GrassColor: {r: 0.41999996, g: 0.6, b: 0.26999995, a: 1}
-    - _GrassDarkColor: {r: 0.31999996, g: 0.5, b: 0.23999995, a: 1}
-    - _StateColor: {r: 0.86, g: 0.13, b: 0.1, a: 1}
+    - _SideColor: {r: 0.2, g: 0.19, b: 0.18, a: 1}
+    - _TopColor: {r: 0.82, g: 0.8, b: 0.76, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
