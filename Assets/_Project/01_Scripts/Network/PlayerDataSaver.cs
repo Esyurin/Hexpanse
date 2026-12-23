@@ -10,6 +10,7 @@ namespace Hexpanse.Network
     public sealed class PlayerDataSaver
     {
         private const string PlayerPath = "/player";
+        private const string ResetPath = "/player/reset";
         private const double SaveIntervalSeconds = 30d;
         private const double RetryIntervalSeconds = 10d;
         private const double FinalSaveTimeLimitSeconds = 10d;
@@ -25,6 +26,9 @@ namespace Hexpanse.Network
         // 기다리는 마지막 저장이 있을 때만 값이 있다.
         private UniTaskCompletionSource<bool> _finalSave;
         private double _finalSaveDeadlineSeconds;
+        // 처음부터 다시 시작하는 요청이 끝나지 않았을 때만 값이 있다.
+        private UniTaskCompletionSource<bool> _reset;
+        private bool _isResetSent;
 
         /// <param name="captureState">요청을 보내는 순간의 게임 상태를 담는 함수</param>
         public PlayerDataSaver(AuthSession session, IClock clock, Func<PlayerSaveData> captureState)
@@ -57,6 +61,7 @@ namespace Hexpanse.Network
         {
             _stopSource.Cancel();
             _finalSave?.TrySetCanceled();
+            _reset?.TrySetCanceled();
         }
 
         private void CompleteFinalSave(bool isSaved)
@@ -124,6 +129,43 @@ namespace Hexpanse.Network
             }
         }
 
+        private async UniTaskVoid SendResetAsync()
+        {
+            _isResetSent = true;
+            ServerResponse response = await _session.PostJsonAsync(ResetPath, "{}", _stopSource.Token);
+            if (_stopSource.IsCancellationRequested)
+            {
+                return;
+            }
+
+            if (response.IsUnauthorized)
+            {
+                Stop();
+                return;
+            }
+
+            UniTaskCompletionSource<bool> reset = _reset;
+            _reset = null;
+            _isResetSent = false;
+            if (response.IsSuccess)
+            {
+                // 지금의 진행을 다시 저장하면 초기화한 데이터를 덮어쓴다.
+                Stop();
+            }
+
+            reset.TrySetResult(response.IsSuccess);
+        }
+
+        /// <summary>
+        /// 서버의 진행을 지우고 처음 상태로 되돌린다. 진행 중인 저장이 끝난 뒤에 보내고, 그동안 새로 저장하지 않는다.
+        /// 성공하면 더 저장하지 않으며, 실패하면 저장을 이어 가고 false를 돌려준다. 세션이 끝나거나 멈추면 취소된다.
+        /// </summary>
+        public UniTask<bool> ResetProgressAsync()
+        {
+            _reset = new UniTaskCompletionSource<bool>();
+            return _reset.Task;
+        }
+
         /// <summary>
         /// 로그아웃하기 전에 최신 상태를 저장한다. 진행 중인 요청을 기다리는 시간까지 합쳐 10초 안에 저장하지 못하면
         /// false를 돌려준다 (PlayerData FR-008). 세션이 끝나거나 멈추면 취소된다.
@@ -155,6 +197,16 @@ namespace Hexpanse.Network
 
             if (_isSaving)
             {
+                return;
+            }
+
+            if (_reset != null)
+            {
+                if (!_isResetSent)
+                {
+                    SendResetAsync().Forget();
+                }
+
                 return;
             }
 

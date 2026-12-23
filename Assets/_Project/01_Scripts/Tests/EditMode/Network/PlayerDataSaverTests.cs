@@ -448,5 +448,73 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(finalSave.Status, Is.EqualTo(UniTaskStatus.Canceled));
             Assert.That(_failureStates, Is.Empty);
         }
+
+        [Test]
+        public void ResetProgressAsync_WhenSucceeded_StopsSaving()
+        {
+            ChangePopulation(5d);
+            UniTask<bool> reset = _saver.ResetProgressAsync();
+
+            _saver.Tick();
+            ChangePopulation(6d);
+            TickAfter(60d);
+
+            Assert.That(reset.GetAwaiter().GetResult(), Is.True);
+            Assert.That(_transport.LastPath, Is.EqualTo("/player/reset"));
+            Assert.That(SaveCount, Is.Zero);
+        }
+
+        [Test]
+        public void ResetProgressAsync_WhileSaving_WaitsAndBlocksNewSaves()
+        {
+            UniTaskCompletionSource<ServerResponse> heldSave = _transport.HoldNextResponse();
+            Expand(1);
+            _saver.Tick();
+            UniTaskCompletionSource<ServerResponse> heldReset = _transport.HoldNextResponse();
+            UniTask<bool> reset = _saver.ResetProgressAsync();
+
+            TickAfter(60d);
+            Assert.That(_transport.LastPath, Is.EqualTo(PlayerPath));
+
+            heldSave.TrySetResult(s_ok);
+            Expand(2);
+            _saver.Tick();
+            TickAfter(60d);
+            Assert.That(_transport.LastPath, Is.EqualTo("/player/reset"));
+            Assert.That(_transport.Paths.Count(path => path == "/player/reset"), Is.EqualTo(1));
+            Assert.That(SaveCount, Is.EqualTo(1));
+
+            heldReset.TrySetResult(s_ok);
+            Assert.That(reset.GetAwaiter().GetResult(), Is.True);
+        }
+
+        [Test]
+        public void ResetProgressAsync_WhenFailed_ResumesSavingAndCanRetry()
+        {
+            _transport.Enqueue(new ServerResponse(503, string.Empty));
+            UniTask<bool> failed = _saver.ResetProgressAsync();
+            _saver.Tick();
+            Assert.That(failed.GetAwaiter().GetResult(), Is.False);
+
+            Expand(1);
+            _saver.Tick();
+            Assert.That(SaveCount, Is.EqualTo(1));
+
+            UniTask<bool> retried = _saver.ResetProgressAsync();
+            _saver.Tick();
+            Assert.That(retried.GetAwaiter().GetResult(), Is.True);
+        }
+
+        [Test]
+        public void ResetProgressAsync_WhenStopped_IsCanceled()
+        {
+            _transport.HoldNextResponse();
+            UniTask<bool> reset = _saver.ResetProgressAsync();
+            _saver.Tick();
+
+            _saver.Stop();
+
+            Assert.That(reset.Status, Is.EqualTo(UniTaskStatus.Canceled));
+        }
     }
 }
