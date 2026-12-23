@@ -24,11 +24,16 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _ownedMaterial;
         [SerializeField] private Material _placeableMaterial;
 
-        [Header("Marker Materials")]
-        [SerializeField] private Material _capitalMarkerMaterial;
-        [SerializeField] private Material _tier1MarkerMaterial;
-        [SerializeField] private Material _tier2MarkerMaterial;
-        [SerializeField] private Material _tier3MarkerMaterial;
+        [Header("Icons")]
+        [SerializeField] private Transform _cameraTransform;
+        [SerializeField] private Sprite _capitalIcon;
+        [SerializeField] private Sprite _woodIcon;
+        [SerializeField] private Sprite _stoneIcon;
+        [SerializeField] private Sprite _goldIcon;
+        [SerializeField] private Sprite _farmIcon;
+        [SerializeField] private Sprite _templeIcon;
+        [SerializeField] private Sprite _marketIcon;
+        [SerializeField] private Sprite _mineIcon;
 
         private readonly Dictionary<HexCoord, HexTileView> _tiles = new();
         private readonly HashSet<HexCoord> _highlighted = new();
@@ -59,6 +64,7 @@ namespace Hexpanse.Game.Map
 
             expansion.ClaimableTilesChanged += RefreshHighlights;
             placement.Changed += RefreshHighlights;
+            facilities.FacilityPlaced += RefreshIcon;
             world.TileClaimed += OnTileClaimed;
             world.RingAdded += OnRingAdded;
         }
@@ -87,7 +93,8 @@ namespace Hexpanse.Game.Map
             // Map 오브젝트가 원점·회전 0·스케일 1이라는 씬 구성 계약을 전제로 한다.
             HexTileView tile = Instantiate(_tilePrefab, HexLayout.ToWorld(coord, _tileSize), Quaternion.identity, transform);
             tile.name = $"Tile {coord}";
-            tile.Initialize(coord, _tileMesh, GetMarkerMaterial(coord));
+            tile.Initialize(coord, _tileMesh, _cameraTransform.rotation);
+            tile.SetIcon(GetIcon(coord));
             tile.SetBaseMaterial(GetBaseMaterial(coord));
             _tiles.Add(coord, tile);
         }
@@ -95,6 +102,11 @@ namespace Hexpanse.Game.Map
         private void RefreshBaseMaterial(HexCoord coord)
         {
             _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
+        }
+
+        private void RefreshIcon(HexCoord coord)
+        {
+            _tiles[coord].SetIcon(GetIcon(coord));
         }
 
         // 배치 모드에서는 놓을 수 있는 타일만, 평소에는 지금 얻을 수 있는 타일만 강조한다 (Facility Spec 5.3).
@@ -148,19 +160,32 @@ namespace Hexpanse.Game.Map
             return isHighlighted ? _expandableMaterial : _defaultMaterial;
         }
 
-        private Material GetMarkerMaterial(HexCoord coord)
+        // 수도, 시설, 자원은 한 타일에 함께 있을 수 없다. 아무것도 없으면 null을 돌려준다.
+        private Sprite GetIcon(HexCoord coord)
         {
             if (_world.IsCapital(coord))
             {
-                return _capitalMarkerMaterial;
+                return _capitalIcon;
+            }
+
+            if (_facilities.TryGetFacility(coord, out FacilityKind kind))
+            {
+                return kind switch
+                {
+                    FacilityKind.Farm => _farmIcon,
+                    FacilityKind.Temple => _templeIcon,
+                    FacilityKind.Market => _marketIcon,
+                    FacilityKind.Mine => _mineIcon,
+                    _ => null,
+                };
             }
 
             _world.TryGetTile(coord, out ResourceTier tier);
             return tier switch
             {
-                ResourceTier.Tier1 => _tier1MarkerMaterial,
-                ResourceTier.Tier2 => _tier2MarkerMaterial,
-                ResourceTier.Tier3 => _tier3MarkerMaterial,
+                ResourceTier.Tier1 => _woodIcon,
+                ResourceTier.Tier2 => _stoneIcon,
+                ResourceTier.Tier3 => _goldIcon,
                 _ => null,
             };
         }
@@ -172,6 +197,7 @@ namespace Hexpanse.Game.Map
             {
                 _expansion.ClaimableTilesChanged -= RefreshHighlights;
                 _placement.Changed -= RefreshHighlights;
+                _facilities.FacilityPlaced -= RefreshIcon;
                 _world.TileClaimed -= OnTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }

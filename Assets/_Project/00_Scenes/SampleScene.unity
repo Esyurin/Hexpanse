@@ -4146,7 +4146,7 @@ MonoBehaviour:
   _mapView: {fileID: 1575495929}
   _cameraTransform: {fileID: 330585546}
   _labelPrefab: {fileID: 3909092190380162626, guid: 5ef99a8f1cb28834089f7b3c03d87bd4, type: 3}
-  _labelOffset: {x: 0, y: 0.75, z: -0.25}
+  _labelOffset: {x: 0, y: 0.64, z: -0.24}
   _developableColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   _defaultColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!4 &756418073
@@ -9048,54 +9048,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1552496049}
   m_CullTransparentMesh: 1
---- !u!1 &1555298329
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1555298331}
-  - component: {fileID: 1555298330}
-  m_Layer: 0
-  m_Name: FacilityLabels
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1555298330
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1555298329}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 11ae51c8a9f096c4095da7e8a2a94577, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Facilities.FacilityLabelsView
-  _mapView: {fileID: 1575495929}
-  _cameraTransform: {fileID: 330585546}
-  _labelPrefab: {fileID: 3909092190380162626, guid: 5ef99a8f1cb28834089f7b3c03d87bd4, type: 3}
-  _labelOffset: {x: 0, y: 0.75, z: -0.25}
---- !u!4 &1555298331
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1555298329}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1564722642
 GameObject:
   m_ObjectHideFlags: 0
@@ -9349,7 +9301,6 @@ MonoBehaviour:
   _territoryEffects: {fileID: 1319107535}
   _milestoneBanner: {fileID: 1420454461}
   _developmentLabels: {fileID: 756418072}
-  _facilityLabels: {fileID: 1555298330}
   _facilityBuyButtons:
   - {fileID: 1577690633}
   - {fileID: 2029969476}
@@ -9490,10 +9441,15 @@ MonoBehaviour:
   _expandableMaterial: {fileID: 2100000, guid: 5f8437d1786ea7945b085b4536f5f6f7, type: 2}
   _ownedMaterial: {fileID: 2100000, guid: dbe7b74a07d28c64caf6980501a877f7, type: 2}
   _placeableMaterial: {fileID: 2100000, guid: 6c3daf6f3d294fd4986e24775093ee07, type: 2}
-  _capitalMarkerMaterial: {fileID: 2100000, guid: c42ad6b511b942443869bde1689211e4, type: 2}
-  _tier1MarkerMaterial: {fileID: 2100000, guid: 40955a02716d78d419400add6db4ae4b, type: 2}
-  _tier2MarkerMaterial: {fileID: 2100000, guid: 2ec66ed3b7aef0e498624e620063d4dd, type: 2}
-  _tier3MarkerMaterial: {fileID: 2100000, guid: f8699536bc7be0743b6afc47d4ed44a3, type: 2}
+  _cameraTransform: {fileID: 330585546}
+  _capitalIcon: {fileID: 21300000, guid: 3de26dc3593ca804ca5a8fe1374972d4, type: 3}
+  _woodIcon: {fileID: 21300000, guid: 101de9b13688cf44cb955d48eab6987a, type: 3}
+  _stoneIcon: {fileID: 21300000, guid: 1a2c8df41b5e407449901242f514e4f1, type: 3}
+  _goldIcon: {fileID: 21300000, guid: 59502ec7417163e4397bfaee6c0dc0ae, type: 3}
+  _farmIcon: {fileID: 21300000, guid: 7cc46b271d43ebd4db0fb781d5f09bb4, type: 3}
+  _templeIcon: {fileID: 21300000, guid: 5f28ee474930792489e0cbdb44dc9924, type: 3}
+  _marketIcon: {fileID: 21300000, guid: 9ec35c1516349db4eb306160e853dc09, type: 3}
+  _mineIcon: {fileID: 21300000, guid: aa8fa20837202344aad0095517d53bc4, type: 3}
 --- !u!4 &1575495930
 Transform:
   m_ObjectHideFlags: 0
@@ -11434,7 +11390,6 @@ SceneRoots:
   - {fileID: 832575519}
   - {fileID: 1575495930}
   - {fileID: 756418073}
-  - {fileID: 1555298331}
   - {fileID: 1084194811}
   - {fileID: 1318924257}
   - {fileID: 1319107536}
