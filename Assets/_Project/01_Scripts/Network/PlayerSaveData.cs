@@ -17,7 +17,8 @@ namespace Hexpanse.Network
         public PlayerSaveData(
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
-            IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
+            IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
+            bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -28,6 +29,7 @@ namespace Hexpanse.Network
             CapitalLevel = capitalLevel;
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
+            InfluencedTiles = influencedTiles;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
         }
@@ -46,6 +48,10 @@ namespace Hexpanse.Network
 
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
+
+        /// <summary>점령되지 않은 타일의 영향도. 0%인 타일은 없다.</summary>
+        public IReadOnlyList<TileInfluence> InfluencedTiles { get; }
+
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
 
@@ -57,12 +63,14 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            FacilityPlacement placement, AutoExpansion autoExpansion)
+            TerritoryInfluence influence, FacilityPlacement placement, AutoExpansion autoExpansion)
         {
+            var influencedTiles = new List<TileInfluence>();
+            influence.CopyTo(influencedTiles);
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
-                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }
 }

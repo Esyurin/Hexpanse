@@ -5,6 +5,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
@@ -45,7 +46,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private PlayerSaveData CaptureState()
         {
-            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(), false, false);
+            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(), Array.Empty<TileInfluence>(), false, false);
         }
 
         private void LogIn(int number)

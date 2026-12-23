@@ -1,9 +1,11 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using Hexpanse.Domain.Capital;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Capital;
+using Hexpanse.Game.Expansion;
 using Hexpanse.Game.Map;
 using TMPro;
 using UnityEngine;
@@ -12,7 +14,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 수도와 건설 버튼, 놓인 시설, 산과 강에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
+    /// 수도와 건설 버튼, 내 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
     /// </summary>
     public sealed class FacilityTooltipView : MonoBehaviour
     {
@@ -34,14 +36,16 @@ namespace Hexpanse.Game.Facilities
         private NationCapital _capital;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
+        private TerritoryInfluence _influence;
         private RectTransform _canvasRect;
 
-        public void Bind(HexWorld world, NationCapital capital, NationFacilities facilities, FacilityPlacement placement)
+        public void Bind(HexWorld world, NationCapital capital, NationFacilities facilities, FacilityPlacement placement, TerritoryInfluence influence)
         {
             _world = world;
             _capital = capital;
             _facilities = facilities;
             _placement = placement;
+            _influence = influence;
         }
 
         private void Awake()
@@ -63,29 +67,62 @@ namespace Hexpanse.Game.Facilities
             return null;
         }
 
-        // 놓인 시설이 있으면 시설을, 없으면 산과 강을 설명한다.
+        // 내 타일은 주는 영향력을, 이웃한 빈 타일은 쌓인 영향도를 알린다. 영토에서 먼 타일이면 빈 글자다.
+        private string FormatInfluence(HexCoord coord)
+        {
+            if (_world.IsOwned(coord))
+            {
+                return InfluenceFormat.FormatOwned(_influence.GetInfluence(coord));
+            }
+
+            double received = _influence.GetReceivedInfluence(coord);
+            return received > 0d
+                ? InfluenceFormat.FormatInfluenced(_influence.GetProgress(coord), received, _influence.GetRemainingSeconds(coord))
+                : string.Empty;
+        }
+
+        private string GetTileTitle(HexCoord coord, ResourceTier tier, TerrainKind terrain)
+        {
+            if (_world.IsCapital(coord))
+            {
+                return "수도";
+            }
+
+            if (tier != ResourceTier.None)
+            {
+                return "자원";
+            }
+
+            string terrainName = TerrainFormat.GetName(terrain);
+            return terrainName.Length > 0 ? terrainName : "평지";
+        }
+
+        // 놓인 시설이 있으면 시설을, 없으면 지형과 영향력을 설명한다.
         private bool TryShowTile(HexCoord coord)
         {
             if (_facilities.TryGetFacility(coord, out FacilityKind kind))
             {
-                string body = _facilities.IsSuspended(coord)
+                string facilityBody = _facilities.IsSuspended(coord)
                     ? FacilityTooltipFormat.SuspendedText
                     : FacilityTooltipFormat.FormatPlaced(
                         _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord));
-                Show(FacilityNames.GetName(kind), body);
+                Show(FacilityNames.GetName(kind), $"{facilityBody}\n{FormatInfluence(coord)}");
                 return true;
             }
 
             // 자원 타일에는 시설을 지을 수 없으므로 지형의 보너스도 없다.
             _world.TryGetTile(coord, out ResourceTier tier);
             TerrainKind terrain = _world.GetTerrain(coord);
-            string rules = string.Join("\n", _facilities.GetFavoringStats(terrain).Select(TerrainFormat.FormatTerrainRule));
-            if (tier != ResourceTier.None || rules.Length == 0)
+            IEnumerable<string> rules = tier == ResourceTier.None && !_world.IsCapital(coord)
+                ? _facilities.GetFavoringStats(terrain).Select(TerrainFormat.FormatTerrainRule)
+                : Enumerable.Empty<string>();
+            string body = string.Join("\n", rules.Append(FormatInfluence(coord)).Where(line => line.Length > 0));
+            if (body.Length == 0)
             {
                 return false;
             }
 
-            Show(TerrainFormat.GetName(terrain), rules);
+            Show(GetTileTitle(coord, tier, terrain), body);
             return true;
         }
 

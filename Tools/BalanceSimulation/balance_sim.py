@@ -67,6 +67,8 @@ CAPITAL_KNOWLEDGE_COST_RATE = 2.0
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
+INFLUENCE_CLAIM_SECONDS = 60   # 이웃 6칸이 모두 내 타일일 때 영향도가 100%가 되는 시간
+INFLUENCE_GROWTH_BASE = 2.0    # 이웃한 내 타일이 1칸 줄 때마다 시간이 늘어나는 배수
 RESOURCE_SHARE = [0.15, 0.08, 0.03]  # 나무, 돌, 금 평균 등장 비율
 
 # ---- 인접 보너스 근사 (자원·시설 설계서) ----
@@ -84,6 +86,30 @@ CHECKPOINTS = (60, 300, 900, 1800)
 TARGET_TILES = {60: 4, 300: 15, 900: 60, 1800: 125}
 
 
+DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
+
+
+def add_tile(tiles, frontier, coord):
+    """타일을 영토에 넣고, 이웃한 빈 타일이 받는 영향력을 늘린다."""
+    tiles.add(coord)
+    frontier.pop(coord, None)
+    for dq, dr in DIRECTIONS:
+        near = (coord[0] + dq, coord[1] + dr)
+        if near not in tiles:
+            state = frontier.setdefault(near, [0, 0.0])  # [이웃한 내 타일 수, 영향도]
+            state[0] += 1
+
+
+def advance_influence(frontier, seconds=1):
+    """영향도를 올리고 100%가 된 타일을 돌려준다."""
+    ready = []
+    for coord, state in frontier.items():
+        state[1] += seconds / (INFLUENCE_CLAIM_SECONDS * INFLUENCE_GROWTH_BASE ** (6 - state[0]))
+        if state[1] >= 1:
+            ready.append(coord)
+    return ready
+
+
 def expansion_threshold(owned):
     return EXPANSION_BASE * owned ** EXPANSION_POW
 
@@ -93,6 +119,10 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
     population = 0.0
     money = 0.0
     owned = 1  # 수도
+    tiles = set()
+    frontier = {}
+    add_tile(tiles, frontier, (0, 0))
+    by_influence = 0
     facilities = {key: 0 for key in FACILITY_BASE_COST}
     resources = []  # [등급, 단계]
     materials = {name: 0.0 for name in MATERIAL_OF.values()}
@@ -140,7 +170,15 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         income_per_second = (population * MONEY_PER_POP + resource_income) * money_mult
         money += income_per_second
 
-        while population >= expansion_threshold(owned):
+        claimed = advance_influence(frontier)
+        by_influence += len(claimed)
+        for coord in claimed:
+            add_tile(tiles, frontier, coord)
+        while population >= expansion_threshold(len(tiles)):
+            # 자동 확장과 같이 얻을 수 있는 타일에서 아무거나 고른다
+            add_tile(tiles, frontier, rng.choice(sorted(frontier)))
+
+        while owned < len(tiles):
             owned += 1
             roll = rng.random()
             accumulated = 0.0
@@ -194,6 +232,7 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         if second + 1 in CHECKPOINTS:
             snapshots[second + 1] = {
                 "tiles": owned,
+                "influence": by_influence,
                 "population": int(population),
                 "income": int(income_per_second),
                 "capital": capital_level,
@@ -216,6 +255,7 @@ def main():
             last = snapshots[CHECKPOINTS[-1]]
             print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 60 / 125), "
                   f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
+            print(f"    영향력으로 얻은 타일 {' / '.join(str(snapshots[t]['influence']) for t in CHECKPOINTS)}")
             print(f"    30분 자원 {last['materials']}, 시설 {last['facilities']}")
 
 
