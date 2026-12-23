@@ -21,6 +21,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Color _ownedColor = Color.blue;
         [SerializeField] private Color _capitalColor = Color.white;
         [SerializeField] private Color[] _rivalColors; // 국가의 번호 순서
+        [SerializeField] private Color _rebelColor = Color.yellow;
 
         private readonly Color32[] _pixels = new Color32[TextureSize * TextureSize];
         private readonly int[] _tileIndexByPixel = new int[TextureSize * TextureSize];
@@ -118,7 +119,12 @@ namespace Hexpanse.Game.Map
                 return _ownedColor;
             }
 
-            return _world.GetRival(coord) is int rival ? _rivalColors[rival % _rivalColors.Length] : _emptyColor;
+            return _world.GetRival(coord) switch
+            {
+                null => _emptyColor,
+                HexWorld.Rebels => _rebelColor,
+                int rival => _rivalColors[rival % _rivalColors.Length],
+            };
         }
 
         private void ShowView()

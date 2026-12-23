@@ -26,10 +26,12 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _placeableMaterial;
         [SerializeField] private Material _sameFacilityMaterial;
         [SerializeField] private Material[] _rivalMaterials; // 국가의 번호 순서
+        [SerializeField] private Material _rebelMaterial;
 
         [Header("Border Materials")]
         [SerializeField] private Material _ownedBorderMaterial;
         [SerializeField] private Material[] _rivalBorderMaterials; // 국가의 번호 순서
+        [SerializeField] private Material _rebelBorderMaterial;
 
         [Header("Terrain Materials")]
         [SerializeField] private Material[] _mountainMaterials;
@@ -61,6 +63,8 @@ namespace Hexpanse.Game.Map
         /// <summary>다른 국가의 영토를 그리는 머티리얼. 국가의 번호 순서다.</summary>
         public IReadOnlyList<Material> RivalMaterials => _rivalMaterials;
 
+        public Material RebelMaterial => _rebelMaterial;
+
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
         public void Bind(HexWorld world, TerritoryExpansion expansion, NationFacilities facilities, FacilityPlacement placement)
         {
@@ -71,7 +75,7 @@ namespace Hexpanse.Game.Map
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
             _riverMaterials = new RiverMaterials(_riverMaterial);
             _terrainMeshes = new TerrainMeshes(_tileSize, _tileDrawScale, _tileHeight);
-            _borders = new TerritoryBorders(world, _ownedBorderMaterial, _rivalBorderMaterials, _tileSize, _tileHeight);
+            _borders = new TerritoryBorders(world, _ownedBorderMaterial, _rivalBorderMaterials, _rebelBorderMaterial, _tileSize, _tileHeight);
 
             _highlighted.Clear();
             _highlighted.UnionWith(GetTilesToHighlight());
@@ -254,7 +258,7 @@ namespace Hexpanse.Game.Map
 
             if (_world.GetRival(coord) is int rival)
             {
-                return _rivalMaterials[rival % _rivalMaterials.Length];
+                return rival == HexWorld.Rebels ? _rebelMaterial : _rivalMaterials[rival % _rivalMaterials.Length];
             }
 
             return isHighlighted ? _expandableMaterial : _defaultMaterial;

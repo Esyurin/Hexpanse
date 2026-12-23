@@ -13,15 +13,18 @@ namespace Hexpanse.Game.Map
         private readonly HexWorld _world;
         private readonly Material _ownedMaterial;
         private readonly Material[] _rivalMaterials;
+        private readonly Material _rebelMaterial;
         private readonly float _tileSize;
         private readonly float _tileHeight;
 
         /// <param name="rivalMaterials">국가의 번호 순서.</param>
-        public TerritoryBorders(HexWorld world, Material ownedMaterial, Material[] rivalMaterials, float tileSize, float tileHeight)
+        public TerritoryBorders(
+            HexWorld world, Material ownedMaterial, Material[] rivalMaterials, Material rebelMaterial, float tileSize, float tileHeight)
         {
             _world = world;
             _ownedMaterial = ownedMaterial;
             _rivalMaterials = rivalMaterials;
+            _rebelMaterial = rebelMaterial;
             _tileSize = tileSize;
             _tileHeight = tileHeight;
         }
@@ -47,7 +50,7 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            tile.SetBorder(GetMesh(mask), rival is int number ? _rivalMaterials[number % _rivalMaterials.Length] : _ownedMaterial);
+            tile.SetBorder(GetMesh(mask), GetMaterial(rival));
         }
 
         public void Destroy()
@@ -58,6 +61,16 @@ namespace Hexpanse.Game.Map
             }
 
             _meshByMask.Clear();
+        }
+
+        private Material GetMaterial(int? rival)
+        {
+            return rival switch
+            {
+                null => _ownedMaterial,
+                HexWorld.Rebels => _rebelMaterial,
+                int number => _rivalMaterials[number % _rivalMaterials.Length],
+            };
         }
 
         private Mesh GetMesh(int mask)

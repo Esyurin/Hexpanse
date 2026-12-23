@@ -8,7 +8,7 @@ using Hexpanse.Domain.Map;
 namespace Hexpanse.Domain.Events
 {
     /// <summary>
-    /// 접속해 있는 동안 내 영토에 가끔 생기는 사건과 태풍. 한 번에 하나만 일어나고 저장하지 않는다.
+    /// 접속해 있는 동안 내 영토에 가끔 생기는 보급, 태풍, 반란. 한 번에 하나만 일어나고 저장하지 않는다.
     /// </summary>
     public sealed class TileEvents
     {
@@ -42,6 +42,9 @@ namespace Hexpanse.Domain.Events
         /// <summary>사건이 생기거나, 한 타일이 해결되거나, 사라진 직후 알린다.</summary>
         public event Action Changed;
 
+        /// <summary>진압하지 않은 반란의 시간이 끝난 직후 그 타일을 알린다.</summary>
+        public event Action<HexCoord> RebellionIgnored;
+
         /// <summary>지금 일어나고 있는 사건. 없으면 null이다.</summary>
         public TileEventKind? ActiveKind { get; private set; }
 
@@ -59,7 +62,7 @@ namespace Hexpanse.Domain.Events
                 RemainingSeconds -= elapsedSeconds;
                 if (RemainingSeconds <= 0d)
                 {
-                    End();
+                    Expire();
                 }
 
                 return;
@@ -72,7 +75,7 @@ namespace Hexpanse.Domain.Events
             }
         }
 
-        // 사건이 없는 타일이면 상태를 바꾸지 않고 false를 돌려준다. 태풍이면 받은 것이 없다(Amount 0).
+        // 사건이 없는 타일이면 상태를 바꾸지 않고 false를 돌려준다. 태풍과 반란이면 받은 것이 없다(Amount 0).
         // 경제의 시간을 먼저 반영한 뒤에 불러야 한다.
         public bool TryResolve(HexCoord coord, out TileEventReward reward)
         {
@@ -86,7 +89,7 @@ namespace Hexpanse.Domain.Events
             {
                 reward = GrantSupply(coord);
             }
-            else
+            else if (ActiveKind == TileEventKind.Storm)
             {
                 _facilities.SetSuspended(_tiles);
             }
@@ -137,7 +140,8 @@ namespace Hexpanse.Domain.Events
                 .Where(facility => !_facilities.GetStats(facility.Kind).IsSpecial)
                 .Select(facility => facility.Coord)
                 .ToArray();
-            bool isStorm = facilityTiles.Length > 0 && _rollUnit() < _config.StormChance;
+            TileEventKind kind = PickKind(facilityTiles.Length > 0);
+            bool isStorm = kind == TileEventKind.Storm;
             HexCoord[] candidates = isStorm ? facilityTiles : _world.OwnedTiles.Where(coord => !_world.IsCapital(coord)).ToArray();
 
             // 수도뿐이면 다음 간격까지 다시 기다린다.
@@ -148,7 +152,7 @@ namespace Hexpanse.Domain.Events
             }
 
             PickTiles(candidates, isStorm ? _config.StormFacilityCount : 1);
-            ActiveKind = isStorm ? TileEventKind.Storm : TileEventKind.Supply;
+            ActiveKind = kind;
             RemainingSeconds = _config.DurationSeconds;
             if (isStorm)
             {
@@ -156,6 +160,19 @@ namespace Hexpanse.Domain.Events
             }
 
             Changed?.Invoke();
+        }
+
+        // 태풍이 멈출 시설이 없거나 반란이 일어나기에 영토가 작으면 대신 보급이 생긴다.
+        private TileEventKind PickKind(bool hasFacility)
+        {
+            double roll = _rollUnit();
+            if (roll < _config.StormChance)
+            {
+                return hasFacility ? TileEventKind.Storm : TileEventKind.Supply;
+            }
+
+            bool isRebellion = roll < _config.StormChance + _config.Rebellion.Chance && _world.OwnedTiles.Count >= _config.Rebellion.MinimumTiles;
+            return isRebellion ? TileEventKind.Rebellion : TileEventKind.Supply;
         }
 
         private void PickTiles(IEnumerable<HexCoord> candidates, int count)
@@ -192,6 +209,17 @@ namespace Hexpanse.Domain.Events
             if (ActiveKind == TileEventKind.Storm)
             {
                 DropTile(coord);
+            }
+        }
+
+        // 타일을 빼앗기는 알림이 사건을 다시 건드리지 않도록 먼저 끝낸다.
+        private void Expire()
+        {
+            HexCoord? rebelling = ActiveKind == TileEventKind.Rebellion ? _tiles[0] : null;
+            End();
+            if (rebelling is HexCoord coord)
+            {
+                RebellionIgnored?.Invoke(coord);
             }
         }
 

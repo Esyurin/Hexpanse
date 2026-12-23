@@ -21140,6 +21140,7 @@ MonoBehaviour:
   _markerPrefab: {fileID: 5024244948622998162, guid: 34bdcaac860fca34c8de2458fffba6ce, type: 3}
   _supplyIcon: {fileID: 21300000, guid: adc848595500c6847be28f3538474f67, type: 3}
   _stormIcon: {fileID: 21300000, guid: cb0bec9d4f3f6154da9041970762e81c, type: 3}
+  _rebellionIcon: {fileID: 21300000, guid: f32dc0c4c3a8e0c40b3f6e9406dea01c, type: 3}
   _markerRise: 0.6
   _bobHeight: 0.12
   _bobsPerSecond: 0.8
@@ -21149,6 +21150,7 @@ MonoBehaviour:
   _clip: {fileID: 8300000, guid: 895a02db23b9c5f4390c16ad7b53b78b, type: 3}
   _supplyPitch: 1.3
   _stormPitch: 0.6
+  _rebellionPitch: 0.8
 --- !u!82 &889484010
 AudioSource:
   m_ObjectHideFlags: 0
@@ -24276,6 +24278,7 @@ MonoBehaviour:
   _rivalColors:
   - {r: 0.88, g: 0.22, b: 0.18, a: 1}
   - {r: 0.66, g: 0.32, b: 0.9, a: 1}
+  _rebelColor: {r: 1, g: 0.6, b: 0.12, a: 1}
 --- !u!114 &1050606944
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34637,6 +34640,9 @@ MonoBehaviour:
   _eventRewardMinimum: 20
   _eventStormChance: 0.35
   _eventStormFacilityCount: 3
+  _eventRebellionChance: 0.15
+  _eventRebellionMinimumTiles: 10
+  _rebelExpandSeconds: 60
   _offlineMaxHours: 8
   _offlineEfficiency: 1
   _savedRadius: 0
@@ -34676,10 +34682,12 @@ MonoBehaviour:
   _rivalMaterials:
   - {fileID: 2100000, guid: f78c00da1b0daa741b1fc3bce52830af, type: 2}
   - {fileID: 2100000, guid: ad6fe3c290a581745a2bd2b23c4c53db, type: 2}
+  _rebelMaterial: {fileID: 2100000, guid: d004c0819393a7a47b35d40b8b5729ab, type: 2}
   _ownedBorderMaterial: {fileID: 2100000, guid: c06e7a6a68526e848a0177ffd53907b6, type: 2}
   _rivalBorderMaterials:
   - {fileID: 2100000, guid: a6e59e82c36581c4ebbf2cc201dfa771, type: 2}
   - {fileID: 2100000, guid: 9fe780869b9deec47af0a087fb3823f0, type: 2}
+  _rebelBorderMaterial: {fileID: 2100000, guid: 39d56c1ff06a70948b947bccd71930f2, type: 2}
   _mountainMaterials:
   - {fileID: 2100000, guid: eb4b4201984ae874487b38a60f871df7, type: 2}
   _riverMaterial: {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}

@@ -178,6 +178,9 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _eventRewardMinimum = 20d;
         [SerializeField] private double _eventStormChance = 0.35d;
         [SerializeField] private int _eventStormFacilityCount = 3;
+        [SerializeField] private double _eventRebellionChance = 0.15d;
+        [SerializeField] private int _eventRebellionMinimumTiles = 10;
+        [SerializeField] private double _rebelExpandSeconds = 60d;
         [SerializeField, Header("Offline Income")] private double _offlineMaxHours = 8d;
         [SerializeField] private double _offlineEfficiency = 1d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
@@ -208,6 +211,7 @@ namespace Hexpanse.Game.Map
         private TerritoryInfluence _influence;
         private TerritoryDefense _defense;
         private TileEvents _tileEvents;
+        private RebelForces _rebels;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -247,7 +251,7 @@ namespace Hexpanse.Game.Map
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats()), _facilityRefundRate),
                 new TileEventConfig(
                     _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,
-                    _eventStormFacilityCount),
+                    _eventStormFacilityCount, new RebellionConfig(_eventRebellionChance, _eventRebellionMinimumTiles, _rebelExpandSeconds)),
                 new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency),
                 new MilestoneConfig(_milestoneTiles));
         }
@@ -267,8 +271,8 @@ namespace Hexpanse.Game.Map
             {
                 return new PlayerSaveData(
                     _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                    developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), default, _savedAutoPlace, _savedAutoExpand,
-                    _savedAutoDevelop);
+                    developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
+                    _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -279,8 +283,8 @@ namespace Hexpanse.Game.Map
 
             return new PlayerSaveData(
                 _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), default, _savedAutoPlace, _savedAutoExpand,
-                _savedAutoDevelop);
+                developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
+                _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -299,10 +303,13 @@ namespace Hexpanse.Game.Map
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
                 _autoDevelopment = new AutoDevelopment(world, _economy, _development, _placement, saveData.IsAutoDevelopEnabled);
                 _rivals = new RivalNations(world, _designData.Rivals, saveData.Rivals, count => UnityEngine.Random.Range(0, count));
+                world.AddRebelTiles(saveData.RebelTiles);
                 _influence = new TerritoryInfluence(world, _designData.Influence, _facilities, _capital, saveData.InfluencedTiles);
                 _defense = new TerritoryDefense(world, _influence, _economy.Materials, _designData.Defense);
                 _tileEvents = new TileEvents(
                     world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
+                _rebels = new RebelForces(
+                    world, _influence, _tileEvents, _designData.TileEvents.Rebellion, count => UnityEngine.Random.Range(0, count));
                 _world = world;
                 return true;
             }
@@ -341,9 +348,10 @@ namespace Hexpanse.Game.Map
             }
 
             // 사건은 곧 사라지므로 개발과 인구보다 먼저 해결한다.
-            if (_tileEvents.TryResolve(coord, out TileEventReward reward))
+            TileEventKind? eventKind = _tileEvents.ActiveKind;
+            if (eventKind.HasValue && _tileEvents.TryResolve(coord, out TileEventReward reward))
             {
-                _populationClick.ShowText(TileEventFormat.FormatResult(reward));
+                _populationClick.ShowText(TileEventFormat.FormatResult(eventKind.Value, reward));
                 return;
             }
 
@@ -437,7 +445,7 @@ namespace Hexpanse.Game.Map
             _minimap.Bind(_world, _mapView.TileSize);
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
-            _influenceView.Bind(_influence, _rivals);
+            _influenceView.Bind(_influence, _rivals, _rebels);
             _riskView.Bind(_influence);
             _milestoneBanner.Bind(_world, milestones);
             _economyHud.Bind(_economy);

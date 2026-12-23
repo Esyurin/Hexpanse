@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
@@ -24,7 +26,7 @@ namespace Hexpanse.Tests.EditMode.Events
         private TileEvents _events;
         private double _roll;
 
-        // 간격 60초, 지속 30초, 20초치 보상(최소 20), 태풍 35%, 시설 2개. 후보 중 첫 타일을 고른다.
+        // 간격 60초, 지속 30초, 20초치 보상(최소 20), 태풍 35%, 시설 2개, 반란 15%(3타일부터). 후보 중 첫 타일을 고른다.
         private void Start(params PlacedFacility[] facilities)
         {
             HexWorld world = HexWorld.CreateNew(1, new MapConfig(4, Array.Empty<ResourceSpawnRule>()));
@@ -42,7 +44,7 @@ namespace Hexpanse.Tests.EditMode.Events
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 1000d, 0d);
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), facilities);
-            _events = new TileEvents(world, _economy, _facilities, new TileEventConfig(60d, 30d, 20d, 20d, 0.35d, 2), _ => 0, () => _roll);
+            _events = new TileEvents(world, _economy, _facilities, new TileEventConfig(60d, 30d, 20d, 20d, 0.35d, 2, new RebellionConfig(0.15d, 3, 60d)), _ => 0, () => _roll);
             _roll = 0.9d;
         }
 
@@ -177,12 +179,72 @@ namespace Hexpanse.Tests.EditMode.Events
         [TestCase(60d, 30d, 20d, double.PositiveInfinity, 0.3d, 3, "rewardMinimum")]
         [TestCase(60d, 30d, 20d, 20d, 1.1d, 3, "stormChance")]
         [TestCase(60d, 30d, 20d, 20d, 0.3d, 0, "stormFacilityCount")]
+        [TestCase(60d, 30d, 20d, 20d, 0.9d, 3, "rebellion")]
         public void NewConfig_WithInvalidValue_Throws(
             double interval, double duration, double rewardSeconds, double rewardMinimum, double stormChance, int stormFacilityCount, string paramName)
         {
             ArgumentException exception = Assert.Throws<ArgumentException>(() => new TileEventConfig(
-                interval, duration, rewardSeconds, rewardMinimum, stormChance, stormFacilityCount));
+                interval, duration, rewardSeconds, rewardMinimum, stormChance, stormFacilityCount, new RebellionConfig(0.15d, 3, 60d)));
             Assert.That(exception.ParamName, Is.EqualTo(paramName));
+        }
+
+        [TestCase(-0.1d, 3, 60d, "chance")]
+        [TestCase(double.NaN, 3, 60d, "chance")]
+        [TestCase(0.1d, 0, 60d, "minimumTiles")]
+        [TestCase(0.1d, 3, 0d, "expandSeconds")]
+        public void NewRebellionConfig_WithInvalidValue_Throws(double chance, int minimumTiles, double expandSeconds, string paramName)
+        {
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new RebellionConfig(chance, minimumTiles, expandSeconds));
+            Assert.That(exception.ParamName, Is.EqualTo(paramName));
+        }
+
+        [Test]
+        public void Rebellion_WhenClicked_EndsWithoutRewardOrLoss()
+        {
+            Start(new PlacedFacility(s_east, FacilityKind.Farm), new PlacedFacility(s_southEast, FacilityKind.Farm));
+            var ignored = new List<HexCoord>();
+            _events.RebellionIgnored += ignored.Add;
+            _roll = 0.35d;
+
+            _events.Advance(60d);
+            Assert.That(_events.ActiveKind, Is.EqualTo(TileEventKind.Rebellion));
+            Assert.That(_events.Tiles, Has.Count.EqualTo(1));
+            HexCoord coord = _events.Tiles[0];
+            Assert.That(_facilities.IsSuspended(coord), Is.False);
+
+            Assert.That(_events.TryResolve(coord, out TileEventReward reward), Is.True);
+            Assert.That(reward.Amount, Is.Zero);
+            Assert.That(_events.ActiveKind, Is.Null);
+            _events.Advance(30d);
+            Assert.That(ignored, Is.Empty);
+            Assert.That(_world.IsOwned(coord), Is.True);
+        }
+
+        [Test]
+        public void Rebellion_WhenExpired_NotifiesOnceAfterEnding()
+        {
+            Start(new PlacedFacility(s_east, FacilityKind.Farm), new PlacedFacility(s_southEast, FacilityKind.Farm));
+            var ignored = new List<(HexCoord Coord, TileEventKind? Kind)>();
+            _events.RebellionIgnored += coord => ignored.Add((coord, _events.ActiveKind));
+            _roll = 0.49d;
+            _events.Advance(60d);
+            HexCoord rebelling = _events.Tiles[0];
+
+            _events.Advance(30d);
+
+            Assert.That(ignored, Is.EqualTo(new[] { (rebelling, (TileEventKind?)null) }));
+        }
+
+        [TestCase(0.35d, 1)]
+        [TestCase(0.5d, 2)]
+        public void Advance_WithSmallTerritoryOrHigherRoll_BeginsSupplyInsteadOfRebellion(double roll, int facilityCount)
+        {
+            Start(new[] { s_east, s_southEast }.Take(facilityCount).Select(coord => new PlacedFacility(coord, FacilityKind.Farm)).ToArray());
+            _roll = roll;
+
+            _events.Advance(60d);
+
+            Assert.That(_events.ActiveKind, Is.EqualTo(TileEventKind.Supply));
         }
 
         [Test]
@@ -190,9 +252,11 @@ namespace Hexpanse.Tests.EditMode.Events
         {
             Assert.That(TileEventFormat.FormatNotice(TileEventKind.Supply, 1, 12.1d), Is.EqualTo("보급품 도착, 13초 남음"));
             Assert.That(TileEventFormat.FormatNotice(TileEventKind.Storm, 3, 30d), Is.EqualTo("태풍으로 시설 3개 멈춤, 30초 남음"));
-            Assert.That(TileEventFormat.FormatResult(new TileEventReward(MaterialKind.Iron, 1234d)), Is.EqualTo("철 +1.2K"));
-            Assert.That(TileEventFormat.FormatResult(new TileEventReward(null, 20d)), Is.EqualTo("돈 +20"));
-            Assert.That(TileEventFormat.FormatResult(default), Is.EqualTo("복구"));
+            Assert.That(TileEventFormat.FormatResult(TileEventKind.Supply, new TileEventReward(MaterialKind.Iron, 1234d)), Is.EqualTo("철 +1.2K"));
+            Assert.That(TileEventFormat.FormatResult(TileEventKind.Supply, new TileEventReward(null, 20d)), Is.EqualTo("돈 +20"));
+            Assert.That(TileEventFormat.FormatResult(TileEventKind.Storm, default), Is.EqualTo("복구"));
+            Assert.That(TileEventFormat.FormatNotice(TileEventKind.Rebellion, 1, 30d), Is.EqualTo("반란 발생, 30초 남음"));
+            Assert.That(TileEventFormat.FormatResult(TileEventKind.Rebellion, default), Is.EqualTo("진압"));
         }
 
         [Test]

@@ -22,6 +22,7 @@ namespace Hexpanse.Game.Events
         [SerializeField] private SpriteRenderer _markerPrefab;
         [SerializeField] private Sprite _supplyIcon;
         [SerializeField] private Sprite _stormIcon;
+        [SerializeField] private Sprite _rebellionIcon;
         [SerializeField, Min(0f)] private float _markerRise = 0.6f;
         [SerializeField, Min(0f)] private float _bobHeight = 0.12f;
         [SerializeField, Min(0f)] private float _bobsPerSecond = 0.8f;
@@ -35,6 +36,7 @@ namespace Hexpanse.Game.Events
         [SerializeField] private AudioClip _clip;
         [SerializeField, Min(0.1f)] private float _supplyPitch = 1.3f;
         [SerializeField, Min(0.1f)] private float _stormPitch = 0.6f;
+        [SerializeField, Min(0.1f)] private float _rebellionPitch = 0.8f;
 
         private readonly List<SpriteRenderer> _markers = new();
         private TileEvents _events;
@@ -63,7 +65,12 @@ namespace Hexpanse.Game.Events
         private void Refresh()
         {
             IReadOnlyList<HexCoord> tiles = _events.Tiles;
-            Sprite icon = _events.ActiveKind == TileEventKind.Storm ? _stormIcon : _supplyIcon;
+            Sprite icon = _events.ActiveKind switch
+            {
+                TileEventKind.Storm => _stormIcon,
+                TileEventKind.Rebellion => _rebellionIcon,
+                _ => _supplyIcon,
+            };
             while (_markers.Count < tiles.Count)
             {
                 _markers.Add(Instantiate(_markerPrefab, transform));
@@ -87,7 +94,12 @@ namespace Hexpanse.Game.Events
         {
             if (_events.ActiveKind.HasValue && !_shownKind.HasValue)
             {
-                _audioSource.pitch = _events.ActiveKind == TileEventKind.Storm ? _stormPitch : _supplyPitch;
+                _audioSource.pitch = _events.ActiveKind switch
+                {
+                    TileEventKind.Storm => _stormPitch,
+                    TileEventKind.Rebellion => _rebellionPitch,
+                    _ => _supplyPitch,
+                };
                 _audioSource.PlayOneShot(_clip);
             }
 
