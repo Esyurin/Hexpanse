@@ -32,29 +32,31 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0])));
         }
 
-        [TestCase((FacilityKind)4, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
-        [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, double.PositiveInfinity, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, 100d, 0.9d, 1d, 0d, 1, 0d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, double.NaN, 1d, 0d, 1, 0d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, double.PositiveInfinity, 1d, 0d, 1, 0d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, -1d, 0d, 1, 0d, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.NaN, 0d, 1, 0d, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.PositiveInfinity, 0d, 1, 0d, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, -1d, 1, 0d, 0d, "adjacencyBonus")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.NaN, 1, 0d, 0d, "adjacencyBonus")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.PositiveInfinity, 1, 0d, 0d, "adjacencyBonus")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 0, 0d, 0d, "unlockLevel")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 1, 1d, 0d, "baseWheatCost")]
-        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, -1d, 0d, "baseWheatCost")]
-        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, double.NaN, 0d, "baseWheatCost")]
-        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, -1d, "materialOutput")]
-        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, double.PositiveInfinity, "materialOutput")]
-        public void NewStats_WithInvalidValue_Throws(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost, double materialOutput, string paramName)
+        [TestCase((FacilityKind)4, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, 0d, "kind")]
+        [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, 1, 0d, 0d, 0d, "baseCost")]
+        [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, 1, 0d, 0d, 0d, "baseCost")]
+        [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, 1, 0d, 0d, 0d, "baseCost")]
+        [TestCase(FacilityKind.Farm, double.PositiveInfinity, 1.5d, 1d, 0d, 1, 0d, 0d, 0d, "baseCost")]
+        [TestCase(FacilityKind.Farm, 100d, 0.9d, 1d, 0d, 1, 0d, 0d, 0d, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, double.NaN, 1d, 0d, 1, 0d, 0d, 0d, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, double.PositiveInfinity, 1d, 0d, 1, 0d, 0d, 0d, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, -1d, 0d, 1, 0d, 0d, 0d, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.NaN, 0d, 1, 0d, 0d, 0d, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.PositiveInfinity, 0d, 1, 0d, 0d, 0d, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, -1d, 1, 0d, 0d, 0d, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.NaN, 1, 0d, 0d, 0d, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.PositiveInfinity, 1, 0d, 0d, 0d, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 0, 0d, 0d, 0d, "unlockLevel")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 1, 1d, 0d, 0d, "baseWheatCost")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, -1d, 0d, 0d, "baseWheatCost")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, double.NaN, 0d, 0d, "baseWheatCost")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, -1d, 0d, "materialOutput")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, double.PositiveInfinity, 0d, "materialOutput")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, -1d, "terrainBonus")]
+        [TestCase(FacilityKind.Mine, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, double.NaN, "terrainBonus")]
+        public void NewStats_WithInvalidValue_Throws(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost, double materialOutput, double terrainBonus, string paramName)
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => new FacilityStats(kind, baseCost, costRate, effect, adjacencyBonus, unlockLevel, baseWheatCost, materialOutput));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new FacilityStats(kind, baseCost, costRate, effect, adjacencyBonus, unlockLevel, baseWheatCost, materialOutput, terrainBonus));
             Assert.That(exception.ParamName, Is.EqualTo(paramName));
         }
 

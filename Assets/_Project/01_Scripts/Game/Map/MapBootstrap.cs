@@ -61,6 +61,8 @@ namespace Hexpanse.Game.Map
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier2, 0.10, 0),
             new ResourceSpawnRuleSettings(4, 0, ResourceTier.Tier3, 0.05, 0),
         };
+        [SerializeField, Header("Terrain")] private double _mountainThreshold = 0.68d;
+        [SerializeField] private double _riverHalfWidth = 0.06d;
         [SerializeField, Header("Economy")] private double _populationPerClick = 1d;
         [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Expansion")] private double _expansionBase = 20d;
@@ -88,10 +90,10 @@ namespace Hexpanse.Game.Map
         [SerializeField, Header("Facilities")]
         private List<FacilitySettings> _facilitySettings = new()
         {
-            new FacilitySettings(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1, 0d, 1d),
-            new FacilitySettings(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2, 30d, 0d),
-            new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 60d, 0d),
-            new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 90d, 1d),
+            new FacilitySettings(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1, 0d, 1d, 0.5d),
+            new FacilitySettings(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2, 30d, 0d, 0d),
+            new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 60d, 0d, 0d),
+            new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 90d, 1d, 1d),
         };
         [SerializeField, Header("Offline Income")] private double _offlineMaxHours = 8d;
         [SerializeField] private double _offlineEfficiency = 1d;
@@ -126,7 +128,7 @@ namespace Hexpanse.Game.Map
                 rules.Add(settings.ToRule());
             }
 
-            return new MapConfig(_startRadius, rules);
+            return new MapConfig(_startRadius, rules, new TerrainConfig(_mountainThreshold, _riverHalfWidth));
         }
 
         private DevelopmentConfig CreateDevDevelopmentConfig()
@@ -285,7 +287,7 @@ namespace Hexpanse.Game.Map
             _autoPlaceToggle.Bind(_placement);
             _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
-            _facilityTooltip.Bind(_capital, _facilities, _placement);
+            _facilityTooltip.Bind(_world, _capital, _facilities, _placement);
             _populationClick.Bind(_world);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;

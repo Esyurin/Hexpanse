@@ -24,13 +24,15 @@
                     { ""key"": ""offline_efficiency"", ""value"": 1 },
                     { ""key"": ""offline_max_hours"", ""value"": 8 },
                     { ""key"": ""population_per_click"", ""value"": 1 },
-                    { ""key"": ""start_radius"", ""value"": 4 }
+                    { ""key"": ""start_radius"", ""value"": 4 },
+                    { ""key"": ""terrain_mountain_threshold"", ""value"": 0.68 },
+                    { ""key"": ""terrain_river_half_width"", ""value"": 0.06 }
                 ],
                 ""facilities"": [
-                    { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25, ""unlock_level"": 1, ""wheat_cost"": 0, ""material_output"": 1 },
-                    { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2, ""unlock_level"": 2, ""wheat_cost"": 30, ""material_output"": 0 },
-                    { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05, ""unlock_level"": 3, ""wheat_cost"": 60, ""material_output"": 0 },
-                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 4, ""wheat_cost"": 90, ""material_output"": 1 }
+                    { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25, ""unlock_level"": 1, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0.5 },
+                    { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2, ""unlock_level"": 2, ""wheat_cost"": 30, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05, ""unlock_level"": 3, ""wheat_cost"": 60, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 4, ""wheat_cost"": 90, ""material_output"": 1, ""terrain_bonus"": 1 }
                 ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },

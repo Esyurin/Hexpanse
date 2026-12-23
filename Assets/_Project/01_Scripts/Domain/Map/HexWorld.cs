@@ -10,12 +10,14 @@ namespace Hexpanse.Domain.Map
     {
         private readonly HexMap _map;
         private readonly Territory _territory;
+        private readonly TerrainConfig _terrain;
 
-        private HexWorld(int seed, HexMap map, Territory territory)
+        private HexWorld(int seed, HexMap map, Territory territory, TerrainConfig terrain)
         {
             Seed = seed;
             _map = map;
             _territory = territory;
+            _terrain = terrain;
         }
 
         // 영토에 추가한 직후 획득한 좌표로 발행한다 (FR-016, ADR-003).
@@ -33,7 +35,7 @@ namespace Hexpanse.Domain.Map
         {
             var map = new HexMap(seed, config);
             var territory = new Territory(HexCoord.Zero);
-            return new HexWorld(seed, map, territory);
+            return new HexWorld(seed, map, territory, config.Terrain);
         }
 
         // 저장 데이터로 지도와 영토를 다시 만든다. 잘못된 데이터는 ArgumentException으로 거부하고,
@@ -81,12 +83,18 @@ namespace Hexpanse.Domain.Map
                 territory.Add(coord);
             }
 
-            return new HexWorld(seed, map, territory);
+            return new HexWorld(seed, map, territory, config.Terrain);
         }
 
         public bool TryGetTile(HexCoord coord, out ResourceTier tier)
         {
             return _map.TryGetTile(coord, out tier);
+        }
+
+        /// <summary>그 좌표의 지형. 아직 지도에 없는 좌표도 나중에 생길 지형을 돌려준다.</summary>
+        public TerrainKind GetTerrain(HexCoord coord)
+        {
+            return TerrainGenerator.GetTerrain(Seed, _terrain, coord);
         }
 
         public bool IsOwned(HexCoord coord)

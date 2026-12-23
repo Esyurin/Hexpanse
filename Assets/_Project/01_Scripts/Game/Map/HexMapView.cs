@@ -25,6 +25,10 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _placeableMaterial;
         [SerializeField] private Material _sameFacilityMaterial;
 
+        [Header("Terrain Materials")]
+        [SerializeField] private Material[] _mountainMaterials; // 바위, 눈
+        [SerializeField] private Material[] _riverMaterials;
+
         [Header("Icons")]
         [SerializeField] private Transform _cameraTransform;
         [SerializeField] private Sprite _capitalIcon;
@@ -43,6 +47,7 @@ namespace Hexpanse.Game.Map
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private Mesh _tileMesh;
+        private TerrainMeshes _terrainMeshes;
         private FacilityKind? _highlightedFacilityKind;
 
         public float TileSize => _tileSize;
@@ -55,6 +60,7 @@ namespace Hexpanse.Game.Map
             _facilities = facilities;
             _placement = placement;
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
+            _terrainMeshes = new TerrainMeshes(_tileSize, _tileDrawScale, _tileHeight);
 
             _highlighted.Clear();
             _highlighted.UnionWith(GetTilesToHighlight());
@@ -113,7 +119,23 @@ namespace Hexpanse.Game.Map
             tile.Initialize(coord, _tileMesh, _cameraTransform.rotation);
             tile.SetIcon(GetIcon(coord));
             tile.SetBaseMaterial(GetBaseMaterial(coord));
+            ShowTerrain(tile);
             _tiles.Add(coord, tile);
+        }
+
+        private void ShowTerrain(HexTileView tile)
+        {
+            // 산은 자원의 글자를 가리고 보너스도 없으므로 자원 타일에는 그리지 않는다. 강은 이어져 보이게 그린다.
+            _world.TryGetTile(tile.Coord, out ResourceTier tier);
+            switch (_world.GetTerrain(tile.Coord))
+            {
+                case TerrainKind.Mountain when tier == ResourceTier.None:
+                    tile.SetTerrain(_terrainMeshes.GetMountain(), _mountainMaterials);
+                    break;
+                case TerrainKind.River:
+                    tile.SetTerrain(_terrainMeshes.GetRiver(_world, tile.Coord), _riverMaterials);
+                    break;
+            }
         }
 
         private void RefreshBaseMaterial(HexCoord coord)
@@ -231,6 +253,7 @@ namespace Hexpanse.Game.Map
             if (_tileMesh != null)
             {
                 Destroy(_tileMesh);
+                _terrainMeshes.Destroy();
             }
         }
     }

@@ -227,6 +227,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("capital_iron_start_level")]
         [TestCase("capital_iron_base_cost")]
         [TestCase("capital_iron_cost_rate")]
+        [TestCase("terrain_mountain_threshold")]
+        [TestCase("terrain_river_half_width")]
         [TestCase("offline_max_hours")]
         [TestCase("offline_efficiency")]
         [TestCase("milestone_tiles_1")]
@@ -264,6 +266,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("facilities", "unlock_level")]
         [TestCase("facilities", "wheat_cost")]
         [TestCase("facilities", "material_output")]
+        [TestCase("facilities", "terrain_bonus")]
         public void TryRead_WithoutField_ReturnsError(string table, string field)
         {
             AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));

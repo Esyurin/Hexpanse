@@ -27,6 +27,8 @@ namespace Hexpanse.Network
         private const string CapitalIronStartLevelKey = "capital_iron_start_level";
         private const string CapitalIronBaseCostKey = "capital_iron_base_cost";
         private const string CapitalIronCostRateKey = "capital_iron_cost_rate";
+        private const string TerrainMountainThresholdKey = "terrain_mountain_threshold";
+        private const string TerrainRiverWidthKey = "terrain_river_half_width";
         private const string OfflineMaxHoursKey = "offline_max_hours";
         private const string OfflineEfficiencyKey = "offline_efficiency";
 
@@ -66,7 +68,8 @@ namespace Hexpanse.Network
 
             IEnumerable<ResourceSpawnRule> rules = spawns.Select(spawn =>
                 new ResourceSpawnRule(spawn.MinRing, spawn.MaxRing, (ResourceTier)spawn.Tier, spawn.Chance, spawn.Guaranteed));
-            return new MapConfig(startRadius, rules);
+            var terrain = new TerrainConfig(GetConstant(valueByKey, TerrainMountainThresholdKey), GetConstant(valueByKey, TerrainRiverWidthKey));
+            return new MapConfig(startRadius, rules, terrain);
         }
 
         // 빈 테이블과 빠진 단계는 도메인이 거부한다.
@@ -83,7 +86,9 @@ namespace Hexpanse.Network
                 throw new ArgumentException($"모르는 시설이다: {row.Id}");
             }
 
-            return new FacilityStats(kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue, row.UnlockLevel, row.WheatCost, row.MaterialOutput);
+            return new FacilityStats(
+                kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue, row.UnlockLevel, row.WheatCost, row.MaterialOutput,
+                row.TerrainBonus);
         }
 
         // 빈 테이블과 빠진 종류는 도메인이 거부한다.

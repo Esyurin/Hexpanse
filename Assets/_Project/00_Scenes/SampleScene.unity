@@ -11291,6 +11291,8 @@ MonoBehaviour:
     _tier: 3
     _chance: 0.05
     _guaranteed: 0
+  _mountainThreshold: 0.68
+  _riverHalfWidth: 0.06
   _populationPerClick: 1
   _incomePerPopulation: 0.02
   _expansionBase: 20
@@ -11348,6 +11350,7 @@ MonoBehaviour:
     _unlockLevel: 1
     _baseWheatCost: 0
     _materialOutput: 1
+    _terrainBonus: 0.5
   - _kind: 1
     _baseCost: 200
     _costRate: 1.5
@@ -11356,6 +11359,7 @@ MonoBehaviour:
     _unlockLevel: 2
     _baseWheatCost: 30
     _materialOutput: 0
+    _terrainBonus: 0
   - _kind: 2
     _baseCost: 400
     _costRate: 1.5
@@ -11364,6 +11368,7 @@ MonoBehaviour:
     _unlockLevel: 3
     _baseWheatCost: 60
     _materialOutput: 0
+    _terrainBonus: 0
   - _kind: 3
     _baseCost: 600
     _costRate: 1.5
@@ -11372,6 +11377,7 @@ MonoBehaviour:
     _unlockLevel: 4
     _baseWheatCost: 90
     _materialOutput: 1
+    _terrainBonus: 1
   _offlineMaxHours: 8
   _offlineEfficiency: 1
   _savedRadius: 0
@@ -11407,6 +11413,11 @@ MonoBehaviour:
   _ownedMaterial: {fileID: 2100000, guid: dbe7b74a07d28c64caf6980501a877f7, type: 2}
   _placeableMaterial: {fileID: 2100000, guid: 6c3daf6f3d294fd4986e24775093ee07, type: 2}
   _sameFacilityMaterial: {fileID: 2100000, guid: e1fce062f994a564f87166b1966d380a, type: 2}
+  _mountainMaterials:
+  - {fileID: 2100000, guid: eb4b4201984ae874487b38a60f871df7, type: 2}
+  - {fileID: 2100000, guid: b8a1e31fa47db7746ab22ad7794da4f5, type: 2}
+  _riverMaterials:
+  - {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}
   _cameraTransform: {fileID: 330585546}
   _capitalIcon: {fileID: 21300000, guid: 3de26dc3593ca804ca5a8fe1374972d4, type: 3}
   _woodIcon: {fileID: 21300000, guid: 101de9b13688cf44cb955d48eab6987a, type: 3}

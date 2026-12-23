@@ -1,6 +1,7 @@
 ﻿using System;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Map;
 
 namespace Hexpanse.Domain.Facilities
 {
@@ -11,7 +12,7 @@ namespace Hexpanse.Domain.Facilities
     {
         public FacilityStats(
             FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost,
-            double materialOutput)
+            double materialOutput, double terrainBonus)
         {
             if (!Enum.IsDefined(typeof(FacilityKind), kind))
             {
@@ -66,6 +67,12 @@ namespace Hexpanse.Domain.Facilities
                 throw new ArgumentException($"{kind}의 자원 생산량은 0 이상의 유한한 수여야 한다: {materialOutput}", nameof(materialOutput));
             }
 
+            bool isTerrainBonusValid = terrainBonus >= 0d && !double.IsInfinity(terrainBonus);
+            if (!isTerrainBonusValid)
+            {
+                throw new ArgumentException($"{kind}의 지형 보너스는 0 이상의 유한한 수여야 한다: {terrainBonus}", nameof(terrainBonus));
+            }
+
             Kind = kind;
             BaseCost = baseCost;
             CostRate = costRate;
@@ -74,6 +81,7 @@ namespace Hexpanse.Domain.Facilities
             UnlockLevel = unlockLevel;
             BaseWheatCost = baseWheatCost;
             MaterialOutput = materialOutput;
+            TerrainBonus = terrainBonus;
         }
 
         public FacilityKind Kind { get; }
@@ -94,11 +102,22 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>하나가 1초에 만드는 자원의 양. 만드는 자원이 없는 종류에서는 쓰지 않는다.</summary>
         public double MaterialOutput { get; }
 
+        /// <summary>어울리는 지형에 지었을 때 효과와 생산에 더하는 비율. 어울리는 지형이 없는 종류에서는 쓰지 않는다.</summary>
+        public double TerrainBonus { get; }
+
         /// <summary>이 시설이 만드는 자원. 없으면 null이다.</summary>
         public MaterialKind? Material => Kind switch
         {
             FacilityKind.Farm => MaterialKind.Wheat,
             FacilityKind.Mine => MaterialKind.Iron,
+            _ => null,
+        };
+
+        /// <summary>지형 보너스를 받는 지형. 없으면 null이다.</summary>
+        public TerrainKind? FavoredTerrain => Kind switch
+        {
+            FacilityKind.Farm => TerrainKind.River,
+            FacilityKind.Mine => TerrainKind.Mountain,
             _ => null,
         };
     }

@@ -14,6 +14,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private MeshFilter _baseFilter;
         [SerializeField] private MeshRenderer _baseRenderer;
         [SerializeField] private SpriteRenderer _iconRenderer;
+        [SerializeField] private MeshFilter _terrainFilter;
+        [SerializeField] private MeshRenderer _terrainRenderer;
         [SerializeField] private MeshFilter _spreadFilter;
         [SerializeField] private MeshRenderer _spreadRenderer;
 
@@ -50,6 +52,14 @@ namespace Hexpanse.Game.Map
         {
             _iconRenderer.sprite = icon;
             _iconRenderer.gameObject.SetActive(icon != null);
+        }
+
+        /// <summary>타일 위에 산이나 강을 얹는다. 부르지 않으면 평지다.</summary>
+        public void SetTerrain(Mesh mesh, Material[] materials)
+        {
+            _terrainFilter.sharedMesh = mesh;
+            _terrainRenderer.sharedMaterials = materials;
+            _terrainRenderer.gameObject.SetActive(true);
         }
 
         // 색이 번지는 동안에는 번지는 쪽의 색만 바꾸고, 밑의 색은 다 번진 뒤에 바뀐다.
