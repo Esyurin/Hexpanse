@@ -7,7 +7,7 @@
 ## 1. 기능 개요 및 요구사항
 
 - 농장은 밀, 광산은 철을 초마다 만든다. 신전, 시장, 광산은 돈과 밀로 짓고, 농장은 돈만으로 짓는다.
-- 수도는 5레벨로 올릴 때부터 돈과 철을 함께 쓴다.
+- 수도를 올릴 때도 돈과 자원을 함께 쓴다. 레벨마다 쓰는 자원은 [수도 업그레이드 설계](../Capital/CapitalUpgradeDesign.md)를 따른다.
 - 밀 비용은 같은 종류를 놓을 때마다 돈과 같은 비율로 늘어난다.
 - 농장의 밀에는 이웃한 농장의 보너스를 곱한다. 광산의 철은 이웃과 상관없이 일정하다. 수도의 인구 배율은 어느 쪽에도 곱하지 않는다.
 - 밀과 철은 보유량과 초당 생산을 화면 왼쪽 위에 보여 준다.
@@ -66,7 +66,7 @@
 1. `NationFacilities`가 시설 전체의 생산을 다시 합해 효과와 함께 넘기고(`NationEconomy.SetFacilityEffects`), 경제가 자원의 초당 생산을 바꾼다(`NationMaterials.SetOutputs`).
 2. `NationEconomy.Advance`가 인구, 돈과 함께 지난 시간의 자원을 더한다(`NationMaterials.Advance`).
 3. 시설을 놓을 때는 돈과 밀이 모두 충분한지 먼저 확인하고(`NationFacilities.CanAfford`) 둘 다 쓴다. 한쪽이 모자라면 아무것도 바꾸지 않는다.
-4. 수도를 올릴 때도 돈과 철을 함께 확인한 뒤 쓴다(`NationCapital.CanUpgrade`, `TryUpgrade`).
+4. 수도를 올릴 때도 돈과 자원을 함께 확인한 뒤 쓴다(`NationCapital.CanUpgrade`, `TryUpgrade`).
 5. 자원이 바뀌면(`NationMaterials.Changed`) 화면의 보유량과 버튼을 다시 그리고 저장할 변경으로 표시한다.
 
 ## 4. 예외
