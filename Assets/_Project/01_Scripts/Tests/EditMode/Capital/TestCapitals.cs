@@ -9,7 +9,13 @@ namespace Hexpanse.Tests.EditMode.Capital
         {
             return new CapitalConfig(150d, 2.5d, populationBonus, new[]
             {
+                new CapitalMaterialCost(MaterialKind.Wheat, 2, 20d, 2d),
+                new CapitalMaterialCost(MaterialKind.Wood, 3, 20d, 2d),
+                new CapitalMaterialCost(MaterialKind.Stone, 4, 30d, 2d),
                 new CapitalMaterialCost(MaterialKind.Iron, 5, 30d, 2d),
+                new CapitalMaterialCost(MaterialKind.Fish, 6, 60d, 2d),
+                new CapitalMaterialCost(MaterialKind.Leather, 7, 90d, 2d),
+                new CapitalMaterialCost(MaterialKind.Tools, 8, 120d, 2d),
                 new CapitalMaterialCost(MaterialKind.Knowledge, 9, 60d, 2d),
             });
         }
@@ -23,7 +29,7 @@ namespace Hexpanse.Tests.EditMode.Capital
         /// <summary>모든 시설이 해금됐지만 인구 배율은 없는 수도. 수도와 상관없는 규칙을 시험할 때 쓴다.</summary>
         public static NationCapital CreateFullyUnlocked(NationEconomy economy)
         {
-            return new NationCapital(economy, CreateConfig(0d), 8);
+            return new NationCapital(economy, CreateConfig(0d), 11);
         }
     }
 }

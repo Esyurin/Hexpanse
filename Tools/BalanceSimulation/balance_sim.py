@@ -58,10 +58,10 @@ ADJ_OTHER_RATE = 1.25          # 벌목장, 목장, 대장간, 도서관이 어�
 TERRAIN_OTHER_RATE = 1.25      # 채석장과 어장의 절반이 어울리는 지형에 있다고 본 배율
 FARM_TERRAIN_BONUS = 0.5       # 강 위 농장의 효과와 밀에 더하는 비율
 MINE_TERRAIN_BONUS = 1.0       # 산 위 광산의 효과와 철에 더하는 비율
-CAPITAL_IRON_LEVEL = 4         # 이 레벨에서 올릴 때부터 철을 쓴다
-CAPITAL_IRON_BASE_COST = 30    # 철 비용 = BASE × RATE^(레벨 - CAPITAL_IRON_LEVEL)
-CAPITAL_IRON_COST_RATE = 2.0
-CAPITAL_KNOWLEDGE_LEVEL = 8    # 이 레벨에서 올릴 때부터 지식도 쓴다
+# 올릴 레벨마다 쓰는 자원과 양. 그 앞 레벨에서 열린 시설이 만드는 자원이다
+CAPITAL_MATERIALS = {2: ("wheat", 20), 3: ("wood", 20), 4: ("stone", 30), 5: ("iron", 30),
+                     6: ("fish", 60), 7: ("leather", 90), 8: ("tools", 120)}
+CAPITAL_KNOWLEDGE_LEVEL = 9    # 이 레벨로 올릴 때부터는 지식만 쓴다
 CAPITAL_KNOWLEDGE_BASE_COST = 60
 CAPITAL_KNOWLEDGE_COST_RATE = 2.0
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
@@ -79,6 +79,19 @@ RIVAL_DISTANCE = 8             # 내 수도에서 다른 국가의 수도까지�
 RIVAL_CLAIM_SECONDS = 30       # 다른 국가가 타일 하나를 얻는 간격
 RIVAL_MAX_TILES = 90
 RIVAL_INFLUENCE_PER_TILE = 1.2
+
+# 종류마다 하나만 짓는 특수 시설: 돈, 필요한 수도 레벨, 자원, 범위 안의 내 타일마다 더하는 영향력, 범위(0이면 영토 전체)
+SPECIAL_FACILITIES = {
+    "fortress": (12000, 6, {"wood": 150, "stone": 150, "iron": 80}, 2.0, 1),
+    "lighthouse": (40000, 8, {"wood": 300, "tools": 60}, 1.0, 3),
+    "pyramid": (150000, 10, {"stone": 600, "knowledge": 100}, 0.5, 0),
+}
+# 축제: 자원을 써서 한동안 클릭과 시설의 인구를 늘린다. 열 때마다 비용이 늘어난다
+FESTIVAL_UNLOCK_LEVEL = 6
+FESTIVAL_COSTS = {"wheat": 1000, "fish": 600, "leather": 300}
+FESTIVAL_COST_RATE = 1.5
+FESTIVAL_SECONDS = 300
+FESTIVAL_POP_BONUS = 0.5
 RESOURCE_SHARE = [0.15, 0.08, 0.03]  # 나무, 돌, 금 평균 등장 비율
 
 # ---- 인접 보너스 근사 (자원·시설 설계서) ----
@@ -115,6 +128,7 @@ class Nations:
         self.rng = rng
         self.mine = {(0, 0)}
         self.facility_tiles = set()
+        self.specials = {}  # 특수 시설 -> 타일
         self.capital_bonus = 0.0
         self.progress = {}
         self.capitals = [(RIVAL_DISTANCE, -RIVAL_DISTANCE // 2), (-RIVAL_DISTANCE, RIVAL_DISTANCE // 2)][:rival_count]
@@ -122,7 +136,12 @@ class Nations:
         self.gained = self.captured = self.lost = 0
 
     def influence(self, coord):
-        return INFLUENCE_PER_TILE + self.capital_bonus + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
+        special = 0.0
+        for key, tile in self.specials.items():
+            _, _, _, bonus, reach = SPECIAL_FACILITIES[key]
+            if reach == 0 or distance(tile, coord) <= reach:
+                special += bonus
+        return INFLUENCE_PER_TILE + self.capital_bonus + special + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
 
     def is_rival(self, coord):
         return any(coord in tiles for tiles in self.rivals)
@@ -197,6 +216,8 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
     resources = []  # [등급, 단계]
     materials = {name: 0.0 for name in MATERIAL_OF.values()}
     capital_level = 1
+    festival_count = 0
+    festival_seconds = 0
     firsts = {}
     snapshots = {}
 
@@ -222,7 +243,9 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
             output[key] = facilities[key] * ADJ_OTHER_RATE
         facility_pop = (FARM_POP * output["farm"] + FISHERY_POP * output["fishery"]
                         + RANCH_POP * output["ranch"] + LIBRARY_POP * output["library"])
-        population += (clicks * click_pop + facility_pop) * capital_mult
+        festival_mult = 1 + FESTIVAL_POP_BONUS if festival_seconds > 0 else 1
+        festival_seconds = max(0, festival_seconds - 1)
+        population += (clicks * click_pop + facility_pop) * capital_mult * festival_mult
 
         for key, name in MATERIAL_OF.items():
             materials[name] += output[key]
@@ -261,21 +284,25 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
         while True:
             # 자원이 모자란 항목은 건너뛰고 돈으로 살 수 있는 다른 항목을 찾는다.
             options = []
-            capital_costs = {}
-            if capital_level >= CAPITAL_IRON_LEVEL:
-                capital_costs["iron"] = CAPITAL_IRON_BASE_COST * CAPITAL_IRON_COST_RATE ** (capital_level - CAPITAL_IRON_LEVEL)
-            if capital_level >= CAPITAL_KNOWLEDGE_LEVEL:
-                capital_costs["knowledge"] = (CAPITAL_KNOWLEDGE_BASE_COST
-                                              * CAPITAL_KNOWLEDGE_COST_RATE ** (capital_level - CAPITAL_KNOWLEDGE_LEVEL))
+            next_level = capital_level + 1
+            if next_level >= CAPITAL_KNOWLEDGE_LEVEL:
+                capital_costs = {"knowledge": (CAPITAL_KNOWLEDGE_BASE_COST
+                                               * CAPITAL_KNOWLEDGE_COST_RATE ** (next_level - CAPITAL_KNOWLEDGE_LEVEL))}
+            else:
+                capital_costs = dict([CAPITAL_MATERIALS[next_level]])
             if all(materials[name] >= amount for name, amount in capital_costs.items()):
                 options.append((CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None))
-            free_tiles = owned - 1 - sum(facilities.values()) - len(resources)
+            free_tiles = owned - 1 - sum(facilities.values()) - len(nations.specials) - len(resources)
             if free_tiles > 0:
                 for key, base in FACILITY_BASE_COST.items():
                     scale = FACILITY_COST_RATE ** facilities[key]
                     has_materials = all(materials[name] >= amount * scale for name, amount in MATERIAL_COST[key].items())
                     if capital_level >= FACILITY_UNLOCK_LEVEL[key] and has_materials:
                         options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
+                for key, (cost, unlock_level, costs, _, _) in SPECIAL_FACILITIES.items():
+                    has_materials = all(materials[name] >= amount for name, amount in costs.items())
+                    if key not in nations.specials and capital_level >= unlock_level and has_materials:
+                        options.append((cost, "special", key))
             for index, (tier, level) in enumerate(resources):
                 if level < 3:
                     options.append((RESOURCE_COST[tier][level], "resource", index))
@@ -298,9 +325,27 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
                 free = sorted(nations.mine - nations.facility_tiles - {(0, 0)})
                 if free:
                     nations.facility_tiles.add(rng.choice(free))
+            elif kind == "special":
+                firsts.setdefault(target, second)
+                for name, amount in SPECIAL_FACILITIES[target][2].items():
+                    materials[name] -= amount
+                # 국경에서 쓰도록 수도에서 가장 먼 빈 타일에 짓는다
+                free = sorted(nations.mine - nations.facility_tiles - {(0, 0)}, key=lambda coord: distance((0, 0), coord))
+                nations.specials[target] = free[-1]
+                nations.facility_tiles.add(free[-1])
             else:
                 firsts.setdefault("develop", second)
                 resources[target][1] += 1
+
+        # 살 것을 먼저 사고 남은 자원으로 축제를 연다
+        festival_costs = {name: amount * FESTIVAL_COST_RATE ** festival_count for name, amount in FESTIVAL_COSTS.items()}
+        if (festival_seconds == 0 and capital_level >= FESTIVAL_UNLOCK_LEVEL
+                and all(materials[name] >= amount for name, amount in festival_costs.items())):
+            for name, amount in festival_costs.items():
+                materials[name] -= amount
+            festival_count += 1
+            festival_seconds = FESTIVAL_SECONDS
+            firsts.setdefault("festival", second)
 
         if second + 1 in CHECKPOINTS:
             snapshots[second + 1] = {
@@ -312,6 +357,7 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
                 "population": int(population),
                 "income": int(income_per_second),
                 "capital": capital_level,
+                "festivals": festival_count,
                 "money": int(money),
                 "materials": {name: int(amount) for name, amount in materials.items()},
                 "facilities": dict(facilities),
@@ -330,7 +376,7 @@ def main():
             tiles = " / ".join(str(snapshots[t]["tiles"]) for t in CHECKPOINTS)
             last = snapshots[CHECKPOINTS[-1]]
             print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 60 / 125), "
-                  f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
+                  f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 축제 {last['festivals']}번, 첫 구매(초) {firsts}")
             print(f"    영향력으로 얻은 타일 {' / '.join(str(snapshots[t]['influence']) for t in CHECKPOINTS)}")
             print(f"    다른 국가: 타일 {last['rivals']}, 내가 빼앗은 타일 {last['captured']}, 빼앗긴 타일 {last['lost']}")
             print(f"    30분 자원 {last['materials']}, 시설 {last['facilities']}")

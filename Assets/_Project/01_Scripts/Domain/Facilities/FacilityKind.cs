@@ -12,5 +12,8 @@
         Ranch,
         Smithy,
         Library,
+        Fortress,
+        Lighthouse,
+        Pyramid,
     }
 }

@@ -3,9 +3,11 @@ using System.Linq;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Capital;
 using Hexpanse.Game.Expansion;
+using Hexpanse.Game.Festivals;
 using Hexpanse.Game.Map;
 using TMPro;
 using UnityEngine;
@@ -14,7 +16,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 수도와 건설 버튼, 내 타일, 다른 국가의 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
+    /// 수도와 축제, 건설 버튼, 내 타일, 다른 국가의 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
     /// </summary>
     public sealed class FacilityTooltipView : MonoBehaviour
     {
@@ -22,6 +24,7 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private HexMapView _mapView;
         [SerializeField] private Camera _camera;
         [SerializeField] private CapitalUpgradeButton _capitalButton;
+        [SerializeField] private FestivalButton _festivalButton;
         [SerializeField] private List<FacilityBuyButton> _buyButtons;
         [SerializeField] private RectTransform _panel;
         [SerializeField] private TMP_Text _titleText;
@@ -34,18 +37,24 @@ namespace Hexpanse.Game.Facilities
 
         private HexWorld _world;
         private NationCapital _capital;
+        private NationFestival _festival;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private TerritoryInfluence _influence;
+        private TerritoryDefense _defense;
         private RectTransform _canvasRect;
 
-        public void Bind(HexWorld world, NationCapital capital, NationFacilities facilities, FacilityPlacement placement, TerritoryInfluence influence)
+        public void Bind(
+            HexWorld world, NationCapital capital, NationFestival festival, NationFacilities facilities, FacilityPlacement placement,
+            TerritoryInfluence influence, TerritoryDefense defense)
         {
             _world = world;
             _capital = capital;
+            _festival = festival;
             _facilities = facilities;
             _placement = placement;
             _influence = influence;
+            _defense = defense;
         }
 
         private void Awake()
@@ -72,20 +81,35 @@ namespace Hexpanse.Game.Facilities
         {
             bool isOwned = _world.IsOwned(coord);
             string influence = isOwned || _world.GetRival(coord).HasValue ? InfluenceFormat.FormatOwned(_influence.GetInfluence(coord)) : string.Empty;
-            double effectiveInfluence = _influence.GetEffectiveInfluence(coord);
-            double progress = _influence.GetProgress(coord);
+            string contest = isOwned ? FormatDefended(coord) : FormatInfluenced(coord);
+            return string.Join("\n", new[] { influence, contest }.Where(line => line.Length > 0));
+        }
 
-            // 막아 내고 있는 내 타일은 쌓인 영향도가 있을 때만 알린다.
-            if (!_influence.IsContested(coord) || (isOwned && effectiveInfluence <= 0d && progress <= 0d))
+        // 막아 내고 있는 내 타일은 쌓인 영향도가 있을 때만 알린다.
+        private string FormatDefended(HexCoord coord)
+        {
+            double holdSeconds = _influence.GetHoldSeconds(coord);
+            if (holdSeconds > 0d)
             {
-                return influence;
+                return InfluenceFormat.FormatHeld(holdSeconds);
             }
 
-            double remainingSeconds = _influence.GetRemainingSeconds(coord);
-            string contest = isOwned
-                ? InfluenceFormat.FormatAttacked(progress, effectiveInfluence, remainingSeconds)
-                : InfluenceFormat.FormatInfluenced(progress, effectiveInfluence, remainingSeconds);
-            return influence.Length > 0 ? $"{influence}\n{contest}" : contest;
+            double progress = _influence.GetProgress(coord);
+            if (_influence.IsAtRisk(coord))
+            {
+                return InfluenceFormat.FormatAttacked(
+                    progress, _influence.GetRemainingSeconds(coord), _defense.GetClickCount(coord), _defense.RequiredClicks);
+            }
+
+            return progress > 0d ? InfluenceFormat.FormatRetreating(progress) : string.Empty;
+        }
+
+        private string FormatInfluenced(HexCoord coord)
+        {
+            return _influence.IsContested(coord)
+                ? InfluenceFormat.FormatInfluenced(
+                    _influence.GetProgress(coord), _influence.GetEffectiveInfluence(coord), _influence.GetRemainingSeconds(coord))
+                : string.Empty;
         }
 
         private string GetTileTitle(HexCoord coord, ResourceTier tier, TerrainKind terrain)
@@ -202,6 +226,13 @@ namespace Hexpanse.Game.Facilities
                 Show("수도", CapitalTooltipFormat.Format(
                     _capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.GetNextMaterialCosts()));
                 PlaceBesideButton(_capitalButton);
+                return;
+            }
+
+            if (_festivalButton.IsHovered)
+            {
+                Show("축제", FestivalFormat.FormatTooltip(_festival.PopulationBonus, _festival.DurationSeconds, _festival.GetNextCosts()));
+                PlaceBesideButton(_festivalButton);
                 return;
             }
 

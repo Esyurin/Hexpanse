@@ -47,8 +47,14 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind.Ranch => FormatNeighborRule("농장", stats),
                 FacilityKind.Smithy => FormatNeighborRule("광산", stats),
                 FacilityKind.Library => FormatNeighborRule("신전", stats),
+                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid => $"{FormatInfluenceRange(stats)}\n한 개만 건설 가능",
                 _ => string.Empty,
             };
+        }
+
+        private static string FormatInfluenceRange(FacilityStats stats)
+        {
+            return stats.InfluenceRange == 0 ? "모든 내 타일에 적용" : $"{stats.InfluenceRange}칸 안의 내 타일에 적용";
         }
 
         private static string FormatNeighborRule(string neighborName, FacilityStats stats)

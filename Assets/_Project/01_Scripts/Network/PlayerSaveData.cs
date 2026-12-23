@@ -5,6 +5,7 @@ using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 
@@ -19,7 +20,7 @@ namespace Hexpanse.Network
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
-            IReadOnlyList<RivalTerritory> rivals, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
+            IReadOnlyList<RivalTerritory> rivals, FestivalRecord festival, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -32,6 +33,7 @@ namespace Hexpanse.Network
             PlacedFacilities = placedFacilities;
             InfluencedTiles = influencedTiles;
             Rivals = rivals;
+            Festival = festival;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
         }
@@ -51,11 +53,14 @@ namespace Hexpanse.Network
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
 
-        /// <summary>주인이 바뀌고 있는 타일의 영향도. 0%인 타일은 없다.</summary>
+        /// <summary>주인이 바뀌고 있는 타일의 영향도와, 고정한 내 타일의 남은 시간. 둘 다 0인 타일은 없다.</summary>
         public IReadOnlyList<TileInfluence> InfluencedTiles { get; }
 
         /// <summary>다른 국가의 수도와 타일. 다른 국가가 없던 때의 저장 데이터면 비어 있다.</summary>
         public IReadOnlyList<RivalTerritory> Rivals { get; }
+
+        /// <summary>축제를 연 횟수와 남은 시간. 축제가 없던 때의 저장 데이터면 한 번도 열지 않은 상태다.</summary>
+        public FestivalRecord Festival { get; }
 
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
@@ -68,14 +73,14 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            TerritoryInfluence influence, RivalNations rivals, FacilityPlacement placement, AutoExpansion autoExpansion)
+            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
-                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(),
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(), festival.GetRecord(),
                 placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }

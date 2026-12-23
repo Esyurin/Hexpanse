@@ -83,33 +83,52 @@ namespace Hexpanse.Tests.EditMode.Capital
             Assert.That(_economy.PopulationPerClick, Is.EqualTo(1.1d).Within(1e-12d));
         }
 
-        // 5레벨로 올릴 때부터 철을 쓰고, 그 뒤로 두 배씩 늘어난다.
-        [TestCase(1, 0d)]
-        [TestCase(3, 0d)]
-        [TestCase(4, 30d)]
-        [TestCase(5, 60d)]
-        [TestCase(7, 240d)]
-        public void GetNextMaterialCosts_StartsIronAtConfiguredLevel(int level, double expected)
+        // 레벨마다 그 앞 레벨에서 열린 시설이 만드는 자원 하나만 쓰고, 지식은 그 뒤로 두 배씩 늘어난다.
+        [TestCase(1, MaterialKind.Wheat, 20d)]
+        [TestCase(2, MaterialKind.Wood, 20d)]
+        [TestCase(3, MaterialKind.Stone, 30d)]
+        [TestCase(4, MaterialKind.Iron, 30d)]
+        [TestCase(5, MaterialKind.Fish, 60d)]
+        [TestCase(6, MaterialKind.Leather, 90d)]
+        [TestCase(7, MaterialKind.Tools, 120d)]
+        [TestCase(8, MaterialKind.Knowledge, 60d)]
+        [TestCase(10, MaterialKind.Knowledge, 240d)]
+        public void GetNextMaterialCosts_UsesOneMaterialPerLevel(int level, MaterialKind kind, double amount)
         {
             Start(0d, level);
 
-            MaterialAmount[] costs = expected > 0d ? new[] { new MaterialAmount(MaterialKind.Iron, expected) } : Array.Empty<MaterialAmount>();
-            Assert.That(_capital.GetNextMaterialCosts(), Is.EqualTo(costs));
+            Assert.That(_capital.GetNextMaterialCosts(), Is.EqualTo(new[] { new MaterialAmount(kind, amount) }));
         }
 
-        // 9레벨로 올릴 때부터 철과 지식을 함께 쓴다.
+        // 자원을 만들 시설이 아직 열리지 않았다면 수도를 더 올릴 수 없다.
         [Test]
-        public void TryUpgrade_ToKnowledgeLevel_SpendsBothMaterials()
+        public void GetNextMaterialCosts_EveryLevel_IsProducedByUnlockedFacility()
         {
-            StartWithMaterials(new NationMaterials(new MaterialAmount(MaterialKind.Iron, 480d), new MaterialAmount(MaterialKind.Knowledge, 59d)), 1000000d, 8);
-            Assert.That(_capital.TryUpgrade(), Is.False);
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(480d));
+            for (int level = NationCapital.StartLevel; level <= 12; level++)
+            {
+                Start(0d, level);
 
-            _economy.Materials.Earn(MaterialKind.Knowledge, 1d);
-            Assert.That(_capital.TryUpgrade(), Is.True);
+                MaterialKind kind = _capital.GetNextMaterialCosts().Single().Kind;
+                Assert.That(
+                    TestFacilityConfigs.DefaultStats().Any(stats => stats.Material == kind && stats.UnlockLevel <= level), Is.True, $"{level}레벨의 {kind}");
+            }
+        }
 
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.Zero);
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Knowledge), Is.Zero);
+        [Test]
+        public void GetNextMaterialCosts_BeforeFirstStartLevel_IsEmpty()
+        {
+            var economy = new NationEconomy(HexWorld.CreateNew(12345, TestFacilityConfigs.BlankMap()), new EconomyConfig(1d, 0.02d), 0d, 0d);
+            var config = new CapitalConfig(150d, 2.5d, 0.1d, new[] { new CapitalMaterialCost(MaterialKind.Iron, 5, 30d, 2d) });
+
+            Assert.That(new NationCapital(economy, config).GetNextMaterialCosts(), Is.Empty);
+        }
+
+        [Test]
+        public void NewConfig_WithSameStartLevel_Throws()
+        {
+            CapitalMaterialCost[] costs = { new(MaterialKind.Iron, 5, 30d, 2d), new(MaterialKind.Fish, 5, 30d, 2d) };
+
+            Assert.That(() => new CapitalConfig(150d, 2.5d, 0.1d, costs), Throws.ArgumentException);
         }
 
         [Test]

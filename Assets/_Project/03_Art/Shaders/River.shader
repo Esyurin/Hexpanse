@@ -10,6 +10,8 @@ Shader "Hexpanse/River"
         _BankWidth ("Bank Width", Range(0, 0.2)) = 0.07
         _BankDepth ("Bank Depth", Range(0, 0.2)) = 0.06
         _Wobble ("Shore Wobble", Range(0, 0.1)) = 0.035
+        _Meander ("Meander", Range(0, 0.2)) = 0.15
+        _InnerMeander ("Inner Meander", Range(0, 0.4)) = 0.12
 
         [Header(Color)]
         _ShallowColor ("Shallow", Color) = (0.42, 0.82, 0.86, 1)
@@ -54,6 +56,8 @@ Shader "Hexpanse/River"
 
             // 타일 중심에서 변의 중점까지의 거리. 타일 크기 1 기준이다.
             #define EDGE_DISTANCE 0.8660254
+            // 이웃한 두 타일의 중심 사이 거리.
+            #define TILE_SPACING (EDGE_DISTANCE * 2.0)
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _ShallowColor;
@@ -67,6 +71,8 @@ Shader "Hexpanse/River"
                 float _BankWidth;
                 float _BankDepth;
                 float _Wobble;
+                float _Meander;
+                float _InnerMeander;
                 float _FlowSpeed;
                 float _FoamWidth;
                 float _StateRim;
@@ -99,9 +105,18 @@ Shader "Hexpanse/River"
                 return lerp(b, a, h) - k * h * (1.0 - h);
             }
 
+            // 물길을 구불구불하게 만들려고 위치를 옮기는 양. 월드 좌표로 정하므로 이웃 타일과 이어진다.
+            // 변에서는 타일 밖으로 나가지 않을 만큼만, 타일 안쪽에서는 더 크게 휜다. edge는 변까지의 거리다.
+            float2 GetMeander(float2 world, float edge)
+            {
+                float2 bend = float2(sin(world.y * 3.1 + sin(world.x * 1.3) * 1.2), sin(world.x * 2.7 + sin(world.y * 1.1 + 2.0) * 1.2));
+                return bend * (_Meander + _InnerMeander * smoothstep(0.0, 0.6, edge));
+            }
+
+            // 이웃 타일의 중심까지 이어진 선까지의 거리. 물길이 휘면 옆 타일에 속한 부분도 이 타일에 그려진다.
             float GetSegmentDistance(float2 p, float2 direction)
             {
-                return length(p - direction * clamp(dot(p, direction), 0.0, EDGE_DISTANCE));
+                return length(p - direction * clamp(dot(p, direction), 0.0, TILE_SPACING));
             }
 
             bool HasPath(int mask, int index)
@@ -201,8 +216,9 @@ Shader "Hexpanse/River"
             half4 Frag(Varyings input) : SV_Target
             {
                 int mask = (int)round(input.uv.x);
-                float2 p = input.uv.yz;
                 float2 world = input.positionWS.xz;
+                float2 meander = GetMeander(world, input.uv.w);
+                float2 p = input.uv.yz + meander;
 
                 float wobble = (Noise(world * 3.5) + Noise(world * 8.0) * 0.5 - 0.75) * 2.0 * _Wobble;
                 float shore = GetShore(p, mask) + wobble;
@@ -212,7 +228,7 @@ Shader "Hexpanse/River"
                 float water = GetShore(p + float2(0.0, _BankDepth), mask) + wobble;
                 water = max(water, shore);
 
-                float streaks = GetStreaks(p, world, mask);
+                float streaks = GetStreaks(p, world + meander, mask);
                 float depth = saturate(-water / _HalfWidth);
                 half3 color = lerp(_ShallowColor.rgb, _DeepColor.rgb, smoothstep(0.1, 0.8, depth));
                 color = lerp(color, lerp(_ShallowColor.rgb, _FoamColor.rgb, 0.45), smoothstep(0.7, 0.76, streaks) * 0.75);

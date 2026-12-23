@@ -36,7 +36,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(result.Status, Is.EqualTo(DesignLoadStatus.Loaded));
             Assert.That(result.Data.Map.StartRadius, Is.EqualTo(4));
             Assert.That(result.Error, Is.Null);
-            Assert.That(_transport.Paths, Is.EqualTo(new[] { "/tables?schema=2", "/tables?schema=2" }));
+            Assert.That(_transport.Paths, Is.EqualTo(new[] { "/tables?schema=3", "/tables?schema=3" }));
             Assert.That(_transport.AccessTokens, Is.All.Null);
         }
 

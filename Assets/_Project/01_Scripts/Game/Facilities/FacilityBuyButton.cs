@@ -95,6 +95,12 @@ namespace Hexpanse.Game.Facilities
                 return;
             }
 
+            if (_facilities.HasReachedLimit(_kind))
+            {
+                _card.ShowRequirement("건설 완료");
+                return;
+            }
+
             _card.ShowCost(_facilities.GetNextCost(_kind), _facilities.GetNextMaterialCosts(_kind), _economy);
         }
 

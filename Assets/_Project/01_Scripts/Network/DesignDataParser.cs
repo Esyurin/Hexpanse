@@ -7,6 +7,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 using Newtonsoft.Json;
@@ -35,16 +36,16 @@ namespace Hexpanse.Network
         private const string RivalClaimSecondsKey = "rival_claim_seconds";
         private const string RivalMaxTilesKey = "rival_max_tiles";
         private const string RivalInfluencePerTileKey = "rival_influence_per_tile";
+        private const string DefenseClickCountKey = "defense_click_count";
+        private const string DefenseHoldSecondsKey = "defense_hold_seconds";
+        private const string FestivalUnlockLevelKey = "festival_unlock_level";
+        private const string FestivalDurationKey = "festival_duration_seconds";
+        private const string FestivalPopulationBonusKey = "festival_population_bonus";
+        private const string FestivalCostRateKey = "festival_cost_rate";
         private const string FacilityRefundRateKey = "facility_refund_rate";
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
         private const string CapitalPopulationBonusKey = "capital_population_bonus";
-        private const string CapitalIronStartLevelKey = "capital_iron_start_level";
-        private const string CapitalIronBaseCostKey = "capital_iron_base_cost";
-        private const string CapitalIronCostRateKey = "capital_iron_cost_rate";
-        private const string CapitalKnowledgeStartLevelKey = "capital_knowledge_start_level";
-        private const string CapitalKnowledgeBaseCostKey = "capital_knowledge_base_cost";
-        private const string CapitalKnowledgeCostRateKey = "capital_knowledge_cost_rate";
         private const string TerrainMountainThresholdKey = "terrain_mountain_threshold";
         private const string TerrainRiverWidthKey = "terrain_river_half_width";
         private const string EventIntervalKey = "event_interval_seconds";
@@ -112,6 +113,30 @@ namespace Hexpanse.Network
                 GetConstant(valueByKey, RivalClaimSecondsKey), GetIntegerConstant(valueByKey, RivalMaxTilesKey));
         }
 
+        private static DefenseConfig CreateDefenseConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            var reinforceCosts = new[]
+            {
+                new MaterialAmount(MaterialKind.Wood, GetConstant(valueByKey, "defense_wood_cost")),
+                new MaterialAmount(MaterialKind.Stone, GetConstant(valueByKey, "defense_stone_cost")),
+                new MaterialAmount(MaterialKind.Iron, GetConstant(valueByKey, "defense_iron_cost")),
+            };
+            return new DefenseConfig(GetIntegerConstant(valueByKey, DefenseClickCountKey), GetConstant(valueByKey, DefenseHoldSecondsKey), reinforceCosts);
+        }
+
+        private static FestivalConfig CreateFestivalConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            var costs = new[]
+            {
+                new MaterialAmount(MaterialKind.Wheat, GetConstant(valueByKey, "festival_wheat_cost")),
+                new MaterialAmount(MaterialKind.Fish, GetConstant(valueByKey, "festival_fish_cost")),
+                new MaterialAmount(MaterialKind.Leather, GetConstant(valueByKey, "festival_leather_cost")),
+            };
+            return new FestivalConfig(
+                GetIntegerConstant(valueByKey, FestivalUnlockLevelKey), GetConstant(valueByKey, FestivalDurationKey),
+                GetConstant(valueByKey, FestivalPopulationBonusKey), costs, GetConstant(valueByKey, FestivalCostRateKey));
+        }
+
         // 빈 테이블과 빠진 단계는 도메인이 거부한다.
         private static DevelopmentConfig CreateDevelopmentConfig(IReadOnlyList<ResourceLevelDto> levels)
         {
@@ -119,24 +144,20 @@ namespace Hexpanse.Network
                 new ResourceLevel((ResourceTier)level.Tier, level.Level, level.Cost, level.Income)));
         }
 
-        private static CapitalMaterialCost CreateCapitalMaterialCost(
-            IReadOnlyDictionary<string, double> valueByKey, MaterialKind kind, string startLevelKey, string baseCostKey, string costRateKey)
+        private static CapitalMaterialCost CreateCapitalMaterialCost(IReadOnlyDictionary<string, double> valueByKey, string id, MaterialKind kind)
         {
             return new CapitalMaterialCost(
-                kind, GetIntegerConstant(valueByKey, startLevelKey), GetConstant(valueByKey, baseCostKey), GetConstant(valueByKey, costRateKey));
+                kind,
+                GetIntegerConstant(valueByKey, $"capital_{id}_start_level"),
+                GetConstant(valueByKey, $"capital_{id}_base_cost"),
+                GetConstant(valueByKey, $"capital_{id}_cost_rate"));
         }
 
         private static CapitalConfig CreateCapitalConfig(IReadOnlyDictionary<string, double> valueByKey)
         {
             return new CapitalConfig(
                 GetConstant(valueByKey, CapitalBaseCostKey), GetConstant(valueByKey, CapitalCostRateKey), GetConstant(valueByKey, CapitalPopulationBonusKey),
-                new[]
-                {
-                    CreateCapitalMaterialCost(
-                        valueByKey, MaterialKind.Iron, CapitalIronStartLevelKey, CapitalIronBaseCostKey, CapitalIronCostRateKey),
-                    CreateCapitalMaterialCost(
-                        valueByKey, MaterialKind.Knowledge, CapitalKnowledgeStartLevelKey, CapitalKnowledgeBaseCostKey, CapitalKnowledgeCostRateKey),
-                });
+                MaterialIds.KindById.Select(pair => CreateCapitalMaterialCost(valueByKey, pair.Key, pair.Value)).ToArray());
         }
 
         private static MaterialAmount ToMaterialAmount(FacilityCostDto row)
@@ -199,8 +220,10 @@ namespace Hexpanse.Network
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateInfluenceConfig(valueByKey),
                 CreateRivalConfig(valueByKey),
+                CreateDefenseConfig(valueByKey),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateCapitalConfig(valueByKey),
+                CreateFestivalConfig(valueByKey),
                 CreateFacilityConfig(tables.Facilities, tables.FacilityCosts, GetConstant(valueByKey, FacilityRefundRateKey)),
                 CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),

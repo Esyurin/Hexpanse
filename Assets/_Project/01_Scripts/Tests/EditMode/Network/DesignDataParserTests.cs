@@ -5,8 +5,10 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Facilities;
+using Hexpanse.Tests.EditMode.Festivals;
 using Hexpanse.Tests.EditMode.Map;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -62,10 +64,17 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            Assert.That((data.Defense.RequiredClicks, data.Defense.HoldSeconds), Is.EqualTo((100, 300d)));
+            Assert.That(data.Defense.ReinforceCosts, Is.EqualTo(new[]
+            {
+                new MaterialAmount(MaterialKind.Wood, 100d), new MaterialAmount(MaterialKind.Stone, 100d), new MaterialAmount(MaterialKind.Iron, 200d),
+            }));
+            Assert.That((data.Festival.UnlockLevel, data.Festival.DurationSeconds, data.Festival.PopulationBonus, data.Festival.CostRate), Is.EqualTo((6, 300d, 0.5d, 1.5d)));
+            Assert.That(data.Festival.BaseCosts, Is.EqualTo(TestFestivals.DefaultCosts()));
             Assert.That((data.Influence.ClaimSeconds, data.Influence.GrowthBase, data.Influence.TileInfluence), Is.EqualTo((60d, 2d, 1d)));
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
-                Is.EqualTo(new[] { (MaterialKind.Iron, 5, 30d, 2d), (MaterialKind.Knowledge, 9, 60d, 2d) }));
+                Is.EqualTo(TestCapitals.DefaultConfig().MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate))));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
@@ -248,9 +257,23 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("rival_claim_seconds")]
         [TestCase("rival_max_tiles")]
         [TestCase("rival_influence_per_tile")]
+        [TestCase("defense_click_count")]
+        [TestCase("defense_hold_seconds")]
+        [TestCase("defense_wood_cost")]
+        [TestCase("defense_stone_cost")]
+        [TestCase("defense_iron_cost")]
+        [TestCase("festival_unlock_level")]
+        [TestCase("festival_duration_seconds")]
+        [TestCase("festival_population_bonus")]
+        [TestCase("festival_wheat_cost")]
+        [TestCase("festival_fish_cost")]
+        [TestCase("festival_leather_cost")]
+        [TestCase("festival_cost_rate")]
         [TestCase("capital_base_cost")]
         [TestCase("capital_cost_rate")]
         [TestCase("capital_population_bonus")]
+        [TestCase("capital_wheat_start_level")]
+        [TestCase("capital_tools_base_cost")]
         [TestCase("capital_iron_start_level")]
         [TestCase("capital_iron_base_cost")]
         [TestCase("capital_iron_cost_rate")]
@@ -344,6 +367,14 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("influence_growth_base", 0.5)]
         [TestCase("influence_per_tile", 0)]
         [TestCase("influence_facility_bonus", -1)]
+        [TestCase("defense_click_count", 0)]
+        [TestCase("defense_click_count", 1.5)]
+        [TestCase("defense_hold_seconds", 0)]
+        [TestCase("defense_iron_cost", 0)]
+        [TestCase("festival_unlock_level", 1.5)]
+        [TestCase("festival_duration_seconds", 0)]
+        [TestCase("festival_wheat_cost", -1)]
+        [TestCase("festival_cost_rate", 0.5)]
         [TestCase("facility_refund_rate", 1.5)]
         [TestCase("rival_count", 1.5)]
         [TestCase("rival_distance", 0)]

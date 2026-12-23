@@ -9,6 +9,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 using Hexpanse.Game.Auth;
@@ -18,6 +19,7 @@ using Hexpanse.Game.Economy;
 using Hexpanse.Game.Events;
 using Hexpanse.Game.Expansion;
 using Hexpanse.Game.Facilities;
+using Hexpanse.Game.Festivals;
 using Hexpanse.Game.PlayerData;
 using Hexpanse.Network;
 using UnityEngine;
@@ -39,12 +41,15 @@ namespace Hexpanse.Game.Map
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private TerritoryEffectsView _territoryEffects;
         [SerializeField] private TerritoryInfluenceView _influenceView;
+        [SerializeField] private TerritoryRiskView _riskView;
         [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private CapitalUpgradeButton _capitalUpgradeButton;
+        [SerializeField] private FestivalButton _festivalButton;
         [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private FacilitySellPanel _sellPanel;
+        [SerializeField] private ReinforcePanel _reinforcePanel;
         [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
         [SerializeField] private FacilityPreviewView _facilityPreview;
         [SerializeField] private FacilityTooltipView _facilityTooltip;
@@ -86,6 +91,15 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _rivalClaimSeconds = 30d;
         [SerializeField] private int _rivalMaxTiles = 90;
         [SerializeField] private double _rivalInfluencePerTile = 1.2d;
+        [SerializeField, Header("Defense")] private int _defenseClickCount = 100;
+        [SerializeField] private double _defenseHoldSeconds = 300d;
+        [SerializeField]
+        private List<MaterialAmountSettings> _reinforceCosts = new()
+        {
+            new MaterialAmountSettings(MaterialKind.Wood, 100d),
+            new MaterialAmountSettings(MaterialKind.Stone, 100d),
+            new MaterialAmountSettings(MaterialKind.Iron, 200d),
+        };
         [SerializeField, Header("Development")]
         private List<ResourceLevelSettings> _resourceLevels = new()
         {
@@ -102,12 +116,29 @@ namespace Hexpanse.Game.Map
         [SerializeField, Header("Capital")] private double _capitalBaseCost = 150d;
         [SerializeField] private double _capitalCostRate = 2.5d;
         [SerializeField] private double _capitalPopulationBonus = 0.1d;
-        [SerializeField] private int _capitalIronStartLevel = 5;
-        [SerializeField] private double _capitalIronBaseCost = 30d;
-        [SerializeField] private double _capitalIronCostRate = 2d;
-        [SerializeField] private int _capitalKnowledgeStartLevel = 9;
-        [SerializeField] private double _capitalKnowledgeBaseCost = 60d;
-        [SerializeField] private double _capitalKnowledgeCostRate = 2d;
+        [SerializeField]
+        private List<CapitalMaterialCostSettings> _capitalMaterialCosts = new()
+        {
+            new CapitalMaterialCostSettings(MaterialKind.Wheat, 2, 20d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Wood, 3, 20d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Stone, 4, 30d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Iron, 5, 30d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Fish, 6, 60d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Leather, 7, 90d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Tools, 8, 120d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Knowledge, 9, 60d, 2d),
+        };
+        [SerializeField, Header("Festival")] private int _festivalUnlockLevel = 6;
+        [SerializeField] private double _festivalDurationSeconds = 300d;
+        [SerializeField] private double _festivalPopulationBonus = 0.5d;
+        [SerializeField]
+        private List<MaterialAmountSettings> _festivalCosts = new()
+        {
+            new MaterialAmountSettings(MaterialKind.Wheat, 1000d),
+            new MaterialAmountSettings(MaterialKind.Fish, 600d),
+            new MaterialAmountSettings(MaterialKind.Leather, 300d),
+        };
+        [SerializeField] private double _festivalCostRate = 1.5d;
         [SerializeField, Header("Facilities")] private double _facilityRefundRate = 0.5d;
         [SerializeField]
         private List<FacilitySettings> _facilitySettings = new()
@@ -131,6 +162,13 @@ namespace Hexpanse.Game.Map
                 new MaterialAmountSettings(MaterialKind.Stone, 200d), new MaterialAmountSettings(MaterialKind.Iron, 100d)),
             new FacilitySettings(FacilityKind.Library, 7500d, 1.5d, 5d, 0.25d, 8, 1d, 0d,
                 new MaterialAmountSettings(MaterialKind.Leather, 120d), new MaterialAmountSettings(MaterialKind.Tools, 80d)),
+            new FacilitySettings(FacilityKind.Fortress, 12000d, 1d, 2d, 1d, 6, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 150d), new MaterialAmountSettings(MaterialKind.Stone, 150d),
+                new MaterialAmountSettings(MaterialKind.Iron, 80d)),
+            new FacilitySettings(FacilityKind.Lighthouse, 40000d, 1d, 1d, 3d, 8, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 300d), new MaterialAmountSettings(MaterialKind.Tools, 60d)),
+            new FacilitySettings(FacilityKind.Pyramid, 150000d, 1d, 0.5d, 0d, 10, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Stone, 600d), new MaterialAmountSettings(MaterialKind.Knowledge, 100d)),
         };
         [SerializeField, Header("Tile Events")] private double _eventIntervalSeconds = 60d;
         [SerializeField] private double _eventDurationSeconds = 30d;
@@ -158,11 +196,13 @@ namespace Hexpanse.Game.Map
         private TerritoryExpansion _expansion;
         private ResourceDevelopment _development;
         private NationCapital _capital;
+        private NationFestival _festival;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
         private RivalNations _rivals;
         private TerritoryInfluence _influence;
+        private TerritoryDefense _defense;
         private TileEvents _tileEvents;
 
         private MapConfig CreateDevMapConfig()
@@ -192,14 +232,14 @@ namespace Hexpanse.Game.Map
                     _influenceClaimSeconds, _influenceGrowthBase, _influencePerTile, _influenceFacilityBonus, _influenceCapitalLevelBonus,
                     _influenceCapitalBonusMax, _influenceDefenseRate, _rivalInfluencePerTile),
                 new RivalConfig(_rivalCount, _rivalDistance, _rivalClaimSeconds, _rivalMaxTiles),
+                new DefenseConfig(_defenseClickCount, _defenseHoldSeconds, _reinforceCosts.ConvertAll(settings => settings.ToAmount())),
                 CreateDevDevelopmentConfig(),
                 new CapitalConfig(
                     _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus,
-                    new[]
-                    {
-                        new CapitalMaterialCost(MaterialKind.Iron, _capitalIronStartLevel, _capitalIronBaseCost, _capitalIronCostRate),
-                        new CapitalMaterialCost(MaterialKind.Knowledge, _capitalKnowledgeStartLevel, _capitalKnowledgeBaseCost, _capitalKnowledgeCostRate),
-                    }),
+                    _capitalMaterialCosts.ConvertAll(settings => settings.ToCost())),
+                new FestivalConfig(
+                    _festivalUnlockLevel, _festivalDurationSeconds, _festivalPopulationBonus, _festivalCosts.ConvertAll(settings => settings.ToAmount()),
+                    _festivalCostRate),
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats()), _facilityRefundRate),
                 new TileEventConfig(
                     _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,
@@ -223,7 +263,7 @@ namespace Hexpanse.Game.Map
             {
                 return new PlayerSaveData(
                     _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                    developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), _savedAutoPlace, _savedAutoExpand);
+                    developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), default, _savedAutoPlace, _savedAutoExpand);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -234,7 +274,7 @@ namespace Hexpanse.Game.Map
 
             return new PlayerSaveData(
                 _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), _savedAutoPlace, _savedAutoExpand);
+                developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), default, _savedAutoPlace, _savedAutoExpand);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -246,12 +286,14 @@ namespace Hexpanse.Game.Map
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
                 int capitalLevel = saveData.CapitalLevel ?? _designData.Facilities.GetRequiredCapitalLevel(saveData.PlacedFacilities);
                 _capital = new NationCapital(_economy, _designData.Capital, capitalLevel);
+                _festival = new NationFestival(_economy, _capital, _designData.Festival, saveData.Festival);
                 _facilities = new NationFacilities(world, _economy, _development, _capital, _designData.Facilities, saveData.PlacedFacilities);
                 _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
                 _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
                 _rivals = new RivalNations(world, _designData.Rivals, saveData.Rivals, count => UnityEngine.Random.Range(0, count));
                 _influence = new TerritoryInfluence(world, _designData.Influence, _facilities, _capital, saveData.InfluencedTiles);
+                _defense = new TerritoryDefense(world, _influence, _economy.Materials, _designData.Defense);
                 _tileEvents = new TileEvents(
                     world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
                 _world = world;
@@ -277,6 +319,20 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
+            // 빼앗기고 있는 타일의 클릭은 다른 일이 함께 일어나도 방어로 센다.
+            bool isDefending = _defense.TryClick(coord);
+            if (isDefending)
+            {
+                ShowDefense(coord);
+            }
+
+            // 지켜야 하는 타일에서는 판매보다 방어를 먼저 안내한다.
+            _reinforcePanel.Show(coord);
+            if (_reinforcePanel.IsShown)
+            {
+                _sellPanel.Hide();
+            }
+
             // 사건은 곧 사라지므로 개발과 인구보다 먼저 해결한다.
             if (_tileEvents.TryResolve(coord, out TileEventReward reward))
             {
@@ -291,12 +347,20 @@ namespace Hexpanse.Game.Map
             }
 
             // 시설을 클릭하면 인구가 늘면서 판매 안내도 열리고, 다른 타일을 클릭하면 닫힌다.
-            _sellPanel.Show(coord);
+            if (!_reinforcePanel.IsShown)
+            {
+                _sellPanel.Show(coord);
+            }
 
             // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
             if (_economy.TryClickTile(coord))
             {
-                _populationClick.ShowGain(_economy.PopulationPerClick);
+                // 지키는 동안에는 늘어난 인구 대신 방어한 수를 보여 준다.
+                if (!isDefending)
+                {
+                    _populationClick.ShowGain(_economy.PopulationPerClick);
+                }
+
                 return;
             }
 
@@ -306,6 +370,23 @@ namespace Hexpanse.Game.Map
             {
                 FocusOnTile(coord);
             }
+        }
+
+        private void ShowDefense(HexCoord coord)
+        {
+            if (_influence.GetHoldSeconds(coord) > 0d)
+            {
+                _populationClick.ShowText("방어 완료");
+                return;
+            }
+
+            _populationClick.ShowText(InfluenceFormat.FormatDefense(_defense.GetClickCount(coord), _defense.RequiredClicks));
+        }
+
+        // 자원을 쓰고 저장하기 전에 나가면 자원만 되돌아오거나 고정이 사라지므로 기다리지 않는다.
+        private void OnDefended(HexCoord coord)
+        {
+            _autoSave.RequestImmediateSave();
         }
 
         // 자동 확장은 짧은 간격으로 이어지므로 따라가지 않는다. 직접 확장하거나 시설을 놓았을 때만 옮긴다.
@@ -349,6 +430,7 @@ namespace Hexpanse.Game.Map
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
             _influenceView.Bind(_influence, _rivals);
+            _riskView.Bind(_influence);
             _milestoneBanner.Bind(_world, milestones);
             _economyHud.Bind(_economy);
             foreach (MaterialHudView materialHud in _materialHuds)
@@ -359,6 +441,7 @@ namespace Hexpanse.Game.Map
             _expansionHud.Bind(_expansion);
             _developmentLabels.Bind(_world, _economy, _development);
             _capitalUpgradeButton.Bind(_economy, _capital, _economyTicker);
+            _festivalButton.Bind(_economy, _capital, _festival, _economyTicker);
             foreach (FacilityBuyButton buyButton in _facilityBuyButtons)
             {
                 buyButton.Bind(_world, _economy, _capital, _facilities, _placement, _economyTicker);
@@ -367,21 +450,24 @@ namespace Hexpanse.Game.Map
             _economyTicker.Bind(_economy);
             _placementPanel.Bind(_placement, _economyTicker);
             _sellPanel.Bind(_facilities, _placement, _economyTicker);
+            _reinforcePanel.Bind(_influence, _defense, _placement, _economyTicker);
             _autoPlaceToggle.Bind(_placement);
             _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
-            _facilityTooltip.Bind(_world, _capital, _facilities, _placement, _influence);
+            _facilityTooltip.Bind(_world, _capital, _festival, _facilities, _placement, _influence, _defense);
             _populationClick.Bind(_world);
             _tileEventsView.Bind(_tileEvents);
             _world.RingAdded += OnRingAdded;
             _facilities.FacilityPlaced += FocusOnTile;
+            _festival.Started += _autoSave.RequestImmediateSave;
+            _defense.Defended += OnDefended;
             _pointerInput.TileClicked += OnTileClicked;
 
             if (!AuthServices.IsLoginSkipped)
             {
                 var saver = new PlayerDataSaver(
                     AuthServices.Session, new RealtimeClock(),
-                    () => PlayerSaveData.Capture(_world, _economy, _development, _capital, _facilities, _influence, _rivals, _placement, _autoExpansion));
+                    () => PlayerSaveData.Capture(_world, _economy, _development, _capital, _facilities, _influence, _rivals, _festival, _placement, _autoExpansion));
                 _autoSave.Bind(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion, saver);
             }
 
@@ -477,6 +563,8 @@ namespace Hexpanse.Game.Map
             {
                 _world.RingAdded -= OnRingAdded;
                 _facilities.FacilityPlaced -= FocusOnTile;
+                _festival.Started -= _autoSave.RequestImmediateSave;
+                _defense.Defended -= OnDefended;
             }
         }
     }

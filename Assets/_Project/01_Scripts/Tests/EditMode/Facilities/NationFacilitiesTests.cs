@@ -422,7 +422,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         // VS-003 S-04 / AC-015. 소유하지 않은 타일, 수도, 정의되지 않은 종류.
         [TestCase(-1, 0, FacilityKind.Farm)]
         [TestCase(0, 0, FacilityKind.Farm)]
-        [TestCase(1, 0, (FacilityKind)10)]
+        [TestCase(1, 0, (FacilityKind)13)]
         public void New_WithInvalidRecord_Throws(int q, int r, FacilityKind kind)
         {
             Start(0d, 0d, s_east);

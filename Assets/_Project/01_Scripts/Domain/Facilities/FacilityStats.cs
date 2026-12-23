@@ -46,6 +46,12 @@ namespace Hexpanse.Domain.Facilities
                 throw new ArgumentException($"{kind}의 인접 보너스는 0 이상의 유한한 수여야 한다: {adjacencyBonus}", nameof(adjacencyBonus));
             }
 
+            // 영향력 시설의 인접 보너스는 칸 수로 쓴다.
+            if (GetEffectKind(kind) == FacilityEffectKind.Influence && (int)adjacencyBonus != adjacencyBonus)
+            {
+                throw new ArgumentException($"{kind}의 영향 범위는 정수여야 한다: {adjacencyBonus}", nameof(adjacencyBonus));
+            }
+
             if (unlockLevel < NationCapital.StartLevel)
             {
                 throw new ArgumentException($"{kind}의 해금 레벨은 {NationCapital.StartLevel} 이상이어야 한다: {unlockLevel}", nameof(unlockLevel));
@@ -101,14 +107,13 @@ namespace Hexpanse.Domain.Facilities
         public MaterialKind? Material => GetMaterial(Kind);
 
         /// <summary>자원 말고 내는 효과의 종류.</summary>
-        public FacilityEffectKind EffectKind => Kind switch
-        {
-            FacilityKind.Farm or FacilityKind.Fishery or FacilityKind.Ranch or FacilityKind.Library => FacilityEffectKind.Population,
-            FacilityKind.Temple => FacilityEffectKind.Click,
-            FacilityKind.Market or FacilityKind.Smithy => FacilityEffectKind.IncomeRate,
-            FacilityKind.Mine => FacilityEffectKind.ResourceIncome,
-            _ => FacilityEffectKind.None,
-        };
+        public FacilityEffectKind EffectKind => GetEffectKind(Kind);
+
+        /// <summary>영향력을 올리는 특수 시설인지. 종류마다 하나만 지을 수 있고 태풍에 멈추지 않는다.</summary>
+        public bool IsSpecial => EffectKind == FacilityEffectKind.Influence;
+
+        /// <summary>특수 시설이 영향력을 올리는 칸 수. 0이면 내 영토 전체다.</summary>
+        public int InfluenceRange => (int)AdjacencyBonus;
 
         /// <summary>지형 보너스를 받는 지형. 없으면 null이다.</summary>
         public TerrainKind? FavoredTerrain => Kind switch
@@ -117,6 +122,19 @@ namespace Hexpanse.Domain.Facilities
             FacilityKind.Mine or FacilityKind.Quarry => TerrainKind.Mountain,
             _ => null,
         };
+
+        private static FacilityEffectKind GetEffectKind(FacilityKind kind)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm or FacilityKind.Fishery or FacilityKind.Ranch or FacilityKind.Library => FacilityEffectKind.Population,
+                FacilityKind.Temple => FacilityEffectKind.Click,
+                FacilityKind.Market or FacilityKind.Smithy => FacilityEffectKind.IncomeRate,
+                FacilityKind.Mine => FacilityEffectKind.ResourceIncome,
+                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid => FacilityEffectKind.Influence,
+                _ => FacilityEffectKind.None,
+            };
+        }
 
         private static MaterialKind? GetMaterial(FacilityKind kind)
         {

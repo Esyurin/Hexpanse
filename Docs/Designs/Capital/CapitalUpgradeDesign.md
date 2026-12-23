@@ -4,9 +4,15 @@ Level 2
 
 ## 1. 기능 개요 및 요구사항
 
-돈으로 수도 레벨을 올려 인구를 더 빨리 늘리고, 레벨에 따라 지을 수 있는 시설을 늘린다.
+돈과 자원으로 수도 레벨을 올려 인구를 더 빨리 늘리고, 레벨에 따라 지을 수 있는 시설을 늘린다.
 
 - 레벨을 올리는 비용은 `기본 비용 × 증가율^(레벨 - 1)`이다. 레벨의 상한은 없다.
+- 돈과 함께 자원을 하나 쓴다. 자원은 레벨마다 다르고, 그 앞 레벨에서 열린 시설이 만든다. 9레벨부터는 지식만 쓴다.
+
+| 올릴 레벨 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 이상 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 자원 | 밀 20 | 목재 20 | 석재 30 | 철 30 | 생선 60 | 가죽 90 | 도구 120 | 지식 60부터 2배씩 |
+
 - 레벨마다 클릭과 시설로 얻는 인구가 늘어난다. 배율은 `1 + 보너스 × (레벨 - 1)`로 더한다. 돈 수입에는 곱하지 않는다.
 - 시설마다 필요한 수도 레벨이 있다. 잠긴 시설의 버튼은 숨기지 않고 필요한 레벨을 보여 준다.
 - 수도 타일의 클릭은 인구를 늘리는 데 쓰므로 업그레이드는 화면 아래 버튼으로 한다.
@@ -18,6 +24,7 @@ Level 2
 | `constants.capital_base_cost` | 150 |
 | `constants.capital_cost_rate` | 2.5 |
 | `constants.capital_population_bonus` | 0.1 |
+| `constants.capital_(자원)_start_level`, `_base_cost`, `_cost_rate` | 위 표. 자원마다 세 값이고, 시작 레벨부터 다음 자원의 시작 레벨 전까지 쓴다. 증가율은 모두 2다 |
 | `facilities.unlock_level` | [시설 확장 설계](../Materials/FacilityExpansionDesign.md)의 표 |
 
 ## 2. 변경 범위
@@ -25,6 +32,7 @@ Level 2
 | 파일 | 구분 |
 | --- | --- |
 | [`Assets/_Project/01_Scripts/Domain/Capital/CapitalConfig.cs`](../../../Assets/_Project/01_Scripts/Domain/Capital/CapitalConfig.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Domain/Capital/CapitalMaterialCost.cs`](../../../Assets/_Project/01_Scripts/Domain/Capital/CapitalMaterialCost.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Domain/Capital/NationCapital.cs`](../../../Assets/_Project/01_Scripts/Domain/Capital/NationCapital.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Domain/Economy/NationEconomy.cs`](../../../Assets/_Project/01_Scripts/Domain/Economy/NationEconomy.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Domain/Facilities/FacilityStats.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/FacilityStats.cs) | 수정 |
@@ -37,6 +45,7 @@ Level 2
 | [`Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Network/PlayerSaveData.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerSaveData.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Capital/CapitalUpgradeButton.cs`](../../../Assets/_Project/01_Scripts/Game/Capital/CapitalUpgradeButton.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Game/Capital/CapitalMaterialCostSettings.cs`](../../../Assets/_Project/01_Scripts/Game/Capital/CapitalMaterialCostSettings.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Game/Capital/CapitalTooltipFormat.cs`](../../../Assets/_Project/01_Scripts/Game/Capital/CapitalTooltipFormat.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Game/Facilities/FacilityBuyButton.cs`](../../../Assets/_Project/01_Scripts/Game/Facilities/FacilityBuyButton.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Facilities/FacilitySettings.cs`](../../../Assets/_Project/01_Scripts/Game/Facilities/FacilitySettings.cs) | 수정 |

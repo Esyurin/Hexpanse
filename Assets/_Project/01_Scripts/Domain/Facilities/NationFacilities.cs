@@ -116,6 +116,28 @@ namespace Hexpanse.Domain.Facilities
             return ScaleMaterialCosts(kind, GetRefundScale(kind));
         }
 
+        /// <summary>하나만 지을 수 있는 종류를 이미 지었는지 알린다.</summary>
+        public bool HasReachedLimit(FacilityKind kind)
+        {
+            return _config.GetStats(kind).IsSpecial && GetCount(kind) > 0;
+        }
+
+        /// <summary>특수 시설이 그 타일에 더하는 영향력. 여러 시설의 범위에 들면 모두 더한다.</summary>
+        public double GetInfluenceBonus(HexCoord coord)
+        {
+            double bonus = 0d;
+            foreach (KeyValuePair<HexCoord, FacilityKind> facility in _kindByCoord)
+            {
+                FacilityStats stats = _config.GetStats(facility.Value);
+                if (stats.IsSpecial && (stats.InfluenceRange == 0 || facility.Key.DistanceTo(coord) <= stats.InfluenceRange))
+                {
+                    bonus += stats.Effect;
+                }
+            }
+
+            return bonus;
+        }
+
         /// <summary>그 종류를 몇 개 놓았는지.</summary>
         public int GetCount(FacilityKind kind)
         {
@@ -137,11 +159,11 @@ namespace Hexpanse.Domain.Facilities
             return _world.OwnedTiles.Where(CanPlaceAt).ToArray();
         }
 
-        /// <summary>해금됐고 돈과 자원이 충분하며 놓을 자리가 있는지 알린다.</summary>
+        /// <summary>해금됐고 더 지을 수 있으며, 돈과 자원이 충분하며 놓을 자리가 있는지 알린다.</summary>
         public bool CanPurchase(FacilityKind kind)
         {
             // 매 프레임 불리므로 비용이 모자라면 타일을 훑지 않는다.
-            return IsUnlocked(kind) && CanAfford(kind) && _world.OwnedTiles.Any(CanPlaceAt);
+            return IsUnlocked(kind) && !HasReachedLimit(kind) && CanAfford(kind) && _world.OwnedTiles.Any(CanPlaceAt);
         }
 
         /// <summary>그 자리의 시설 하나가 내는 효과. 놓기 전에 물어도 놓은 뒤와 같다 (AC-011).</summary>
@@ -167,7 +189,7 @@ namespace Hexpanse.Domain.Facilities
         // 놓을 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-004).
         public bool TryPlace(FacilityKind kind, HexCoord coord)
         {
-            if (!IsUnlocked(kind) || !CanPlaceAt(coord) || !CanAfford(kind))
+            if (!IsUnlocked(kind) || HasReachedLimit(kind) || !CanPlaceAt(coord) || !CanAfford(kind))
             {
                 return false;
             }
