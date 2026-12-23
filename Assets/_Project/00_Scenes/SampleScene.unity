@@ -33827,6 +33827,7 @@ MonoBehaviour:
   _mapView: {fileID: 1575495929}
   _cameraRig: {fileID: 330585548}
   _pointerInput: {fileID: 330585549}
+  _minimap: {fileID: 0}
   _economyHud: {fileID: 1084194808}
   _materialHuds:
   - {fileID: 1642316191}
@@ -34226,6 +34227,10 @@ MonoBehaviour:
   _rivalMaterials:
   - {fileID: 2100000, guid: f78c00da1b0daa741b1fc3bce52830af, type: 2}
   - {fileID: 2100000, guid: ad6fe3c290a581745a2bd2b23c4c53db, type: 2}
+  _ownedBorderMaterial: {fileID: 2100000, guid: c06e7a6a68526e848a0177ffd53907b6, type: 2}
+  _rivalBorderMaterials:
+  - {fileID: 2100000, guid: a6e59e82c36581c4ebbf2cc201dfa771, type: 2}
+  - {fileID: 2100000, guid: 9fe780869b9deec47af0a087fb3823f0, type: 2}
   _mountainMaterials:
   - {fileID: 2100000, guid: eb4b4201984ae874487b38a60f871df7, type: 2}
   _riverMaterial: {fileID: 2100000, guid: 04e448e786cb9b940a55157792462c0d, type: 2}
