@@ -35,6 +35,8 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("owned_tiles", Required = Required.Always)] public List<TileCoordDto> OwnedTiles { get; set; }
         [Preserve, JsonProperty("resources", Required = Required.Always)] public List<DevelopedTileDto> Resources { get; set; }
         [Preserve, JsonProperty("facilities", Required = Required.Always)] public List<PlacedFacilityDto> Facilities { get; set; }
+        // 영향력이 없던 때의 저장 데이터에는 없다.
+        [Preserve, JsonProperty("influence")] public List<TileInfluenceDto> Influence { get; set; }
         [Preserve, JsonProperty("settings", Required = Required.Always)] public PlayerSettingsDto Settings { get; set; }
     }
 
@@ -59,6 +61,14 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("type", Required = Required.Always)] public string Type { get; set; }
         [Preserve, JsonProperty("q", Required = Required.Always)] public int Q { get; set; }
         [Preserve, JsonProperty("r", Required = Required.Always)] public int R { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class TileInfluenceDto
+    {
+        [Preserve, JsonProperty("q", Required = Required.Always)] public int Q { get; set; }
+        [Preserve, JsonProperty("r", Required = Required.Always)] public int R { get; set; }
+        [Preserve, JsonProperty("progress", Required = Required.Always)] public double Progress { get; set; }
     }
 
     [Preserve]

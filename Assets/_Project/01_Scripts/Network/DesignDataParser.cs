@@ -22,6 +22,9 @@ namespace Hexpanse.Network
         private const string IncomePerPopulationKey = "income_per_population";
         private const string ExpansionBaseKey = "expansion_population_base";
         private const string ExpansionExponentKey = "expansion_population_exponent";
+        private const string InfluenceClaimSecondsKey = "influence_claim_seconds";
+        private const string InfluenceGrowthBaseKey = "influence_growth_base";
+        private const string InfluencePerTileKey = "influence_per_tile";
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
         private const string CapitalPopulationBonusKey = "capital_population_bonus";
@@ -166,6 +169,8 @@ namespace Hexpanse.Network
                 CreateMapConfig(valueByKey, tables.ResourceSpawns),
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
+                new InfluenceConfig(
+                    GetConstant(valueByKey, InfluenceClaimSecondsKey), GetConstant(valueByKey, InfluenceGrowthBaseKey), GetConstant(valueByKey, InfluencePerTileKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateCapitalConfig(valueByKey),
                 CreateFacilityConfig(tables.Facilities, tables.FacilityCosts),

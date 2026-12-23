@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Newtonsoft.Json;
@@ -83,9 +84,20 @@ namespace Hexpanse.Network
                 placedFacilities.Add(new PlacedFacility(new HexCoord(facility.Q, facility.R), kind));
             }
 
+            var influencedTiles = new List<TileInfluence>();
+            foreach (TileInfluenceDto tile in data.Influence ?? new List<TileInfluenceDto>())
+            {
+                if (tile == null)
+                {
+                    return false;
+                }
+
+                influencedTiles.Add(new TileInfluence(new HexCoord(tile.Q, tile.R), tile.Progress));
+            }
+
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                data.Settings.AutoPlace, data.Settings.AutoExpand);
+                influencedTiles, data.Settings.AutoPlace, data.Settings.AutoExpand);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -111,6 +123,12 @@ namespace Hexpanse.Network
                 facilities.Add(new PlacedFacilityDto { Type = FacilityIds.GetId(facility.Kind), Q = facility.Coord.Q, R = facility.Coord.R });
             }
 
+            var influence = new List<TileInfluenceDto>(saveData.InfluencedTiles.Count);
+            foreach (TileInfluence tile in saveData.InfluencedTiles)
+            {
+                influence.Add(new TileInfluenceDto { Q = tile.Coord.Q, R = tile.Coord.R, Progress = tile.Progress });
+            }
+
             return JsonConvert.SerializeObject(new PlayerDataDto
             {
                 SaveVersion = CurrentSaveVersion,
@@ -129,6 +147,7 @@ namespace Hexpanse.Network
                 OwnedTiles = ownedTiles,
                 Resources = resources,
                 Facilities = facilities,
+                Influence = influence,
                 Settings = new PlayerSettingsDto { AutoExpand = saveData.IsAutoExpandEnabled, AutoPlace = saveData.IsAutoPlaceEnabled },
             });
         }

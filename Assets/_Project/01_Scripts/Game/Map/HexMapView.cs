@@ -50,6 +50,7 @@ namespace Hexpanse.Game.Map
         private FacilityKind? _highlightedFacilityKind;
 
         public float TileSize => _tileSize;
+        public Mesh TileMesh => _tileMesh;
 
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
         public void Bind(HexWorld world, TerritoryExpansion expansion, NationFacilities facilities, FacilityPlacement placement)

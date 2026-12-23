@@ -62,6 +62,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            Assert.That((data.Influence.ClaimSeconds, data.Influence.GrowthBase, data.Influence.TileInfluence), Is.EqualTo((60d, 2d, 1d)));
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
                 Is.EqualTo(new[] { (MaterialKind.Iron, 5, 30d, 2d), (MaterialKind.Knowledge, 9, 60d, 2d) }));
@@ -234,6 +235,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("income_per_population")]
         [TestCase("expansion_population_base")]
         [TestCase("expansion_population_exponent")]
+        [TestCase("influence_claim_seconds")]
+        [TestCase("influence_growth_base")]
+        [TestCase("influence_per_tile")]
         [TestCase("capital_base_cost")]
         [TestCase("capital_cost_rate")]
         [TestCase("capital_population_bonus")]
@@ -326,6 +330,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("income_per_population", -1)]
         [TestCase("expansion_population_base", 0)]
         [TestCase("expansion_population_exponent", -1)]
+        [TestCase("influence_claim_seconds", 0)]
+        [TestCase("influence_growth_base", 0.5)]
+        [TestCase("influence_per_tile", 0)]
         [TestCase("offline_max_hours", -1)]
         [TestCase("offline_efficiency", -1)]
         [TestCase("milestone_tiles_1", 25.5)]

@@ -37,6 +37,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<MaterialHudView> _materialHuds;
         [SerializeField] private ExpansionHudView _expansionHud;
         [SerializeField] private TerritoryEffectsView _territoryEffects;
+        [SerializeField] private TerritoryInfluenceView _influenceView;
         [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private CapitalUpgradeButton _capitalUpgradeButton;
@@ -71,6 +72,9 @@ namespace Hexpanse.Game.Map
         [SerializeField, Header("Expansion")] private double _expansionBase = 20d;
         [SerializeField] private double _expansionExponent = 1.9d;
         [SerializeField] private List<int> _milestoneTiles = new() { 25, 50, 100 };
+        [SerializeField, Header("Influence")] private double _influenceClaimSeconds = 60d;
+        [SerializeField] private double _influenceGrowthBase = 2d;
+        [SerializeField] private double _influencePerTile = 1d;
         [SerializeField, Header("Development")]
         private List<ResourceLevelSettings> _resourceLevels = new()
         {
@@ -145,6 +149,7 @@ namespace Hexpanse.Game.Map
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
+        private TerritoryInfluence _influence;
         private TileEvents _tileEvents;
 
         private MapConfig CreateDevMapConfig()
@@ -170,6 +175,7 @@ namespace Hexpanse.Game.Map
                 CreateDevMapConfig(),
                 new EconomyConfig(_populationPerClick, _incomePerPopulation),
                 new ExpansionConfig(_expansionBase, _expansionExponent),
+                new InfluenceConfig(_influenceClaimSeconds, _influenceGrowthBase, _influencePerTile),
                 CreateDevDevelopmentConfig(),
                 new CapitalConfig(
                     _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus,
@@ -201,7 +207,7 @@ namespace Hexpanse.Game.Map
             {
                 return new PlayerSaveData(
                     _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                    developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
+                    developedTiles, placedFacilities, Array.Empty<TileInfluence>(), _savedAutoPlace, _savedAutoExpand);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -212,7 +218,7 @@ namespace Hexpanse.Game.Map
 
             return new PlayerSaveData(
                 _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
-                developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
+                developedTiles, placedFacilities, Array.Empty<TileInfluence>(), _savedAutoPlace, _savedAutoExpand);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -228,6 +234,7 @@ namespace Hexpanse.Game.Map
                 _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
                 _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
+                _influence = new TerritoryInfluence(world, _designData.Influence, saveData.InfluencedTiles);
                 _tileEvents = new TileEvents(
                     world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
                 _world = world;
@@ -321,6 +328,7 @@ namespace Hexpanse.Game.Map
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
+            _influenceView.Bind(_influence);
             _milestoneBanner.Bind(milestones);
             _economyHud.Bind(_economy);
             foreach (MaterialHudView materialHud in _materialHuds)
@@ -341,7 +349,7 @@ namespace Hexpanse.Game.Map
             _autoPlaceToggle.Bind(_placement);
             _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
-            _facilityTooltip.Bind(_world, _capital, _facilities, _placement);
+            _facilityTooltip.Bind(_world, _capital, _facilities, _placement, _influence);
             _populationClick.Bind(_world);
             _tileEventsView.Bind(_tileEvents);
             _world.RingAdded += OnRingAdded;
@@ -352,7 +360,7 @@ namespace Hexpanse.Game.Map
             {
                 var saver = new PlayerDataSaver(
                     AuthServices.Session, new RealtimeClock(),
-                    () => PlayerSaveData.Capture(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion));
+                    () => PlayerSaveData.Capture(_world, _economy, _development, _capital, _facilities, _influence, _placement, _autoExpansion));
                 _autoSave.Bind(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion, saver);
             }
 
