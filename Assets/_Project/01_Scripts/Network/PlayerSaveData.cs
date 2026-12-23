@@ -6,6 +6,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Domain.Rivals;
 
 namespace Hexpanse.Network
 {
@@ -18,7 +19,7 @@ namespace Hexpanse.Network
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
-            bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
+            IReadOnlyList<RivalTerritory> rivals, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -30,6 +31,7 @@ namespace Hexpanse.Network
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
             InfluencedTiles = influencedTiles;
+            Rivals = rivals;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
         }
@@ -49,8 +51,11 @@ namespace Hexpanse.Network
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
 
-        /// <summary>점령되지 않은 타일의 영향도. 0%인 타일은 없다.</summary>
+        /// <summary>주인이 바뀌고 있는 타일의 영향도. 0%인 타일은 없다.</summary>
         public IReadOnlyList<TileInfluence> InfluencedTiles { get; }
+
+        /// <summary>다른 국가의 수도와 타일. 다른 국가가 없던 때의 저장 데이터면 비어 있다.</summary>
+        public IReadOnlyList<RivalTerritory> Rivals { get; }
 
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
@@ -63,14 +68,15 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            TerritoryInfluence influence, FacilityPlacement placement, AutoExpansion autoExpansion)
+            TerritoryInfluence influence, RivalNations rivals, FacilityPlacement placement, AutoExpansion autoExpansion)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
-                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(),
+                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }
 }

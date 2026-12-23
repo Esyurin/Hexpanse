@@ -36,7 +36,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
         public static FacilityConfig Default()
         {
-            return new FacilityConfig(DefaultStats());
+            return new FacilityConfig(DefaultStats(), 0.5d);
         }
 
         public static MapConfig BlankMap()

@@ -13,8 +13,16 @@ namespace Hexpanse.Domain.Facilities
     {
         private readonly Dictionary<FacilityKind, FacilityStats> _statsByKind = new();
 
-        public FacilityConfig(IEnumerable<FacilityStats> stats)
+        /// <param name="refundRate">시설을 팔 때 마지막으로 낸 비용에서 돌려받는 비율.</param>
+        public FacilityConfig(IEnumerable<FacilityStats> stats, double refundRate)
         {
+            // 1보다 크면 사고팔아 끝없이 벌 수 있다. NaN도 함께 걸러진다.
+            if (!(refundRate >= 0d && refundRate <= 1d))
+            {
+                throw new ArgumentException($"환급 비율은 0 이상 1 이하여야 한다: {refundRate}", nameof(refundRate));
+            }
+
+            RefundRate = refundRate;
             foreach (FacilityStats row in stats)
             {
                 if (!_statsByKind.TryAdd(row.Kind, row))
@@ -40,6 +48,8 @@ namespace Hexpanse.Domain.Facilities
                 }
             }
         }
+
+        public double RefundRate { get; }
 
         private static int GetMaterialMask(FacilityStats stats)
         {

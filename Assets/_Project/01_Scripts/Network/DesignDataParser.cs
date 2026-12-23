@@ -8,6 +8,7 @@ using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Domain.Rivals;
 using Newtonsoft.Json;
 
 namespace Hexpanse.Network
@@ -25,6 +26,16 @@ namespace Hexpanse.Network
         private const string InfluenceClaimSecondsKey = "influence_claim_seconds";
         private const string InfluenceGrowthBaseKey = "influence_growth_base";
         private const string InfluencePerTileKey = "influence_per_tile";
+        private const string InfluenceFacilityBonusKey = "influence_facility_bonus";
+        private const string InfluenceCapitalLevelBonusKey = "influence_capital_level_bonus";
+        private const string InfluenceCapitalBonusMaxKey = "influence_capital_bonus_max";
+        private const string InfluenceDefenseRateKey = "influence_defense_rate";
+        private const string RivalCountKey = "rival_count";
+        private const string RivalDistanceKey = "rival_distance";
+        private const string RivalClaimSecondsKey = "rival_claim_seconds";
+        private const string RivalMaxTilesKey = "rival_max_tiles";
+        private const string RivalInfluencePerTileKey = "rival_influence_per_tile";
+        private const string FacilityRefundRateKey = "facility_refund_rate";
         private const string CapitalBaseCostKey = "capital_base_cost";
         private const string CapitalCostRateKey = "capital_cost_rate";
         private const string CapitalPopulationBonusKey = "capital_population_bonus";
@@ -85,6 +96,22 @@ namespace Hexpanse.Network
             return new MapConfig(startRadius, rules, terrain);
         }
 
+        private static InfluenceConfig CreateInfluenceConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            return new InfluenceConfig(
+                GetConstant(valueByKey, InfluenceClaimSecondsKey), GetConstant(valueByKey, InfluenceGrowthBaseKey),
+                GetConstant(valueByKey, InfluencePerTileKey), GetConstant(valueByKey, InfluenceFacilityBonusKey),
+                GetConstant(valueByKey, InfluenceCapitalLevelBonusKey), GetConstant(valueByKey, InfluenceCapitalBonusMaxKey),
+                GetConstant(valueByKey, InfluenceDefenseRateKey), GetConstant(valueByKey, RivalInfluencePerTileKey));
+        }
+
+        private static RivalConfig CreateRivalConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            return new RivalConfig(
+                GetIntegerConstant(valueByKey, RivalCountKey), GetIntegerConstant(valueByKey, RivalDistanceKey),
+                GetConstant(valueByKey, RivalClaimSecondsKey), GetIntegerConstant(valueByKey, RivalMaxTilesKey));
+        }
+
         // 빈 테이블과 빠진 단계는 도메인이 거부한다.
         private static DevelopmentConfig CreateDevelopmentConfig(IReadOnlyList<ResourceLevelDto> levels)
         {
@@ -135,7 +162,8 @@ namespace Hexpanse.Network
         }
 
         // 빈 테이블과 빠진 종류는 도메인이 거부한다.
-        private static FacilityConfig CreateFacilityConfig(IReadOnlyList<FacilityStatsDto> rows, IReadOnlyList<FacilityCostDto> costs)
+        private static FacilityConfig CreateFacilityConfig(
+            IReadOnlyList<FacilityStatsDto> rows, IReadOnlyList<FacilityCostDto> costs, double refundRate)
         {
             // 시설 이름을 잘못 적은 비용이 조용히 빠지지 않게 한다.
             FacilityCostDto unknown = costs.FirstOrDefault(cost => rows.All(row => row.Id != cost.FacilityId));
@@ -144,7 +172,7 @@ namespace Hexpanse.Network
                 throw new ArgumentException($"facility_costs에 없는 시설이 있다: {unknown.FacilityId}");
             }
 
-            return new FacilityConfig(rows.Select(row => ToFacilityStats(row, costs.Where(cost => cost.FacilityId == row.Id))));
+            return new FacilityConfig(rows.Select(row => ToFacilityStats(row, costs.Where(cost => cost.FacilityId == row.Id))), refundRate);
         }
 
         private static TileEventConfig CreateTileEventConfig(IReadOnlyDictionary<string, double> valueByKey)
@@ -169,11 +197,11 @@ namespace Hexpanse.Network
                 CreateMapConfig(valueByKey, tables.ResourceSpawns),
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
-                new InfluenceConfig(
-                    GetConstant(valueByKey, InfluenceClaimSecondsKey), GetConstant(valueByKey, InfluenceGrowthBaseKey), GetConstant(valueByKey, InfluencePerTileKey)),
+                CreateInfluenceConfig(valueByKey),
+                CreateRivalConfig(valueByKey),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateCapitalConfig(valueByKey),
-                CreateFacilityConfig(tables.Facilities, tables.FacilityCosts),
+                CreateFacilityConfig(tables.Facilities, tables.FacilityCosts, GetConstant(valueByKey, FacilityRefundRateKey)),
                 CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
                 new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));

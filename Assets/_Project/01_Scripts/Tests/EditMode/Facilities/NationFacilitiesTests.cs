@@ -478,5 +478,52 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_facilities.TryPlace(kind, s_east), Is.True);
             Assert.That(_facilities.CalculateOutput(kind, s_east), Is.EqualTo(preview));
         }
+
+        [Test]
+        public void TrySell_PlacedFacility_RefundsHalfOfLastCostAndRemovesEffect()
+        {
+            Start(new NationMaterials(new MaterialAmount(MaterialKind.Wheat, 50d)), 0d, 375d, s_east, s_southEast);
+            Assert.That(_facilities.TryPlace(FacilityKind.Lumberyard, s_east), Is.True);
+            Assert.That(_facilities.TryPlace(FacilityKind.Lumberyard, s_southEast), Is.True);
+            HexCoord? removed = null;
+            _facilities.FacilityRemoved += coord => removed = coord;
+
+            // 두 번째 벌목장의 비용은 돈 225, 밀 30이다.
+            Assert.That(_facilities.TrySell(s_east), Is.True);
+
+            Assert.That(removed, Is.EqualTo(s_east));
+            Assert.That(_economy.Money, Is.EqualTo(112.5d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(15d));
+            Assert.That(_facilities.GetCount(FacilityKind.Lumberyard), Is.EqualTo(1));
+            Assert.That(_facilities.CanPlaceAt(s_east), Is.True);
+            Assert.That(_economy.Materials.GetOutputPerSecond(MaterialKind.Wood), Is.EqualTo(1d));
+        }
+
+        [Test]
+        public void TrySell_WithoutFacility_ChangesNothing()
+        {
+            Start(0d, 100d, s_east);
+
+            Assert.That(_facilities.TrySell(s_east), Is.False);
+
+            Assert.That(_economy.Money, Is.EqualTo(100d));
+        }
+
+        [Test]
+        public void TileLost_WithFacility_RemovesItWithoutRefund()
+        {
+            Start(0d, 100d, s_east);
+            PlaceFarms(s_east);
+            int removedCount = 0;
+            _facilities.FacilityRemoved += _ => removedCount++;
+
+            Assert.That(_world.TryLose(s_east, 0), Is.True);
+
+            Assert.That(_facilities.TryGetFacility(s_east, out _), Is.False);
+            Assert.That(_economy.Money, Is.Zero);
+            Assert.That(removedCount, Is.EqualTo(1));
+            _economy.Advance(10d);
+            Assert.That(_economy.Population, Is.Zero);
+        }
     }
 }

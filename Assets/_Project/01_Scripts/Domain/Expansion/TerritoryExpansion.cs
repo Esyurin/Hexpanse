@@ -26,7 +26,9 @@ namespace Hexpanse.Domain.Expansion
 
             // 세 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
             _economy.PopulationChanged += OnPopulationChanged;
-            _world.TileClaimed += OnTileClaimed;
+            _world.TileClaimed += OnTerritoryChanged;
+            _world.TileLost += OnTerritoryChanged;
+            _world.RivalTileClaimed += OnTerritoryChanged;
         }
 
         /// <summary>인구나 영토가 바뀌어 확장 상태를 다시 조회해야 함을 알린다.</summary>
@@ -70,7 +72,8 @@ namespace Hexpanse.Domain.Expansion
             ClaimableTilesChanged?.Invoke();
         }
 
-        private void OnTileClaimed(HexCoord coord)
+        // 다른 국가가 빈 타일을 얻으면 내가 얻을 수 있는 타일이 줄어든다.
+        private void OnTerritoryChanged(HexCoord coord)
         {
             Changed?.Invoke();
             _couldExpand = CanExpand;

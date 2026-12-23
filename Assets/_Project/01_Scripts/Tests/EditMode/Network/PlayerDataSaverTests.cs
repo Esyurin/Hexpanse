@@ -8,6 +8,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Domain.Rivals;
 using Hexpanse.Network;
 using NUnit.Framework;
 
@@ -46,7 +47,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private PlayerSaveData CaptureState()
         {
-            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(), Array.Empty<TileInfluence>(), false, false);
+            return new PlayerSaveData(7, 4, _ownedTiles.ToArray(), _population, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(), Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), false, false);
         }
 
         private void LogIn(int number)

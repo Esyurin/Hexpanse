@@ -15,9 +15,43 @@ namespace Hexpanse.Tests.EditMode.Expansion
         [TestCase(60d, 2d, double.PositiveInfinity, "tileInfluence")]
         public void Create_WithInvalidValue_Throws(double claimSeconds, double growthBase, double tileInfluence, string expectedParamName)
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => new InfluenceConfig(claimSeconds, growthBase, tileInfluence));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new InfluenceConfig(claimSeconds, growthBase, tileInfluence, 0.5d, 0.05d, 0.5d, 1d, 1.2d));
 
             Assert.That(exception.ParamName, Is.EqualTo(expectedParamName));
+        }
+
+        [TestCase(-1d, 0.05d, 0.5d, 1d, 1.2d, "facilityBonus")]
+        [TestCase(0.5d, double.NaN, 0.5d, 1d, 1.2d, "capitalLevelBonus")]
+        [TestCase(0.5d, 0.05d, -1d, 1d, 1.2d, "maxCapitalBonus")]
+        [TestCase(0.5d, 0.05d, 0.5d, -1d, 1.2d, "defenseRate")]
+        [TestCase(0.5d, 0.05d, 0.5d, 1d, 0d, "rivalTileInfluence")]
+        public void Create_WithInvalidBonus_Throws(
+            double facilityBonus, double capitalLevelBonus, double maxCapitalBonus, double defenseRate, double rivalTileInfluence, string expectedParamName)
+        {
+            ArgumentException exception = Assert.Throws<ArgumentException>(
+                () => new InfluenceConfig(60d, 2d, 1d, facilityBonus, capitalLevelBonus, maxCapitalBonus, defenseRate, rivalTileInfluence));
+
+            Assert.That(exception.ParamName, Is.EqualTo(expectedParamName));
+        }
+
+        [TestCase(false, 1, 1d)]
+        [TestCase(true, 1, 1.5d)]
+        [TestCase(false, 5, 1.2d)]
+        [TestCase(true, 11, 2d)]
+        [TestCase(true, 100, 2d)]
+        public void GetTileInfluence_WithFacilityAndCapital_AddsBonusesUpToLimit(bool hasFacility, int capitalLevel, double expected)
+        {
+            var config = new InfluenceConfig(60d, 2d, 1d, 0.5d, 0.05d, 0.5d, 1d, 1.2d);
+
+            Assert.That(config.GetTileInfluence(hasFacility, capitalLevel), Is.EqualTo(expected).Within(1e-9d));
+        }
+
+        [Test]
+        public void GetClaimSeconds_AboveSix_IsNotFasterThanOneMinute()
+        {
+            var config = new InfluenceConfig(60d, 2d, 1d, 0.5d, 0.05d, 0.5d, 1d, 1.2d);
+
+            Assert.That(config.GetClaimSeconds(12d), Is.EqualTo(60d));
         }
     }
 }

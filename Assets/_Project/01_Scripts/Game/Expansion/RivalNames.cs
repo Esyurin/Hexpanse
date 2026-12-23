@@ -1,0 +1,15 @@
+﻿namespace Hexpanse.Game.Expansion
+{
+    /// <summary>
+    /// 화면에 보이는 다른 국가의 이름. 영토의 색과 맞춘다. 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
+    /// </summary>
+    internal static class RivalNames
+    {
+        private static readonly string[] s_names = { "붉은 왕국", "보라 왕국" };
+
+        public static string GetName(int rival)
+        {
+            return s_names[rival % s_names.Length];
+        }
+    }
+}

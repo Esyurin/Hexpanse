@@ -27,6 +27,9 @@ namespace Hexpanse.Domain.Development
 
             Restore(developedTiles);
             _economy.SetResourceIncome(CalculateIncome());
+
+            // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
+            _world.TileLost += OnTileLost;
         }
 
         /// <summary>타일이 한 단계 개발된 직후 그 좌표를 알린다. 돈과 초당 수입도 이미 바뀌어 있다.</summary>
@@ -130,6 +133,15 @@ namespace Hexpanse.Domain.Development
                 }
 
                 _levelByCoord.Add(tile.Coord, Math.Min(tile.Level, _config.GetMaxLevel(tier)));
+            }
+        }
+
+        // 빼앗긴 자원 타일을 되찾으면 처음부터 다시 개발한다.
+        private void OnTileLost(HexCoord coord)
+        {
+            if (_levelByCoord.Remove(coord))
+            {
+                _economy.SetResourceIncome(CalculateIncome());
             }
         }
 

@@ -6,6 +6,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Domain.Rivals;
 using Hexpanse.Network;
 using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
@@ -28,11 +29,32 @@ namespace Hexpanse.Tests.EditMode.Network
             return new AutoExpansion(world, economy, expansion, _ => 0, isEnabled);
         }
 
-        private static TerritoryInfluence CreateInfluence(HexWorld world)
+        private static TerritoryInfluence CreateInfluence(HexWorld world, NationFacilities facilities, NationCapital capital)
         {
-            var influence = new TerritoryInfluence(world, new InfluenceConfig(60d, 2d, 1d), Array.Empty<TileInfluence>());
+            var influence = new TerritoryInfluence(world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), facilities, capital, Array.Empty<TileInfluence>());
             influence.Advance(48d);
             return influence;
+        }
+
+        private static RivalNations CreateRivals(HexWorld world)
+        {
+            return new RivalNations(world, new RivalConfig(2, 8, 30d, 90), Array.Empty<RivalTerritory>(), _ => 0);
+        }
+
+        [Test]
+        public void TryRead_WithoutRivals_HasNoRival()
+        {
+            Assert.That(PlayerDataSerializer.TryRead(ValidBody, out PlayerSaveData saveData, out _), Is.True);
+
+            Assert.That(saveData.Rivals, Is.Empty);
+        }
+
+        [TestCase("[null]")]
+        [TestCase("[{\"capital\":{\"q\":8,\"r\":0}}]")]
+        [TestCase("[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[null]}]")]
+        public void TryRead_WithBrokenRivals_ReturnsFalse(string rivals)
+        {
+            AssertRejected(ValidBody.Replace(",\"settings\"", $",\"rivals\":{rivals},\"settings\""));
         }
 
         [Test]
@@ -151,7 +173,7 @@ namespace Hexpanse.Tests.EditMode.Network
         public void Write_WithSettings_RestoresEachSetting(bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             var saveData = new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
-                Array.Empty<TileInfluence>(), isAutoPlaceEnabled, isAutoExpandEnabled);
+                Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), isAutoPlaceEnabled, isAutoExpandEnabled);
 
             string json = PlayerDataSerializer.Write(saveData);
 
@@ -167,12 +189,13 @@ namespace Hexpanse.Tests.EditMode.Network
                 new[] { new MaterialAmount(MaterialKind.Wheat, 12.5d), new MaterialAmount(MaterialKind.Iron, 4d), new MaterialAmount(MaterialKind.Knowledge, 7d) }, 3,
                 new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
                 new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) },
-                new[] { new TileInfluence(new HexCoord(2, -1), 0.25d) }, true, false);
+                new[] { new TileInfluence(new HexCoord(2, -1), 0.25d) },
+                new[] { new RivalTerritory(new HexCoord(8, 0), new[] { new HexCoord(8, 0), new HexCoord(7, 0) }) }, true, false);
 
             Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
                 "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"capital_level\":3,\"wheat\":12.5,\"iron\":4.0,\"wood\":0.0,\"stone\":0.0,\"fish\":0.0,\"leather\":0.0,\"tools\":0.0,\"knowledge\":7.0,\"map\":{\"seed\":-5,\"radius\":4}," +
                 "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[{\"q\":1,\"r\":-1,\"level\":2}],\"facilities\":[{\"type\":\"farm\",\"q\":0,\"r\":1},{\"type\":\"market\",\"q\":-1,\"r\":0}]," +
-                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25}],\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
+                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25}],\"rivals\":[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[{\"q\":8,\"r\":0},{\"q\":7,\"r\":0}]}],\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
         }
 
         [Test]
@@ -194,7 +217,7 @@ namespace Hexpanse.Tests.EditMode.Network
             NationCapital capital = TestCapitals.CreateFullyUnlocked(economy);
             var facilities = new NationFacilities(world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, capital, facilities, CreateInfluence(world), new FacilityPlacement(facilities, _ => 0, false),
+                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), new FacilityPlacement(facilities, _ => 0, false),
                 CreateAutoExpansion(world, economy, false));
             double capturedMoney = economy.Money;
 
@@ -212,6 +235,8 @@ namespace Hexpanse.Tests.EditMode.Network
 
             // (3, 0)의 바깥 이웃은 이웃한 내 타일이 하나라 32분, 옆 이웃은 둘이라 16분이 걸린다.
             Assert.That(loaded.InfluencedTiles, Is.EqualTo(captured.InfluencedTiles));
+            Assert.That(loaded.Rivals.Select(rival => rival.Capital), Is.EqualTo(world.RivalCapitals));
+            Assert.That(loaded.Rivals[0].Tiles, Is.EquivalentTo(world.GetRivalTiles(0)));
             Assert.That(loaded.InfluencedTiles.Single(tile => tile.Coord == new HexCoord(4, 0)).Progress, Is.EqualTo(0.025d).Within(1e-12d));
             Assert.That(loaded.InfluencedTiles.Single(tile => tile.Coord == new HexCoord(3, -1)).Progress, Is.EqualTo(0.05d).Within(1e-12d));
 
@@ -255,7 +280,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(facilities.TryPlace(FacilityKind.Market, new HexCoord(3, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Mine, new HexCoord(2, -1)), Is.True);
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, capital, facilities, CreateInfluence(world), new FacilityPlacement(facilities, _ => 0, true),
+                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), new FacilityPlacement(facilities, _ => 0, true),
                 CreateAutoExpansion(world, economy, true));
             string json = PlayerDataSerializer.Write(captured);
 

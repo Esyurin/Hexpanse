@@ -40,6 +40,7 @@ namespace Hexpanse.Game.Development
             }
 
             _world.TileClaimed += TryCreateLabel;
+            _world.TileLost += RemoveLabel;
             _economy.MoneyChanged += OnMoneyChanged;
             _development.TileDeveloped += RefreshLabel;
         }
@@ -58,6 +59,14 @@ namespace Hexpanse.Game.Development
             label.name = $"Label {coord}";
             _labelByCoord.Add(coord, label);
             RefreshLabel(coord);
+        }
+
+        private void RemoveLabel(HexCoord coord)
+        {
+            if (_labelByCoord.Remove(coord, out TMP_Text label))
+            {
+                Destroy(label.gameObject);
+            }
         }
 
         private void RefreshLabel(HexCoord coord)
@@ -91,6 +100,7 @@ namespace Hexpanse.Game.Development
             if (_world != null)
             {
                 _world.TileClaimed -= TryCreateLabel;
+                _world.TileLost -= RemoveLabel;
                 _economy.MoneyChanged -= OnMoneyChanged;
                 _development.TileDeveloped -= RefreshLabel;
             }

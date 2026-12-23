@@ -46,6 +46,19 @@ namespace Hexpanse.Tests.EditMode.Expansion
         }
 
         [Test]
+        public void Reached_RetakingLostTile_NotRaisedAgain()
+        {
+            HexWorld world = HexWorld.CreateNew(12345, TestMapConfigs.Default());
+            List<int> reached = Listen(world, 2);
+
+            world.TryClaim(s_east);
+            Assert.That(world.TryLose(s_east, 0), Is.True);
+            Assert.That(world.TryCapture(s_east), Is.True);
+
+            Assert.That(reached, Is.EqualTo(new[] { 2 }));
+        }
+
+        [Test]
         public void Reached_RestoredTerritoryAlreadyAtMilestone_NotRaisedAgain()
         {
             HexWorld world = HexWorld.Restore(12345, 4, new[] { HexCoord.Zero, s_east }, TestMapConfigs.Default());

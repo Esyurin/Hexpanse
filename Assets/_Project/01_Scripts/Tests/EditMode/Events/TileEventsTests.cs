@@ -18,6 +18,7 @@ namespace Hexpanse.Tests.EditMode.Events
         private static readonly HexCoord s_southEast = new(0, 1);
         private static readonly HexCoord s_west = new(-1, 0);
 
+        private HexWorld _world;
         private NationEconomy _economy;
         private NationFacilities _facilities;
         private TileEvents _events;
@@ -37,6 +38,7 @@ namespace Hexpanse.Tests.EditMode.Events
 
         private void StartWith(HexWorld world, params PlacedFacility[] facilities)
         {
+            _world = world;
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 1000d, 0d);
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), facilities);
@@ -191,6 +193,34 @@ namespace Hexpanse.Tests.EditMode.Events
             Assert.That(TileEventFormat.FormatResult(new TileEventReward(MaterialKind.Iron, 1234d)), Is.EqualTo("철 +1.2K"));
             Assert.That(TileEventFormat.FormatResult(new TileEventReward(null, 20d)), Is.EqualTo("돈 +20"));
             Assert.That(TileEventFormat.FormatResult(default), Is.EqualTo("복구"));
+        }
+
+        [Test]
+        public void Storm_WhenEveryStoppedFacilityIsGone_Ends()
+        {
+            Start(new PlacedFacility(s_east, FacilityKind.Farm), new PlacedFacility(s_southEast, FacilityKind.Farm));
+            _roll = 0d;
+            _events.Advance(60d);
+            Assert.That(_events.Tiles, Is.EquivalentTo(new[] { s_east, s_southEast }));
+
+            Assert.That(_facilities.TrySell(s_east), Is.True);
+            Assert.That(_events.Tiles, Is.EqualTo(new[] { s_southEast }));
+            Assert.That(_facilities.IsSuspended(s_southEast), Is.True);
+
+            Assert.That(_world.TryLose(s_southEast, 0), Is.True);
+            Assert.That(_events.ActiveKind, Is.Null);
+        }
+
+        [Test]
+        public void Supply_OnLostTile_Ends()
+        {
+            Start(new PlacedFacility(s_east, FacilityKind.Farm));
+            _events.Advance(60d);
+            Assert.That(_events.ActiveKind, Is.EqualTo(TileEventKind.Supply));
+
+            Assert.That(_world.TryLose(s_east, 0), Is.True);
+
+            Assert.That(_events.ActiveKind, Is.Null);
         }
     }
 }
