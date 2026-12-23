@@ -13,7 +13,7 @@ namespace Hexpanse.Network
     {
         public GameDesignData(
             MapConfig map, EconomyConfig economy, ExpansionConfig expansion, DevelopmentConfig development, FacilityConfig facilities,
-            OfflineIncomeConfig offlineIncome)
+            OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
         {
             Map = map;
             Economy = economy;
@@ -21,6 +21,7 @@ namespace Hexpanse.Network
             Development = development;
             Facilities = facilities;
             OfflineIncome = offlineIncome;
+            Milestones = milestones;
         }
 
         public MapConfig Map { get; }
@@ -29,5 +30,6 @@ namespace Hexpanse.Network
         public DevelopmentConfig Development { get; }
         public FacilityConfig Facilities { get; }
         public OfflineIncomeConfig OfflineIncome { get; }
+        public MilestoneConfig Milestones { get; }
     }
 }

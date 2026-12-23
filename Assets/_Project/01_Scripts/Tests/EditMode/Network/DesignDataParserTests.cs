@@ -187,6 +187,7 @@ namespace Hexpanse.Tests.EditMode.Network
             GetConstant(tables, "expansion_population_exponent")["value"] = 1.5;
             GetConstant(tables, "offline_max_hours")["value"] = 12;
             GetConstant(tables, "offline_efficiency")["value"] = 0.5;
+            GetConstant(tables, "milestone_tiles_1")["value"] = 10;
             tables["resource_spawns"] = JArray.Parse("[{\"min_ring\":2,\"max_ring\":null,\"tier\":3,\"chance\":0.4,\"guaranteed\":2}]");
 
             GameDesignData data = Read(ToBody(tables));
@@ -200,6 +201,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.5d));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(12d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(0.5d));
+            Assert.That(new[] { 10, 25, 50, 100 }.Where(data.Milestones.Contains), Is.EqualTo(new[] { 10, 50, 100 }));
         }
 
         [TestCase("")]
@@ -219,6 +221,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("expansion_population_exponent")]
         [TestCase("offline_max_hours")]
         [TestCase("offline_efficiency")]
+        [TestCase("milestone_tiles_1")]
+        [TestCase("milestone_tiles_3")]
         public void TryRead_WithoutUsedConstant_ReturnsError(string key)
         {
             AssertRejected(tables => GetConstant(tables, key).Remove());
@@ -284,6 +288,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("expansion_population_exponent", -1)]
         [TestCase("offline_max_hours", -1)]
         [TestCase("offline_efficiency", -1)]
+        [TestCase("milestone_tiles_1", 25.5)]
+        [TestCase("milestone_tiles_1", 0)]
+        [TestCase("milestone_tiles_2", 25)]
         public void TryRead_WithInvalidConstant_ReturnsError(string key, double value)
         {
             AssertRejected(tables => GetConstant(tables, key)["value"] = value);

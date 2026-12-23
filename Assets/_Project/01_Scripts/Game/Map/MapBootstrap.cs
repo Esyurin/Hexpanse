@@ -31,6 +31,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private MapPointerInput _pointerInput;
         [SerializeField] private EconomyHudView _economyHud;
         [SerializeField] private ExpansionHudView _expansionHud;
+        [SerializeField] private TerritoryEffectsView _territoryEffects;
+        [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private FacilityLabelsView _facilityLabels;
         [SerializeField] private List<FacilityBuyButton> _facilityBuyButtons;
@@ -58,6 +60,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _incomePerPopulation = 0.02d;
         [SerializeField, Header("Expansion")] private double _expansionBase = 20d;
         [SerializeField] private double _expansionExponent = 1.9d;
+        [SerializeField] private List<int> _milestoneTiles = new() { 25, 50, 100 };
         [SerializeField, Header("Development")]
         private List<ResourceLevelSettings> _resourceLevels = new()
         {
@@ -125,7 +128,8 @@ namespace Hexpanse.Game.Map
                 new ExpansionConfig(_expansionBase, _expansionExponent),
                 CreateDevDevelopmentConfig(),
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())),
-                new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency));
+                new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency),
+                new MilestoneConfig(_milestoneTiles));
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -230,6 +234,9 @@ namespace Hexpanse.Game.Map
         private void BeginGame(int offlineSeconds)
         {
             _mapView.Bind(_world, _expansion, _facilities, _placement);
+            var milestones = new TerritoryMilestones(_world, _designData.Milestones);
+            _territoryEffects.Bind(_world, _expansion, _placement, milestones);
+            _milestoneBanner.Bind(milestones);
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
             _economyHud.Bind(_economy);

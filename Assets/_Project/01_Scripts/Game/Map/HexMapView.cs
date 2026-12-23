@@ -63,6 +63,11 @@ namespace Hexpanse.Game.Map
             world.RingAdded += OnRingAdded;
         }
 
+        public HexTileView GetTileView(HexCoord coord)
+        {
+            return _tiles[coord];
+        }
+
         // 광선이 가리키는 타일 윗면의 좌표를 구한다. 지도 밖이면 false를 돌려준다 (ADR-002).
         public bool TryPickTile(Ray ray, out HexCoord coord)
         {
