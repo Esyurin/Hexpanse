@@ -1,9 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Festivals;
@@ -188,12 +190,43 @@ namespace Hexpanse.Tests.EditMode.Network
         public void Write_WithFestival_RestoresCountAndRemainingSeconds()
         {
             var saveData = new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
-                Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), new FestivalRecord(3, 120.5d), false, false, false);
+                Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), new FestivalRecord(3, 120.5d), Array.Empty<AchievementRecord>(), false, false, false);
 
             string json = PlayerDataSerializer.Write(saveData);
 
             Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json},\"offline_seconds\":0}}", out PlayerSaveData loaded, out _), Is.True);
             Assert.That((loaded.Festival.HeldCount, loaded.Festival.RemainingSeconds), Is.EqualTo((3, 120.5d)));
+        }
+
+        private static NationAchievements CreateAchievements(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities)
+        {
+            TerritoryInfluence influence = CreateInfluence(world, facilities, capital);
+            var defense = new TerritoryDefense(world, influence, economy.Materials, new DefenseConfig(100, 300d, new[] { new MaterialAmount(MaterialKind.Wood, 1d) }));
+            var events = new TileEvents(
+                world, economy, facilities, new TileEventConfig(60d, 30d, 20d, 20d, 0d, 1, new RebellionConfig(0d, 10, 60d)), _ => 0, () => 0d);
+            return new NationAchievements(
+                new AchievementConfig(Array.Empty<KeyValuePair<AchievementKind, double[]>>()), Array.Empty<AchievementRecord>(),
+                world, economy, development, capital, facilities, CreateFestival(economy, capital), defense, events);
+        }
+
+        // 나중에 없앤 업적이 저장돼 있어도 게임은 이어진다.
+        [Test]
+        public void TryRead_WithUnknownAchievement_SkipsIt()
+        {
+            string body = ValidBody.Replace("\"settings\"", "\"achievements\":[{\"id\":\"removed\",\"value\":3},{\"id\":\"clicks\",\"value\":7}],\"settings\"");
+
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
+
+            Assert.That(saveData.Achievements.Select(record => (record.Kind, record.Value)), Is.EqualTo(new[] { (AchievementKind.Clicks, 7d) }));
+        }
+
+        [Test]
+        public void TryRead_WithoutAchievements_HasNoRecord()
+        {
+            Assert.That(PlayerDataSerializer.TryRead(ValidBody, out PlayerSaveData saveData, out _), Is.True);
+
+            Assert.That(saveData.Achievements, Is.Empty);
         }
 
         [Test]
@@ -203,7 +236,7 @@ namespace Hexpanse.Tests.EditMode.Network
             PlayerSaveData CreateSave(IReadOnlyList<HexCoord> rebels)
             {
                 return new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
-                    Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), rebels, default, false, false, false);
+                    Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), rebels, default, Array.Empty<AchievementRecord>(), false, false, false);
             }
 
             string json = PlayerDataSerializer.Write(CreateSave(rebelTiles));
@@ -228,7 +261,7 @@ namespace Hexpanse.Tests.EditMode.Network
         public void Write_WithSettings_RestoresEachSetting(bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
         {
             var saveData = new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, Array.Empty<MaterialAmount>(), 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
-                Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default, isAutoPlaceEnabled, isAutoExpandEnabled, isAutoDevelopEnabled);
+                Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default, Array.Empty<AchievementRecord>(), isAutoPlaceEnabled, isAutoExpandEnabled, isAutoDevelopEnabled);
 
             string json = PlayerDataSerializer.Write(saveData);
 
@@ -246,12 +279,13 @@ namespace Hexpanse.Tests.EditMode.Network
                 new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
                 new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) },
                 new[] { new TileInfluence(new HexCoord(2, -1), 0.25d), new TileInfluence(new HexCoord(1, -1), 0d, 120d) },
-                new[] { new RivalTerritory(new HexCoord(8, 0), new[] { new HexCoord(8, 0), new HexCoord(7, 0) }) }, new[] { new HexCoord(3, 0) }, new FestivalRecord(2, 45.5d), true, false, true);
+                new[] { new RivalTerritory(new HexCoord(8, 0), new[] { new HexCoord(8, 0), new HexCoord(7, 0) }) }, new[] { new HexCoord(3, 0) }, new FestivalRecord(2, 45.5d),
+                new[] { new AchievementRecord(AchievementKind.Clicks, 12d), new AchievementRecord(AchievementKind.Farms, 1d) }, true, false, true);
 
             Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
                 "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"capital_level\":3,\"wheat\":12.5,\"iron\":4.0,\"wood\":0.0,\"stone\":0.0,\"fish\":0.0,\"leather\":0.0,\"tools\":0.0,\"knowledge\":7.0,\"map\":{\"seed\":-5,\"radius\":4}," +
                 "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[{\"q\":1,\"r\":-1,\"level\":2}],\"facilities\":[{\"type\":\"farm\",\"q\":0,\"r\":1},{\"type\":\"market\",\"q\":-1,\"r\":0}]," +
-                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25},{\"q\":1,\"r\":-1,\"progress\":0.0,\"hold_seconds\":120.0}],\"rivals\":[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[{\"q\":8,\"r\":0},{\"q\":7,\"r\":0}]}],\"rebels\":[{\"q\":3,\"r\":0}],\"festival\":{\"count\":2,\"remaining_seconds\":45.5},\"settings\":{\"auto_expand\":false,\"auto_place\":true,\"auto_develop\":true}}"));
+                "\"influence\":[{\"q\":2,\"r\":-1,\"progress\":0.25},{\"q\":1,\"r\":-1,\"progress\":0.0,\"hold_seconds\":120.0}],\"rivals\":[{\"capital\":{\"q\":8,\"r\":0},\"tiles\":[{\"q\":8,\"r\":0},{\"q\":7,\"r\":0}]}],\"rebels\":[{\"q\":3,\"r\":0}],\"festival\":{\"count\":2,\"remaining_seconds\":45.5},\"achievements\":[{\"id\":\"clicks\",\"value\":12.0},{\"id\":\"farm\",\"value\":1.0}],\"settings\":{\"auto_expand\":false,\"auto_place\":true,\"auto_develop\":true}}"));
         }
 
         [Test]
@@ -274,7 +308,8 @@ namespace Hexpanse.Tests.EditMode.Network
             var facilities = new NationFacilities(world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             var placement = new FacilityPlacement(facilities, _ => 0, false);
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital), placement,
+                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital),
+                CreateAchievements(world, economy, development, capital, facilities), placement,
                 CreateAutoExpansion(world, economy, false), new AutoDevelopment(world, economy, development, placement, false));
             double capturedMoney = economy.Money;
 
@@ -293,6 +328,7 @@ namespace Hexpanse.Tests.EditMode.Network
             // (3, 0)의 바깥 이웃은 이웃한 내 타일이 하나라 32분, 옆 이웃은 둘이라 16분이 걸린다.
             Assert.That(loaded.InfluencedTiles, Is.EqualTo(captured.InfluencedTiles));
             Assert.That(loaded.Rivals.Select(rival => rival.Capital), Is.EqualTo(world.RivalCapitals));
+            Assert.That(loaded.Achievements, Is.EquivalentTo(captured.Achievements).And.Not.Empty);
             Assert.That(loaded.Rivals[0].Tiles, Is.EquivalentTo(world.GetRivalTiles(0)));
             Assert.That(loaded.InfluencedTiles.Single(tile => tile.Coord == new HexCoord(4, 0)).Progress, Is.EqualTo(0.025d).Within(1e-12d));
             Assert.That(loaded.InfluencedTiles.Single(tile => tile.Coord == new HexCoord(3, -1)).Progress, Is.EqualTo(0.05d).Within(1e-12d));
@@ -338,7 +374,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(facilities.TryPlace(FacilityKind.Mine, new HexCoord(2, -1)), Is.True);
             var placement = new FacilityPlacement(facilities, _ => 0, true);
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital), placement,
+                world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital),
+                CreateAchievements(world, economy, development, capital, facilities), placement,
                 CreateAutoExpansion(world, economy, true), new AutoDevelopment(world, economy, development, placement, true));
             string json = PlayerDataSerializer.Write(captured);
 

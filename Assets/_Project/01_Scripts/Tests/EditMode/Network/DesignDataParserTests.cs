@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
@@ -230,6 +231,29 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(12d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(0.5d));
             Assert.That(new[] { 10, 25, 50, 100 }.Where(data.Milestones.Contains), Is.EqualTo(new[] { 10, 50, 100 }));
+        }
+
+        [Test]
+        public void TryRead_WithoutAchievements_HasNoGoal()
+        {
+            Assert.That(Read(ToBody(CreateTables())).Achievements.GoalCount, Is.Zero);
+        }
+
+        // 3단계가 없으므로 4단계는 읽지 않는다.
+        [Test]
+        public void TryRead_WithAchievements_ReadsConsecutiveStages()
+        {
+            JObject tables = CreateTables();
+            var constants = (JArray)tables["constants"];
+            constants.Add(new JObject { ["key"] = "achievement_tiles_2", ["value"] = 25 });
+            constants.Add(new JObject { ["key"] = "achievement_tiles_1", ["value"] = 10 });
+            constants.Add(new JObject { ["key"] = "achievement_tiles_4", ["value"] = 100 });
+            constants.Add(new JObject { ["key"] = "achievement_library_1", ["value"] = 1 });
+
+            AchievementConfig achievements = Read(ToBody(tables)).Achievements;
+
+            Assert.That(achievements.Kinds, Is.EqualTo(new[] { AchievementKind.Tiles, AchievementKind.Libraries }));
+            Assert.That(achievements.GetGoals(AchievementKind.Tiles), Is.EqualTo(new[] { 10d, 25d }));
         }
 
         [TestCase("")]

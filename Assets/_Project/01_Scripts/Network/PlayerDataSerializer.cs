@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
@@ -63,6 +64,28 @@ namespace Hexpanse.Network
         private static FestivalDto ToDto(FestivalRecord festival)
         {
             return festival.HeldCount == 0 ? null : new FestivalDto { Count = festival.HeldCount, RemainingSeconds = festival.RemainingSeconds };
+        }
+
+        // 업적은 게임을 이어 가는 데 필요하지 않으므로 모르는 업적은 건너뛴다.
+        private static List<AchievementRecord> ReadAchievements(List<AchievementDto> achievements)
+        {
+            var records = new List<AchievementRecord>();
+            foreach (AchievementDto achievement in achievements ?? new List<AchievementDto>())
+            {
+                if (achievement != null && AchievementIds.TryGetKind(achievement.Id, out AchievementKind kind))
+                {
+                    records.Add(new AchievementRecord(kind, achievement.Value));
+                }
+            }
+
+            return records;
+        }
+
+        private static List<AchievementDto> ToDtos(IReadOnlyList<AchievementRecord> achievements)
+        {
+            return achievements.Count == 0
+                ? null
+                : achievements.Select(record => new AchievementDto { Id = AchievementIds.IdByKind[record.Kind], Value = record.Value }).ToList();
         }
 
         /// <summary>GET /player 응답을 읽는다. 읽을 수 없으면 예외 없이 false를 돌려준다.</summary>
@@ -142,7 +165,8 @@ namespace Hexpanse.Network
 
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                influencedTiles, rivals, rebelTiles, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop);
+                influencedTiles, rivals, rebelTiles, ReadFestival(data.Festival), ReadAchievements(data.Achievements),
+                data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -192,6 +216,7 @@ namespace Hexpanse.Network
                     .ToList(),
                 Rebels = saveData.RebelTiles.Count == 0 ? null : saveData.RebelTiles.Select(ToDto).ToList(),
                 Festival = ToDto(saveData.Festival),
+                Achievements = ToDtos(saveData.Achievements),
                 Settings = new PlayerSettingsDto
                 {
                     AutoExpand = saveData.IsAutoExpandEnabled,

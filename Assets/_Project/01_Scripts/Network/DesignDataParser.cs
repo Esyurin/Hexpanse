@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
@@ -210,6 +211,24 @@ namespace Hexpanse.Network
                     GetConstant(valueByKey, RebelExpandSecondsKey)));
         }
 
+        // 업적은 없어도 게임을 할 수 있으므로 빠진 목표를 거부하지 않는다. 단계는 1부터 이어진 것까지만 읽는다.
+        private static AchievementConfig CreateAchievementConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            var goalsByKind = new Dictionary<AchievementKind, double[]>();
+            foreach (KeyValuePair<AchievementKind, string> pair in AchievementIds.IdByKind)
+            {
+                var goals = new List<double>();
+                while (valueByKey.TryGetValue($"achievement_{pair.Value}_{goals.Count + 1}", out double goal))
+                {
+                    goals.Add(goal);
+                }
+
+                goalsByKind.Add(pair.Key, goals.ToArray());
+            }
+
+            return new AchievementConfig(goalsByKind);
+        }
+
         private static GameDesignData Convert(DesignTablesDto tables)
         {
             // 필수 표시는 목록의 원소가 null인지까지 검사하지 않는다.
@@ -233,7 +252,8 @@ namespace Hexpanse.Network
                 CreateFacilityConfig(tables.Facilities, tables.FacilityCosts, GetConstant(valueByKey, FacilityRefundRateKey)),
                 CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
-                new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));
+                new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))),
+                CreateAchievementConfig(valueByKey));
         }
 
         /// <summary>응답을 읽는다. 쓸 수 없으면 예외 없이 false와 이유를 돌려준다.</summary>

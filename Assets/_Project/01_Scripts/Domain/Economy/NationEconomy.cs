@@ -26,6 +26,9 @@ namespace Hexpanse.Domain.Economy
             Materials = materials ?? new NationMaterials();
         }
 
+        /// <summary>내 타일을 클릭해 인구가 늘어난 직후 알린다.</summary>
+        public event Action TileClicked;
+
         /// <summary>인구가 바뀐 직후 새 인구를 알린다.</summary>
         public event Action<double> PopulationChanged;
 
@@ -65,6 +68,7 @@ namespace Hexpanse.Domain.Economy
             Population += PopulationPerClick;
             PopulationChanged?.Invoke(Population);
             IncomeChanged?.Invoke(IncomePerSecond);
+            TileClicked?.Invoke();
             return true;
         }
 
