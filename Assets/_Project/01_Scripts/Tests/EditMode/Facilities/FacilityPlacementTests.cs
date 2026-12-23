@@ -36,12 +36,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
         private void Start(double money, params HexCoord[] owned)
         {
-            Start(TestFacilityConfigs.BlankMap(), money, owned);
-        }
-
-        private void Start(MapConfig map, double money, params HexCoord[] owned)
-        {
-            HexWorld world = HexWorld.CreateNew(12345, map);
+            HexWorld world = HexWorld.CreateNew(12345, TestFacilityConfigs.BlankMap());
             foreach (HexCoord coord in owned)
             {
                 Assert.That(world.TryClaim(coord), Is.True);
@@ -50,7 +45,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money, TestMaterials.Plenty());
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _placement = new FacilityPlacement(_facilities, PickIndex, false);
+            _placement = new FacilityPlacement(_facilities, new FacilitySiteSelector(world, development, _facilities), PickIndex, false);
             _changedCount = 0;
             _autoPlaceChangedCount = 0;
             _pickCallCount = 0;
@@ -116,16 +111,15 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
         // VS-004 S-02
         [Test]
-        public void TryPlaceRandomly_CanPickEveryPlaceableTile()
+        public void TryPlaceAutomatically_EquallyGoodTiles_CanPickEveryOne()
         {
             var placed = new List<HexCoord>();
             for (_pickedIndex = 0; _pickedIndex < 3; _pickedIndex++)
             {
-                // (2, 0)은 자원 타일이다.
-                Start(TestMapConfigs.Default(), 100d, s_blank, new HexCoord(2, 0), new HexCoord(0, 1), new HexCoord(0, -1));
+                Start(100d, s_blank, new HexCoord(0, 1), new HexCoord(0, -1));
                 _placement.TryPurchase(FacilityKind.Farm);
 
-                Assert.That(_placement.TryPlaceRandomly(), Is.True);
+                Assert.That(_placement.TryPlaceAutomatically(), Is.True);
                 Assert.That(_candidateCount, Is.EqualTo(3));
                 Assert.That(_placement.SelectedKind, Is.Null);
                 Assert.That(_economy.Money, Is.EqualTo(0d));
@@ -173,7 +167,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Start(100d);
             _placement.SetAutoPlaceEnabled(true);
             Assert.That(_placement.TryPurchase(FacilityKind.Farm), Is.False);
-            Assert.That(_placement.TryPlaceRandomly(), Is.False);
+            Assert.That(_placement.TryPlaceAutomatically(), Is.False);
             Assert.That(_economy.Money, Is.EqualTo(100d));
             Assert.That(_facilities.GetPlacedFacilities(), Is.Empty);
             Assert.That(_pickCallCount, Is.EqualTo(0));

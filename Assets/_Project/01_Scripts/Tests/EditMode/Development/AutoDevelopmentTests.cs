@@ -44,7 +44,7 @@ namespace Hexpanse.Tests.EditMode.Development
             _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             var facilities = new NationFacilities(
                 _world, _economy, _development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _placement = new FacilityPlacement(facilities, _ => 0, false);
+            _placement = new FacilityPlacement(facilities, new FacilitySiteSelector(_world, _development, facilities), _ => 0, false);
             _autoDevelopment = new AutoDevelopment(_world, _economy, _development, _placement, isEnabled);
             _development.TileDeveloped += _developed.Add;
         }

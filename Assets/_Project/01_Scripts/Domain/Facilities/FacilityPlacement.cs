@@ -10,12 +10,14 @@ namespace Hexpanse.Domain.Facilities
     public sealed class FacilityPlacement
     {
         private readonly NationFacilities _facilities;
+        private readonly FacilitySiteSelector _siteSelector;
         private readonly Func<int, int> _pickIndex;
 
         /// <param name="pickIndex">후보 수를 받아 0 이상 후보 수 미만의 번호를 돌려주는 함수.</param>
-        public FacilityPlacement(NationFacilities facilities, Func<int, int> pickIndex, bool isAutoPlaceEnabled)
+        public FacilityPlacement(NationFacilities facilities, FacilitySiteSelector siteSelector, Func<int, int> pickIndex, bool isAutoPlaceEnabled)
         {
             _facilities = facilities;
+            _siteSelector = siteSelector;
             _pickIndex = pickIndex;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
         }
@@ -29,7 +31,7 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>놓으려는 시설. 배치 모드가 아니면 null이다.</summary>
         public FacilityKind? SelectedKind { get; private set; }
 
-        /// <summary>구매하면 배치 모드 없이 바로 무작위로 놓는지 여부.</summary>
+        /// <summary>구매하면 배치 모드 없이 바로 좋은 자리에 놓는지 여부.</summary>
         public bool IsAutoPlaceEnabled { get; private set; }
 
         // 지금 살 수 없는 시설이면 진행을 바꾸지 않고 false를 돌려준다.
@@ -42,7 +44,7 @@ namespace Hexpanse.Domain.Facilities
 
             if (IsAutoPlaceEnabled)
             {
-                PlaceRandomly(kind);
+                PlaceAutomatically(kind);
             }
             else
             {
@@ -64,15 +66,15 @@ namespace Hexpanse.Domain.Facilities
             return true;
         }
 
-        /// <summary>고른 시설을 놓을 수 있는 타일 중 하나에 무작위로 놓는다.</summary>
-        public bool TryPlaceRandomly()
+        /// <summary>고른 시설을 가장 좋은 자리에 놓는다.</summary>
+        public bool TryPlaceAutomatically()
         {
             if (SelectedKind is not FacilityKind kind || !_facilities.CanPurchase(kind))
             {
                 return false;
             }
 
-            PlaceRandomly(kind);
+            PlaceAutomatically(kind);
             return true;
         }
 
@@ -93,10 +95,10 @@ namespace Hexpanse.Domain.Facilities
             SetSelectedKind(null);
         }
 
-        // 살 수 있음을 확인한 종류만 받으므로 후보가 하나 이상 있다.
-        private void PlaceRandomly(FacilityKind kind)
+        // 살 수 있음을 확인한 종류만 받으므로 후보가 하나 이상 있다. 똑같이 좋은 자리가 여럿이면 그중에서 뽑는다.
+        private void PlaceAutomatically(FacilityKind kind)
         {
-            IReadOnlyList<HexCoord> tiles = _facilities.GetPlaceableTiles();
+            IReadOnlyList<HexCoord> tiles = _siteSelector.GetBestTiles(kind);
             _facilities.TryPlace(kind, tiles[_pickIndex(tiles.Count)]);
             SetSelectedKind(null);
         }

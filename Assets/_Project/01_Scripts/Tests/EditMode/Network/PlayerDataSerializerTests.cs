@@ -306,7 +306,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(development.TryDevelop(new HexCoord(2, 0)), Is.True);
             NationCapital capital = TestCapitals.CreateFullyUnlocked(economy);
             var facilities = new NationFacilities(world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            var placement = new FacilityPlacement(facilities, _ => 0, false);
+            var placement = new FacilityPlacement(facilities, new FacilitySiteSelector(world, development, facilities), _ => 0, false);
             PlayerSaveData captured = PlayerSaveData.Capture(
                 world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital),
                 CreateAchievements(world, economy, development, capital, facilities), placement,
@@ -372,7 +372,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(facilities.TryPlace(FacilityKind.Temple, new HexCoord(1, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Market, new HexCoord(3, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Mine, new HexCoord(2, -1)), Is.True);
-            var placement = new FacilityPlacement(facilities, _ => 0, true);
+            var placement = new FacilityPlacement(facilities, new FacilitySiteSelector(world, development, facilities), _ => 0, true);
             PlayerSaveData captured = PlayerSaveData.Capture(
                 world, economy, development, capital, facilities, CreateInfluence(world, facilities, capital), CreateRivals(world), CreateFestival(economy, capital),
                 CreateAchievements(world, economy, development, capital, facilities), placement,

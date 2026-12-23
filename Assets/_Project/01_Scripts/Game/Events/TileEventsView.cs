@@ -127,6 +127,7 @@ namespace Hexpanse.Game.Events
 
             // 시설이 멈추기 전의 시간을 이전 효과로 반영한다. deltaTime은 상한이 있어 탭이 뒤에 있던 동안에는 사건이 흐르지 않는다.
             _economyTicker.ApplyElapsed();
+            // 클릭할 시간이 줄지 않도록 사건에는 배속을 곱하지 않는다.
             _events.Advance(Time.deltaTime);
             if (_events.ActiveKind is TileEventKind kind)
             {

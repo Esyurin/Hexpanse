@@ -6,7 +6,7 @@ Level 2
 
 ## 1. 기능 개요 및 요구사항
 
-자리를 고르지 않고 빈 타일에 무작위로 바로 놓는다. 배치 모드의 "자동 배치" 버튼으로 한 번 쓰거나, 설정을 켜 두고 구매할 때마다 쓴다.
+자리를 고르지 않고 가장 좋은 빈 타일에 바로 놓는다. 배치 모드의 "자동 배치" 버튼으로 한 번 쓰거나, 설정을 켜 두고 구매할 때마다 쓴다.
 
 - 요구사항: FR-011, FR-012, FR-014와 FR-015의 설정 부분 / EC-003 / NFR-004
 - 완료 조건: AC-012, AC-014~016의 설정 부분
@@ -27,6 +27,7 @@ Level 2
 | --- | --- |
 | [`Assets/_Project/01_Scripts/Domain/Facilities/NationFacilities.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/NationFacilities.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Domain/Facilities/FacilityPlacement.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/FacilityPlacement.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Domain/Facilities/FacilitySiteSelector.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/FacilitySiteSelector.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Network/PlayerDataDtos.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerDataDtos.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Network/PlayerSaveData.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerSaveData.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs`](../../../Assets/_Project/01_Scripts/Network/PlayerDataSerializer.cs) | 수정 |
@@ -36,6 +37,7 @@ Level 2
 | [`Assets/_Project/01_Scripts/Game/PlayerData/PlayerAutoSave.cs`](../../../Assets/_Project/01_Scripts/Game/PlayerData/PlayerAutoSave.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs`](../../../Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Facilities/FacilityPlacementTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Facilities/FacilityPlacementTests.cs) | 수정 |
+| [`Assets/_Project/01_Scripts/Tests/EditMode/Facilities/FacilitySiteSelectorTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Facilities/FacilitySiteSelectorTests.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataSerializerTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataSerializerTests.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataLoaderTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataLoaderTests.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataSaverTests.cs`](../../../Assets/_Project/01_Scripts/Tests/EditMode/Network/PlayerDataSaverTests.cs) | 수정 |
@@ -43,11 +45,11 @@ Level 2
 
 ## 3. 전체 실행 흐름 및 설계 구조
 
-1. **자동 배치 규칙** — 구매하면 설정에 따라 배치 모드로 들어가거나 바로 놓는다. 배치 모드에서 무작위로 놓을 수도 있다.
+1. **자동 배치 규칙** — 구매하면 설정에 따라 배치 모드로 들어가거나 바로 놓는다. 배치 모드에서 자동으로 놓을 수도 있다.
 2. **저장 형식** — 설정을 서버의 키로 쓰고 읽는다.
 3. **화면과 연결** — 버튼과 토글이 규칙을 부르고, 설정이 바뀌면 다음 저장에 담는다.
 
-무작위 뽑기는 "후보 수를 받아 몇 번째인지 돌려주는 함수"로 받는다(ADR-002). 배치 모드와 설정은 알림을 나눈다. 설정만 바뀌었을 때 지도를 다시 칠하지 않고, 모드만 바뀌었을 때 저장할 변화로 보지 않기 위해서다.
+자리는 `FacilitySiteSelector`가 점수로 고르고(4.1), 점수가 같은 자리가 여럿일 때 쓰는 뽑기는 "후보 수를 받아 몇 번째인지 돌려주는 함수"로 받는다(ADR-002). 배치 모드와 설정은 알림을 나눈다. 설정만 바뀌었을 때 지도를 다시 칠하지 않고, 모드만 바뀌었을 때 저장할 변화로 보지 않기 위해서다.
 
 구매 버튼과 자동 배치 버튼도 배치할 수 있으므로, 규칙을 부르기 전에 지난 시간을 이전 효과로 반영한다. 순서는 타일 클릭과 같다.
 
@@ -61,39 +63,66 @@ Level 2
 public IReadOnlyList<HexCoord> GetPlaceableTiles(); // 반환형을 번호로 고를 수 있는 목록으로 변경
 ```
 
+```csharp
+public double GetRate(FacilityKind kind, HexCoord coord); // 이웃과 지형의 보너스를 더한 자리의 배율
+public double GetBonusToNeighbors(FacilityKind kind, HexCoord coord); // 이웃한 시설들이 더 얻는 배율의 합
+```
+
+#### `FacilitySiteSelector` 생성
+
+파일: [`Assets/_Project/01_Scripts/Domain/Facilities/FacilitySiteSelector.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/FacilitySiteSelector.cs)
+
+```csharp
+public FacilitySiteSelector(HexWorld world, ResourceDevelopment development, NationFacilities facilities);
+
+/// <summary>그 시설을 놓기에 가장 좋은 타일. 똑같이 좋은 타일이 여럿이면 모두 돌려주고, 놓을 자리가 없으면 비어 있다.</summary>
+public IReadOnlyList<HexCoord> GetBestTiles(FacilityKind kind);
+```
+
+`GetBestTiles`:
+
+1. 놓을 수 있는 타일을 조회한다(`NationFacilities.GetPlaceableTiles`). 하나 이하면 그대로 돌려준다.
+2. 타일마다 자리의 손해를 구한다. 다른 일반 시설의 배율이 후보 평균보다 그 자리에서 얼마나 높은지 보고, 가장 큰 값 하나만 쓴다.
+3. 특수 시설이면 영향력 범위 안의 국경 수가 가장 많은 타일만 남기고, 그중 손해가 가장 작은 타일을 돌려준다. 다른 국가나 반란군과 닿은 국경은 두 번 센다.
+4. 일반 시설이면 받는 배율과 이웃에 주는 보너스(`NationFacilities.GetBonusToNeighbors`)를 더하고 손해에 가중치를 곱해 뺀 점수가 가장 높은 타일을 남긴다.
+5. 남은 타일 중 지금 효과가 가장 큰 타일을 돌려준다(`NationFacilities.CalculateOutput`).
+
+받는 배율은 이웃도 지형도 없는 자리를 1로 본 값이라 종류가 달라도 견줄 수 있다. 시장과 광산은 개발하지 않은 내 자원 타일도 첫 단계의 수입으로 센다. 광산의 수입은 후보 중 가장 큰 값을 1로 맞춰 철 생산 배율과 더한다.
+
 #### `FacilityPlacement` 수정
 
 ```csharp
+private readonly FacilitySiteSelector _siteSelector;
 private readonly Func<int, int> _pickIndex; // 후보 수를 받아 0 이상 후보 수 미만의 번호를 돌려준다
 
-public FacilityPlacement(NationFacilities facilities, Func<int, int> pickIndex, bool isAutoPlaceEnabled); // 매개변수 추가
+public FacilityPlacement(NationFacilities facilities, FacilitySiteSelector siteSelector, Func<int, int> pickIndex, bool isAutoPlaceEnabled); // 매개변수 추가
 
 /// <summary>자동 배치 설정이 바뀌었음을 알린다.</summary>
 public event Action AutoPlaceChanged;
 
-/// <summary>구매하면 배치 모드 없이 바로 무작위로 놓는지 여부.</summary>
+/// <summary>구매하면 배치 모드 없이 바로 좋은 자리에 놓는지 여부.</summary>
 public bool IsAutoPlaceEnabled { get; private set; }
 
 public bool TryPurchase(FacilityKind kind); // TryBegin을 대신한다
-public bool TryPlaceRandomly();
+public bool TryPlaceAutomatically();
 public void SetAutoPlaceEnabled(bool isEnabled);
 
-private void PlaceRandomly(FacilityKind kind);
+private void PlaceAutomatically(FacilityKind kind);
 ```
 
-`PlaceRandomly`: 살 수 있음이 확인된 종류만 받는다.
+`PlaceAutomatically`: 살 수 있음이 확인된 종류만 받는다.
 
-1. 놓을 수 있는 타일을 조회하고(`NationFacilities.GetPlaceableTiles`), 뽑기 함수에 그 수를 넘겨 하나를 고른다.
+1. 가장 좋은 자리를 조회하고(`FacilitySiteSelector.GetBestTiles`), 뽑기 함수에 그 수를 넘겨 하나를 고른다.
 2. 그 타일에 놓는다(`NationFacilities.TryPlace`).
 3. 배치 모드를 끝낸다(`SetSelectedKind`).
 
 `TryPurchase`:
 
 1. 지금 살 수 없는 종류면 아무것도 바꾸지 않고 거짓을 돌려준다(`NationFacilities.CanPurchase`).
-2. 자동 배치 설정이 켜져 있으면 무작위로 놓는다(`PlaceRandomly`). 다른 시설의 배치 모드였어도 끝난다.
+2. 자동 배치 설정이 켜져 있으면 가장 좋은 자리에 놓는다(`PlaceAutomatically`). 다른 시설의 배치 모드였어도 끝난다.
 3. 꺼져 있으면 그 종류의 배치 모드로 들어간다(`SetSelectedKind`).
 
-`TryPlaceRandomly`: 배치 모드가 아니거나 지금 살 수 없으면 거짓을 돌려준다(`NationFacilities.CanPurchase`). 아니면 고른 종류를 무작위로 놓는다(`PlaceRandomly`).
+`TryPlaceAutomatically`: 배치 모드가 아니거나 지금 살 수 없으면 거짓을 돌려준다(`NationFacilities.CanPurchase`). 아니면 고른 종류를 가장 좋은 자리에 놓는다(`PlaceAutomatically`).
 
 `SetAutoPlaceEnabled`: 값이 같으면 아무 일도 하지 않는다. 다르면 바꾸고 설정 알림을 낸다. 배치 모드는 그대로 둔다.
 
@@ -149,7 +178,7 @@ public void Bind(FacilityPlacement placement, EconomyTicker economyTicker); // �
 private void OnAutoPlaceClicked();
 ```
 
-`OnAutoPlaceClicked`: 지난 시간을 이전 효과로 반영한 다음 무작위로 놓는다(`FacilityPlacement.TryPlaceRandomly`).
+`OnAutoPlaceClicked`: 지난 시간을 이전 효과로 반영한 다음 가장 좋은 자리에 놓는다(`FacilityPlacement.TryPlaceAutomatically`).
 
 `Bind`: 자동 배치 버튼의 클릭도 연결한다.
 
@@ -201,9 +230,9 @@ private void OnSettingChanged();
 | # | 실행 조건 | 수행 행동 | 예상 결과 | 확인 방법 |
 | --- | --- | --- | --- | --- |
 | S-01 | 구현 완료 | 재컴파일, 형식 검사, EditMode 전체 실행 | 오류 0, 형식 위반 0, 모두 통과 | 컴파일 상태, `dotnet format`, `test run` |
-| S-02 | 빈 타일 3개, 자원 1개, 돈 100, 농장의 배치 모드 | 뽑기가 0, 1, 2를 돌려주는 게임에서 각각 무작위로 놓기 | 받은 후보 수는 3이고, 세 빈 타일이 한 번씩 뽑힌다. 수도와 자원에는 놓이지 않는다. 모드가 끝난다(AC-012) | EditMode 테스트 |
+| S-02 | 빈 타일 3개, 자원 1개, 돈 100, 농장의 배치 모드 | 뽑기가 0, 1, 2를 돌려주는 게임에서 각각 자동으로 놓기 | 세 자리의 점수가 같아 받은 후보 수는 3이고, 세 빈 타일이 한 번씩 뽑힌다. 수도와 자원에는 놓이지 않는다. 모드가 끝난다(AC-012) | EditMode 테스트 |
 | S-03 | 설정 켜짐 | 구매 → 신전의 배치 모드 중 설정을 켜고 농장 구매 | 바로 배치되고 모드 알림이 없다. 배치 모드였으면 농장이 놓이고 모드가 끝난다 | EditMode 테스트 |
-| S-04 | 설정 켜짐, 돈 부족 또는 빈 타일 없음 / 배치 모드가 아님 | 구매 / 무작위로 놓기 | 거짓이고 뽑기 호출 0회, 돈과 시설이 그대로다 | EditMode 테스트 |
+| S-04 | 설정 켜짐, 돈 부족 또는 빈 타일 없음 / 배치 모드가 아님 | 구매 / 자동으로 놓기 | 거짓이고 뽑기 호출 0회, 돈과 시설이 그대로다 | EditMode 테스트 |
 | S-05 | 배치 모드 | 설정을 두 번 같은 값으로 켜기 | 설정 알림 1회, 모드 알림 0회, 모드 유지 | EditMode 테스트 |
 | S-06 | 저장 형식 | 켜짐과 꺼짐을 쓰고 읽기 / `settings` 없음과 null, `auto_place` 없음, null, 문자열, 목록 | 값이 유지된다 / 모두 읽기 실패(AC-014, AC-015) | EditMode 테스트 |
 | S-07 | Play 모드, 빈 타일 2개 | 농장 구매 → 자동 배치 버튼 → 토글 켜기 → 농장 구매 | 첫 배치 뒤 패널이 꺼진다. 다음 구매는 패널 없이 바로 놓이고, 그 뒤 모든 구매 버튼을 누를 수 없다(EC-003) | C# 실행, 화면 캡처 |
