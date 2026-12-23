@@ -28,7 +28,7 @@ namespace Hexpanse.Game.Map
 
         [Header("Terrain Materials")]
         [SerializeField] private Material[] _mountainMaterials;
-        [SerializeField] private Material[] _riverMaterials;
+        [SerializeField] private Material _riverMaterial;
 
         [Header("Icons")]
         [SerializeField] private Transform _cameraTransform;
@@ -46,6 +46,7 @@ namespace Hexpanse.Game.Map
         private FacilityPlacement _placement;
         private Mesh _tileMesh;
         private TerrainMeshes _terrainMeshes;
+        private RiverMaterials _riverMaterials;
         private FacilityKind? _highlightedFacilityKind;
 
         public float TileSize => _tileSize;
@@ -58,6 +59,7 @@ namespace Hexpanse.Game.Map
             _facilities = facilities;
             _placement = placement;
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
+            _riverMaterials = new RiverMaterials(_riverMaterial);
             _terrainMeshes = new TerrainMeshes(_tileSize, _tileDrawScale, _tileHeight);
 
             _highlighted.Clear();
@@ -129,10 +131,10 @@ namespace Hexpanse.Game.Map
             switch (_world.GetTerrain(tile.Coord))
             {
                 case TerrainKind.Mountain when tier == ResourceTier.None:
-                    tile.SetTerrain(_terrainMeshes.GetMountain(tile.Coord), _mountainMaterials);
+                    tile.SetMountain(_terrainMeshes.GetMountain(tile.Coord), _mountainMaterials);
                     break;
                 case TerrainKind.River:
-                    tile.SetTerrain(_terrainMeshes.GetRiver(_world, tile.Coord), _riverMaterials);
+                    tile.SetRiver(_terrainMeshes.GetRiver(_world, tile.Coord), _riverMaterials);
                     break;
             }
         }
@@ -246,6 +248,7 @@ namespace Hexpanse.Game.Map
             {
                 Destroy(_tileMesh);
                 _terrainMeshes.Destroy();
+                _riverMaterials.Destroy();
             }
         }
     }

@@ -77,12 +77,13 @@ namespace Hexpanse.Game.Map
         private Mesh CreateRiver(int mask)
         {
             var vertices = new List<Vector3>();
-            HexPrismMesh.AddTop(vertices, new List<Vector2>(), _tileSize * _tileDrawScale, _tileHeight + WaterOffset);
+            var edgeDistances = new List<Vector2>();
+            HexPrismMesh.AddTop(vertices, edgeDistances, _tileSize * _tileDrawScale, _tileHeight + WaterOffset);
 
-            var shapes = new List<Vector3>();
-            foreach (Vector3 vertex in vertices)
+            var shapes = new List<Vector4>();
+            for (int i = 0; i < vertices.Count; i++)
             {
-                shapes.Add(new Vector3(mask, vertex.x / _tileSize, vertex.z / _tileSize));
+                shapes.Add(new Vector4(mask, vertices[i].x / _tileSize, vertices[i].z / _tileSize, edgeDistances[i].x));
             }
 
             var mesh = new Mesh { name = $"River {mask}" };

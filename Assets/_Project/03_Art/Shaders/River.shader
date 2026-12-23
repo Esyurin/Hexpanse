@@ -21,6 +21,11 @@ Shader "Hexpanse/River"
         [Header(Flow)]
         _FlowSpeed ("Flow Speed", Range(0, 2)) = 0.35
         _FoamWidth ("Foam Width", Range(0, 0.1)) = 0.025
+
+        // 타일의 상태 테두리. RiverMaterials가 밑의 타일 머티리얼에서 옮긴다.
+        [HideInInspector] _StateColor ("State Color", Color) = (1, 1, 1, 1)
+        [HideInInspector] _StateRim ("Rim", Float) = 0
+        [HideInInspector] _StateRimWidth ("Rim Width", Float) = 0.06
     }
 
     SubShader
@@ -56,6 +61,7 @@ Shader "Hexpanse/River"
                 half4 _FoamColor;
                 half4 _BankColor;
                 half4 _WallColor;
+                half4 _StateColor;
                 float _HalfWidth;
                 float _LakeRadius;
                 float _BankWidth;
@@ -63,12 +69,14 @@ Shader "Hexpanse/River"
                 float _Wobble;
                 float _FlowSpeed;
                 float _FoamWidth;
+                float _StateRim;
+                float _StateRimWidth;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float3 uv : TEXCOORD0; // x: 이어진 방향의 비트, yz: 타일 크기 1 기준의 위치
+                float4 uv : TEXCOORD0; // x: 이어진 방향의 비트, yz: 타일 크기 1 기준의 위치, w: 윗면의 변까지 거리
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -76,7 +84,7 @@ Shader "Hexpanse/River"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
-                float3 uv : TEXCOORD1;
+                float4 uv : TEXCOORD1;
             };
 
             float2 GetDirection(int index)
@@ -96,6 +104,31 @@ Shader "Hexpanse/River"
                 return length(p - direction * clamp(dot(p, direction), 0.0, EDGE_DISTANCE));
             }
 
+            bool HasPath(int mask, int index)
+            {
+                return ((mask >> (index % 6)) & 1) != 0;
+            }
+
+            // 서로 이웃한 강 타일 셋의 중심을 이은 삼각형까지의 거리. 안쪽이 음수다. 강이 뭉친 곳은 이 삼각형을 채워 호수로 만든다.
+            // 나머지 한 변은 언제나 타일 밖이라 중심에서 뻗는 두 변만 본다. 세 타일이 같은 삼각형을 구하므로 경계에서 이어진다.
+            float GetLakeDistance(float2 p, int mask)
+            {
+                float lake = 10.0;
+                for (int i = 0; i < 6; i++)
+                {
+                    if (HasPath(mask, i) && HasPath(mask, i + 1))
+                    {
+                        float2 from = GetDirection(i);
+                        float2 to = GetDirection(i + 1);
+                        float inside = min(dot(p, float2(-from.y, from.x)), dot(p, float2(to.y, -to.x)));
+                        float outside = min(length(p - from * max(dot(p, from), 0.0)), length(p - to * max(dot(p, to), 0.0)));
+                        lake = min(lake, inside > 0.0 ? -inside : outside);
+                    }
+                }
+
+                return lake;
+            }
+
             // 물가까지의 거리. 물 안쪽이 음수다. 물길이 만나는 곳은 둥글게 잇는다.
             float GetShore(float2 p, int mask)
             {
@@ -113,25 +146,33 @@ Shader "Hexpanse/River"
                     }
                 }
 
-                return shore - _HalfWidth;
+                return min(shore, GetLakeDistance(p, mask)) - _HalfWidth;
             }
 
-            // 흐름을 따라 길게 늘인 물결. 마주 보는 두 방향은 같은 쪽으로 흘러 타일이 바뀌어도 이어진다.
+            // 호수에 닿지 않은 물길인지. 그런 물길에만 흐르는 물결을 그린다.
+            bool IsStream(int mask, int index)
+            {
+                return HasPath(mask, index) && !HasPath(mask, index + 1) && !HasPath(mask, index + 5);
+            }
+
+            // 흐름을 따라 길게 늘인 물결. 마주 보는 두 방향은 같은 쪽으로 흘러 타일이 바뀌어도 이어진다. 호수에는 잔잔한 물결을 섞는다.
             float GetStreaks(float2 p, float2 world, int mask)
             {
                 float time = _Time.y * _FlowSpeed;
-                float sum = 0.0;
-                float weightSum = 0.0001;
+                float still = (Noise(world * 5.0 + time) + Noise(world * 5.0 - time * 0.7 + 17.0)) * 0.5;
+                float lakeWeight = 2.0 * exp(-max(GetLakeDistance(p, mask), 0.0) * 12.0);
+                float sum = lakeWeight * (still - 0.06); // 물결을 드문드문 남긴다.
+                float weightSum = lakeWeight + 0.0001;
                 for (int axis = 0; axis < 3; axis++)
                 {
                     float2 direction = GetDirection(axis);
                     float distance = 10.0;
-                    if ((mask >> axis) & 1)
+                    if (IsStream(mask, axis))
                     {
                         distance = GetSegmentDistance(p, direction);
                     }
 
-                    if ((mask >> (axis + 3)) & 1)
+                    if (IsStream(mask, axis + 3))
                     {
                         distance = min(distance, GetSegmentDistance(p, -direction));
                     }
@@ -144,7 +185,6 @@ Shader "Hexpanse/River"
                     weightSum += weight;
                 }
 
-                float still = (Noise(world * 5.0 + time) + Noise(world * 5.0 - time * 0.7 + 17.0)) * 0.5;
                 return mask == 0 ? still : sum / weightSum;
             }
 
@@ -183,6 +223,11 @@ Shader "Hexpanse/River"
 
                 color = lerp(color, _WallColor.rgb, smoothstep(-pixel, pixel, water));
                 color = lerp(color, _BankColor.rgb, smoothstep(-pixel, pixel, shore));
+
+                // 옅은 상태 색은 물색과 섞이면 탁해지므로 테두리만 그린다.
+                float edgePixel = max(fwidth(input.uv.w), 0.0005);
+                float rim = 1.0 - smoothstep(_StateRimWidth, _StateRimWidth + edgePixel, input.uv.w);
+                color = lerp(color, _StateColor.rgb, rim * _StateRim);
 
                 float alpha = 1.0 - smoothstep(_BankWidth - pixel, _BankWidth + pixel, shore);
                 return half4(color * GetTerrainLighting(input.positionWS, half3(0, 1, 0)), alpha);
