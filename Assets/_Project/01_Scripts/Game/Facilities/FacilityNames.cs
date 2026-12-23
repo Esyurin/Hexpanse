@@ -15,6 +15,12 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind.Temple => "신전",
                 FacilityKind.Market => "시장",
                 FacilityKind.Mine => "광산",
+                FacilityKind.Lumberyard => "벌목장",
+                FacilityKind.Quarry => "채석장",
+                FacilityKind.Fishery => "어장",
+                FacilityKind.Ranch => "목장",
+                FacilityKind.Smithy => "대장간",
+                FacilityKind.Library => "도서관",
                 _ => string.Empty,
             };
         }

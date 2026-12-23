@@ -6,5 +6,11 @@
         Temple,
         Market,
         Mine,
+        Lumberyard,
+        Quarry,
+        Fishery,
+        Ranch,
+        Smithy,
+        Library,
     }
 }

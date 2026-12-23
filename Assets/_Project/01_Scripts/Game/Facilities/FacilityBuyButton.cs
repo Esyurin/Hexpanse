@@ -3,7 +3,6 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Economy;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -11,16 +10,14 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 시설 한 종류의 이름과 다음 비용을 보여 주고, 누르면 구매한다 (Facility FR-016). 잠겨 있으면 필요한 수도 레벨을 보여 준다.
+    /// 시설 한 종류의 이름, 지은 개수, 다음 비용을 보여 주고, 누르면 구매한다 (Facility FR-016). 잠겨 있으면 필요한 수도 레벨을 보여 준다.
     /// 비용과 살 수 있는지는 도메인 조회만 쓴다.
     /// </summary>
     [RequireComponent(typeof(Button))]
     public sealed class FacilityBuyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private FacilityKind _kind;
-        [SerializeField] private TMP_Text _label;
-        [SerializeField] private Color _purchasableLabelColor = Color.white;
-        [SerializeField] private Color _unavailableLabelColor = Color.white;
+        [SerializeField] private BuildCardView _card;
 
         private Button _button;
         private HexWorld _world;
@@ -56,7 +53,7 @@ namespace Hexpanse.Game.Facilities
             _placement = placement;
             _economyTicker = economyTicker;
 
-            RefreshLabel();
+            RefreshCard();
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
             _economy.Materials.Changed += RefreshInteractable;
@@ -82,24 +79,21 @@ namespace Hexpanse.Game.Facilities
         {
             bool canPurchase = _facilities.CanPurchase(_kind);
             _button.interactable = canPurchase;
-            _label.color = canPurchase ? _purchasableLabelColor : _unavailableLabelColor;
+            _card.ShowAvailable(canPurchase);
+            _card.RefreshAffordability(_economy);
         }
 
-        private void RefreshLabel()
+        private void RefreshCard()
         {
             // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
-            string kindName = FacilityNames.GetName(_kind);
+            _card.ShowName(FacilityNames.GetName(_kind), _facilities.GetCount(_kind));
             if (!_facilities.IsUnlocked(_kind))
             {
-                _label.text = $"<size=85%>{kindName}</size>\n<size=65%>수도 {_facilities.GetStats(_kind).UnlockLevel}레벨 필요</size>";
+                _card.ShowRequirement($"수도 {_facilities.GetStats(_kind).UnlockLevel}레벨 필요");
                 return;
             }
 
-            string cost = EconomyNumberFormat.FormatAmountCeiling(_facilities.GetNextCost(_kind));
-            double wheatCost = _facilities.GetNextWheatCost(_kind);
-            _label.text = wheatCost > 0d
-                ? $"<size=85%>{kindName} {cost}</size>\n<size=65%>{MaterialFormat.FormatAmount(MaterialKind.Wheat, wheatCost)}</size>"
-                : $"{kindName} {cost}";
+            _card.ShowCost(_facilities.GetNextCost(_kind), _facilities.GetNextMaterialCosts(_kind), _economy);
         }
 
         private void OnMoneyChanged(double money)
@@ -115,13 +109,13 @@ namespace Hexpanse.Game.Facilities
         // 해금되면 필요한 레벨 대신 비용을 보여 준다.
         private void OnCapitalLevelChanged(int level)
         {
-            RefreshLabel();
+            RefreshCard();
             RefreshInteractable();
         }
 
         private void OnFacilityPlaced(HexCoord coord)
         {
-            RefreshLabel();
+            RefreshCard();
             RefreshInteractable();
         }
 

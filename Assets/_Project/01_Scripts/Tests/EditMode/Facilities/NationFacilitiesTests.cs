@@ -94,30 +94,30 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_facilities.TryGetFacility(s_east, out _), Is.False);
         }
 
-        // 신전의 밀 비용은 30이고 돈과 같은 비율로 늘어난다.
+        // 신전의 목재 비용은 30이고 돈과 같은 비율로 늘어난다.
         [Test]
-        public void TryPlace_WithWheatCost_SpendsGrowingWheat()
+        public void TryPlace_WithMaterialCost_SpendsGrowingMaterial()
         {
-            Start(new NationMaterials(75d, 0d), 0d, 500d, s_east, s_southEast);
+            Start(new NationMaterials(new MaterialAmount(MaterialKind.Wood, 75d)), 0d, 500d, s_east, s_southEast);
 
             Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_east), Is.True);
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(45d));
-            Assert.That(_facilities.GetNextWheatCost(FacilityKind.Temple), Is.EqualTo(45d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wood), Is.EqualTo(45d));
+            Assert.That(_facilities.GetNextMaterialCosts(FacilityKind.Temple), Is.EqualTo(new[] { new MaterialAmount(MaterialKind.Wood, 45d) }));
             Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_southEast), Is.True);
 
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.Zero);
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wood), Is.Zero);
             Assert.That(_economy.Money, Is.Zero);
         }
 
         [Test]
-        public void TryPlace_WithoutEnoughWheat_ChangesNothing()
+        public void TryPlace_WithoutEnoughMaterial_ChangesNothing()
         {
-            Start(new NationMaterials(29.9d, 1000d), 0d, 1000d, s_east);
+            Start(new NationMaterials(new MaterialAmount(MaterialKind.Wood, 29.9d), new MaterialAmount(MaterialKind.Wheat, 1000d)), 0d, 1000d, s_east);
 
             Assert.That(_facilities.CanPurchase(FacilityKind.Temple), Is.False);
             Assert.That(_facilities.TryPlace(FacilityKind.Temple, s_east), Is.False);
             Assert.That(_economy.Money, Is.EqualTo(1000d));
-            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(29.9d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wood), Is.EqualTo(29.9d));
             Assert.That(_facilities.CanPurchase(FacilityKind.Farm), Is.True);
         }
 
@@ -125,7 +125,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [Test]
         public void TryPlace_ProducesMaterialsPerSecond()
         {
-            Start(new NationMaterials(90d, 0d), 0d, 100000d, s_east, s_southEast, s_west);
+            Start(new NationMaterials(new MaterialAmount(MaterialKind.Stone, 60d)), 0d, 100000d, s_east, s_southEast, s_west);
             PlaceFarms(s_east, s_southEast);
             Assert.That(_facilities.TryPlace(FacilityKind.Mine, s_west), Is.True);
 
@@ -137,9 +137,43 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(4d));
         }
 
+        // 벌목장은 이웃한 나무, 대장간은 광산, 도서관은 신전마다 25%씩 더 만든다. (1, 0)의 이웃에는 나무가 (2, 0)과 (1, -1)에 있다.
+        [TestCase(FacilityKind.Lumberyard, 1.5d)]
+        [TestCase(FacilityKind.Ranch, 1d)]
+        [TestCase(FacilityKind.Smithy, 1.25d)]
+        [TestCase(FacilityKind.Library, 1.25d)]
+        public void CalculateMaterialOutput_GrowsWithFavoredNeighbors(FacilityKind kind, double expected)
+        {
+            StartNextToWood(0d, 100000d);
+            Assert.That(_world.TryClaim(s_southEast), Is.True);
+            Place(FacilityKind.Mine, s_northOfWood);
+            Place(FacilityKind.Temple, s_southEast);
+
+            Assert.That(_facilities.CalculateMaterialOutput(kind, s_east), Is.EqualTo(expected));
+        }
+
+        // 인구, 돈 수입, 자원이 한꺼번에 늘어난다. 벌목장과 채석장은 자원만 만든다.
+        [Test]
+        public void TryPlace_LaterFacilities_ApplyEveryEffect()
+        {
+            Start(100d, 100000d, s_east, s_southEast, s_west, s_far);
+            Place(FacilityKind.Lumberyard, s_east);
+            Assert.That((_economy.IncomePerSecond, _economy.Materials.GetOutputPerSecond(MaterialKind.Wood)), Is.EqualTo((2d, 1d)));
+
+            Place(FacilityKind.Fishery, s_southEast);
+            Place(FacilityKind.Library, s_west);
+            Place(FacilityKind.Smithy, s_far);
+            Assert.That(_economy.IncomePerSecond, Is.EqualTo(2.1d).Within(1e-9d));
+
+            _economy.Advance(1d);
+            Assert.That(_economy.Population, Is.EqualTo(110d).Within(1e-9d));
+            Assert.That(_facilities.GetCount(FacilityKind.Fishery), Is.EqualTo(1));
+            Assert.That(_facilities.GetCount(FacilityKind.Farm), Is.Zero);
+        }
+
         // 강이나 산으로만 된 지도. 이웃 보너스와 지형 보너스는 더한다.
         [Test]
-        public void CalculateOutput_OnRiver_BoostsOnlyFarm()
+        public void CalculateOutput_OnRiver_BoostsFarmAndFishery()
         {
             Start(new MapConfig(4, Array.Empty<ResourceSpawnRule>(), new TerrainConfig(1d, 0.5d)), 0d, 100000d, s_east, s_southEast, s_west);
             PlaceFarms(s_east, s_southEast);
@@ -148,10 +182,11 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_facilities.CalculateOutput(FacilityKind.Farm, s_east), Is.EqualTo(1.75d));
             Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Farm, s_east), Is.EqualTo(1.75d));
             Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Mine, s_west), Is.EqualTo(1d));
+            Assert.That(_facilities.CalculateOutput(FacilityKind.Fishery, s_west), Is.EqualTo(7.5d));
         }
 
         [Test]
-        public void CalculateOutput_OnMountain_BoostsOnlyMine()
+        public void CalculateOutput_OnMountain_BoostsMineAndQuarry()
         {
             var rules = new[] { new ResourceSpawnRule(2, 2, ResourceTier.Tier1, 1d, 0) };
             Start(new MapConfig(4, rules, new TerrainConfig(0d, 0d)), 0d, 100000d, s_east, s_far);
@@ -159,6 +194,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             Assert.That(_facilities.CalculateOutput(FacilityKind.Mine, s_east), Is.EqualTo(1d));
             Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Mine, s_east), Is.EqualTo(2d));
+            Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Quarry, s_east), Is.EqualTo(2d));
             Assert.That(_facilities.CalculateOutput(FacilityKind.Farm, s_east), Is.EqualTo(1d));
         }
 
@@ -386,7 +422,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         // VS-003 S-04 / AC-015. 소유하지 않은 타일, 수도, 정의되지 않은 종류.
         [TestCase(-1, 0, FacilityKind.Farm)]
         [TestCase(0, 0, FacilityKind.Farm)]
-        [TestCase(1, 0, (FacilityKind)4)]
+        [TestCase(1, 0, (FacilityKind)10)]
         public void New_WithInvalidRecord_Throws(int q, int r, FacilityKind kind)
         {
             Start(0d, 0d, s_east);
@@ -419,11 +455,13 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_economy.Money, Is.EqualTo(7d));
         }
 
-        // VS-005 S-02 / AC-011. 네 종류 모두 보너스가 있는 자리다.
+        // VS-005 S-02 / AC-011
         [TestCase(FacilityKind.Farm, 1.25d)]
         [TestCase(FacilityKind.Temple, 2d)]
         [TestCase(FacilityKind.Market, 0.3d)]
         [TestCase(FacilityKind.Mine, 0.5d)]
+        [TestCase(FacilityKind.Fishery, 5d)]
+        [TestCase(FacilityKind.Ranch, 3.75d)]
         public void CalculateOutput_BeforePlacing_EqualsPlacedOutput(FacilityKind kind, double expected)
         {
             // 농장 (0, 1)과 1단계 나무 (2, 0)이 (1, 0)의 이웃이다.

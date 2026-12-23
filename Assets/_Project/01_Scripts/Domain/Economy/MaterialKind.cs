@@ -5,5 +5,11 @@
     {
         Wheat,
         Iron,
+        Wood,
+        Stone,
+        Fish,
+        Leather,
+        Tools,
+        Knowledge,
     }
 }

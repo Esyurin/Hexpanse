@@ -90,13 +90,31 @@ namespace Hexpanse.Game.Map
         [SerializeField] private int _capitalIronStartLevel = 5;
         [SerializeField] private double _capitalIronBaseCost = 30d;
         [SerializeField] private double _capitalIronCostRate = 2d;
+        [SerializeField] private int _capitalKnowledgeStartLevel = 9;
+        [SerializeField] private double _capitalKnowledgeBaseCost = 60d;
+        [SerializeField] private double _capitalKnowledgeCostRate = 2d;
         [SerializeField, Header("Facilities")]
         private List<FacilitySettings> _facilitySettings = new()
         {
-            new FacilitySettings(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1, 0d, 1d, 0.5d),
-            new FacilitySettings(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2, 30d, 0d, 0d),
-            new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 60d, 0d, 0d),
-            new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 90d, 1d, 1d),
+            new FacilitySettings(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1, 1d, 0.5d),
+            new FacilitySettings(FacilityKind.Lumberyard, 150d, 1.5d, 0d, 0.25d, 2, 1d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 20d)),
+            new FacilitySettings(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 30d)),
+            new FacilitySettings(FacilityKind.Quarry, 300d, 1.5d, 0d, 0d, 3, 1d, 1d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 30d), new MaterialAmountSettings(MaterialKind.Wood, 30d)),
+            new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wood, 40d), new MaterialAmountSettings(MaterialKind.Stone, 20d)),
+            new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 1d, 1d,
+                new MaterialAmountSettings(MaterialKind.Stone, 60d)),
+            new FacilitySettings(FacilityKind.Fishery, 900d, 1.5d, 5d, 0d, 5, 1d, 0.5d,
+                new MaterialAmountSettings(MaterialKind.Wood, 60d), new MaterialAmountSettings(MaterialKind.Iron, 20d)),
+            new FacilitySettings(FacilityKind.Ranch, 1800d, 1.5d, 3d, 0.25d, 6, 1d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 200d), new MaterialAmountSettings(MaterialKind.Fish, 60d)),
+            new FacilitySettings(FacilityKind.Smithy, 3500d, 1.5d, 0.05d, 0.25d, 7, 1d, 0d,
+                new MaterialAmountSettings(MaterialKind.Stone, 200d), new MaterialAmountSettings(MaterialKind.Iron, 100d)),
+            new FacilitySettings(FacilityKind.Library, 7500d, 1.5d, 5d, 0.25d, 8, 1d, 0d,
+                new MaterialAmountSettings(MaterialKind.Leather, 120d), new MaterialAmountSettings(MaterialKind.Tools, 80d)),
         };
         [SerializeField, Header("Tile Events")] private double _eventIntervalSeconds = 60d;
         [SerializeField] private double _eventDurationSeconds = 30d;
@@ -110,8 +128,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
         [SerializeField] private double _savedMoney;
-        [SerializeField] private double _savedWheat;
-        [SerializeField] private double _savedIron;
+        [SerializeField] private List<MaterialAmountSettings> _savedMaterials = new();
         [SerializeField, Min(0)] private int _savedCapitalLevel; // 0이면 레벨이 없는 저장 데이터
         [SerializeField] private List<Vector3Int> _savedDeveloped = new(); // x = q, y = r, z = 단계
         [SerializeField] private List<Vector3Int> _savedFacilities = new(); // x = q, y = r, z = FacilityKind
@@ -155,7 +172,12 @@ namespace Hexpanse.Game.Map
                 new ExpansionConfig(_expansionBase, _expansionExponent),
                 CreateDevDevelopmentConfig(),
                 new CapitalConfig(
-                    _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus, _capitalIronStartLevel, _capitalIronBaseCost, _capitalIronCostRate),
+                    _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus,
+                    new[]
+                    {
+                        new CapitalMaterialCost(MaterialKind.Iron, _capitalIronStartLevel, _capitalIronBaseCost, _capitalIronCostRate),
+                        new CapitalMaterialCost(MaterialKind.Knowledge, _capitalKnowledgeStartLevel, _capitalKnowledgeBaseCost, _capitalKnowledgeCostRate),
+                    }),
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())),
                 new TileEventConfig(
                     _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,
@@ -171,13 +193,14 @@ namespace Hexpanse.Game.Map
             List<PlacedFacility> placedFacilities = _savedFacilities.ConvertAll(
                 facility => new PlacedFacility(new HexCoord(facility.x, facility.y), (FacilityKind)facility.z));
 
+            MaterialAmount[] savedMaterials = _savedMaterials.Select(material => material.ToAmount()).ToArray();
             int? capitalLevel = _savedCapitalLevel == 0 ? null : _savedCapitalLevel;
 
             // 한쪽만 채운 입력은 실수이므로 그대로 넘겨 도메인이 거부하게 한다.
             if (_savedRadius == 0 && _savedOwned.Count == 0)
             {
                 return new PlayerSaveData(
-                    _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, _savedWheat, _savedIron, capitalLevel,
+                    _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                     developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
             }
 
@@ -188,7 +211,7 @@ namespace Hexpanse.Game.Map
             }
 
             return new PlayerSaveData(
-                _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, _savedWheat, _savedIron, capitalLevel,
+                _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                 developedTiles, placedFacilities, _savedAutoPlace, _savedAutoExpand);
         }
 
@@ -197,7 +220,7 @@ namespace Hexpanse.Game.Map
             try
             {
                 HexWorld world = HexWorld.Restore(saveData.Seed, saveData.Radius, saveData.OwnedTiles, _designData.Map);
-                _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money, new NationMaterials(saveData.Wheat, saveData.Iron));
+                _economy = new NationEconomy(world, _designData.Economy, saveData.Population, saveData.Money, new NationMaterials(saveData.Materials.ToArray()));
                 _development = new ResourceDevelopment(world, _economy, _designData.Development, saveData.DevelopedTiles);
                 int capitalLevel = saveData.CapitalLevel ?? _designData.Facilities.GetRequiredCapitalLevel(saveData.PlacedFacilities);
                 _capital = new NationCapital(_economy, _designData.Capital, capitalLevel);

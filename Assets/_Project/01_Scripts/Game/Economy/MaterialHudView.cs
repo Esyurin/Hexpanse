@@ -5,13 +5,15 @@ using UnityEngine;
 namespace Hexpanse.Game.Economy
 {
     /// <summary>
-    /// 자원 한 종류의 보유량과 초당 생산을 화면 상단에 표시한다.
+    /// 자원 한 종류의 보유량과 초당 생산을 화면 왼쪽에 표시한다. 가진 적 없는 자원은 흐리게 둔다.
     /// </summary>
     public sealed class MaterialHudView : MonoBehaviour
     {
         [SerializeField] private MaterialKind _kind;
         [SerializeField] private TMP_Text _amountText;
         [SerializeField] private TMP_Text _outputText;
+        [SerializeField] private CanvasGroup _group;
+        [SerializeField, Range(0f, 1f)] private float _unusedAlpha = 0.45f;
 
         private NationMaterials _materials;
 
@@ -24,8 +26,11 @@ namespace Hexpanse.Game.Economy
 
         private void Refresh()
         {
-            _amountText.text = EconomyNumberFormat.FormatAmount(_materials.GetAmount(_kind));
-            _outputText.text = $"+{EconomyNumberFormat.FormatRateTrimmed(_materials.GetOutputPerSecond(_kind))}/초";
+            double amount = _materials.GetAmount(_kind);
+            double outputPerSecond = _materials.GetOutputPerSecond(_kind);
+            _amountText.text = EconomyNumberFormat.FormatAmount(amount);
+            _outputText.text = $"+{EconomyNumberFormat.FormatRateTrimmed(outputPerSecond)}/초";
+            _group.alpha = amount > 0d || outputPerSecond > 0d ? 1f : _unusedAlpha;
         }
 
         private void OnDestroy()

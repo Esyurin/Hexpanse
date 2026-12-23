@@ -24,22 +24,46 @@ EXPANSION_POW = 1.9
 FARM_POP = 1.0                 # 농장 1개당 초당 인구
 MARKET_MULT = 0.25             # 시장 1개당 전체 돈 수입 +25%
 MINE_BONUS = 0.5               # 광산 인접 자원 수입 +50%
-FACILITY_BASE_COST = {"farm": 100, "temple": 200, "market": 400, "mine": 600}
+FISHERY_POP = 5.0              # 어장 1개당 초당 인구
+RANCH_POP = 3.0                # 목장 1개당 초당 인구
+SMITHY_MULT = 0.05             # 대장간 1개당 전체 돈 수입 +5%
+LIBRARY_POP = 5.0              # 도서관 1개당 초당 인구
+FACILITY_BASE_COST = {"farm": 100, "lumberyard": 150, "temple": 200, "quarry": 300, "market": 400, "mine": 600,
+                      "fishery": 900, "ranch": 1800, "smithy": 3500, "library": 7500}
 FACILITY_COST_RATE = 1.5
-FACILITY_UNLOCK_LEVEL = {"farm": 1, "temple": 2, "market": 3, "mine": 4}  # 필요한 수도 레벨
+FACILITY_UNLOCK_LEVEL = {"farm": 1, "lumberyard": 2, "temple": 2, "quarry": 3, "market": 3, "mine": 4,
+                         "fishery": 5, "ranch": 6, "smithy": 7, "library": 8}  # 필요한 수도 레벨
 CAPITAL_BASE_COST = 150        # 업그레이드 비용 = BASE × RATE^(레벨 - 1)
 CAPITAL_COST_RATE = 2.5
 CAPITAL_POP_BONUS = 0.1        # 레벨마다 클릭과 농장 인구 +10% (합산)
-WHEAT_COST = {"farm": 0, "temple": 30, "market": 60, "mine": 90}  # 시설을 짓는 데 쓰는 밀. 돈과 같은 비율로 늘어난다
-WHEAT_PER_FARM = 1.0           # 농장 1개당 초당 밀. 인접 보너스를 곱한다
-IRON_PER_MINE = 1.0            # 광산 1개당 초당 철
+# 시설을 짓는 데 돈과 함께 쓰는 자원. 돈과 같은 비율로 늘어나고, 시설마다 조합이 다르다
+MATERIAL_COST = {
+    "farm": {},
+    "lumberyard": {"wheat": 20},
+    "temple": {"wood": 30},
+    "quarry": {"wheat": 30, "wood": 30},
+    "market": {"wood": 40, "stone": 20},
+    "mine": {"stone": 60},
+    "fishery": {"wood": 60, "iron": 20},
+    "ranch": {"wheat": 200, "fish": 60},
+    "smithy": {"stone": 200, "iron": 100},
+    "library": {"leather": 120, "tools": 80},
+}
+# 시설 1개가 1초에 만드는 자원 1개. 인접·지형 보너스를 곱한다
+MATERIAL_OF = {"farm": "wheat", "lumberyard": "wood", "quarry": "stone", "mine": "iron",
+               "fishery": "fish", "ranch": "leather", "smithy": "tools", "library": "knowledge"}
 RIVER_SHARE = 0.07             # 보유 타일 중 농장을 지은 강 타일의 비율(강 약 20% 중 자원과 다른 시설을 뺀 가정)
 MOUNTAIN_SHARE = 0.05          # 보유 타일 중 광산을 지은 산 타일의 비율
+ADJ_OTHER_RATE = 1.25          # 벌목장, 목장, 대장간, 도서관이 어울리는 이웃 하나를 두었다고 본 배율
+TERRAIN_OTHER_RATE = 1.25      # 채석장과 어장의 절반이 어울리는 지형에 있다고 본 배율
 FARM_TERRAIN_BONUS = 0.5       # 강 위 농장의 효과와 밀에 더하는 비율
 MINE_TERRAIN_BONUS = 1.0       # 산 위 광산의 효과와 철에 더하는 비율
 CAPITAL_IRON_LEVEL = 4         # 이 레벨에서 올릴 때부터 철을 쓴다
 CAPITAL_IRON_BASE_COST = 30    # 철 비용 = BASE × RATE^(레벨 - CAPITAL_IRON_LEVEL)
 CAPITAL_IRON_COST_RATE = 2.0
+CAPITAL_KNOWLEDGE_LEVEL = 8    # 이 레벨에서 올릴 때부터 지식도 쓴다
+CAPITAL_KNOWLEDGE_BASE_COST = 60
+CAPITAL_KNOWLEDGE_COST_RATE = 2.0
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
@@ -71,8 +95,7 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
     owned = 1  # 수도
     facilities = {key: 0 for key in FACILITY_BASE_COST}
     resources = []  # [등급, 단계]
-    wheat = 0.0
-    iron = 0.0
+    materials = {name: 0.0 for name in MATERIAL_OF.values()}
     capital_level = 1
     firsts = {}
     snapshots = {}
@@ -88,12 +111,23 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         river_farms = min(farms, RIVER_SHARE * owned)
         mountain_mines = min(facilities["mine"], MOUNTAIN_SHARE * owned)
         farm_output = farms * farm_mult + FARM_TERRAIN_BONUS * river_farms
-        population += (clicks * click_pop + FARM_POP * farm_output) * capital_mult
+        # 재료 생산량과 인구 효과는 같은 배율을 쓴다
+        output = {
+            "farm": farm_output,
+            "mine": facilities["mine"] + MINE_TERRAIN_BONUS * mountain_mines,
+            "quarry": facilities["quarry"] * TERRAIN_OTHER_RATE,
+            "fishery": facilities["fishery"] * TERRAIN_OTHER_RATE,
+        }
+        for key in ("lumberyard", "ranch", "smithy", "library"):
+            output[key] = facilities[key] * ADJ_OTHER_RATE
+        facility_pop = (FARM_POP * output["farm"] + FISHERY_POP * output["fishery"]
+                        + RANCH_POP * output["ranch"] + LIBRARY_POP * output["library"])
+        population += (clicks * click_pop + facility_pop) * capital_mult
 
-        wheat += WHEAT_PER_FARM * farm_output
-        iron += IRON_PER_MINE * (facilities["mine"] + MINE_TERRAIN_BONUS * mountain_mines)
+        for key, name in MATERIAL_OF.items():
+            materials[name] += output[key]
 
-        money_mult = 1 + ADJ_MARKET_MULT * facilities["market"]
+        money_mult = 1 + ADJ_MARKET_MULT * facilities["market"] + SMITHY_MULT * output["smithy"]
         boosted = min(len(resources), (facilities["mine"] + MINE_TERRAIN_BONUS * mountain_mines) * 2)
         resource_income = 0.0
         for index, (tier, level) in enumerate(resources):
@@ -119,16 +153,20 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         while True:
             # 자원이 모자란 항목은 건너뛰고 돈으로 살 수 있는 다른 항목을 찾는다.
             options = []
-            iron_cost = 0.0
+            capital_costs = {}
             if capital_level >= CAPITAL_IRON_LEVEL:
-                iron_cost = CAPITAL_IRON_BASE_COST * CAPITAL_IRON_COST_RATE ** (capital_level - CAPITAL_IRON_LEVEL)
-            if iron >= iron_cost:
+                capital_costs["iron"] = CAPITAL_IRON_BASE_COST * CAPITAL_IRON_COST_RATE ** (capital_level - CAPITAL_IRON_LEVEL)
+            if capital_level >= CAPITAL_KNOWLEDGE_LEVEL:
+                capital_costs["knowledge"] = (CAPITAL_KNOWLEDGE_BASE_COST
+                                              * CAPITAL_KNOWLEDGE_COST_RATE ** (capital_level - CAPITAL_KNOWLEDGE_LEVEL))
+            if all(materials[name] >= amount for name, amount in capital_costs.items()):
                 options.append((CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None))
             free_tiles = owned - 1 - sum(facilities.values()) - len(resources)
             if free_tiles > 0:
                 for key, base in FACILITY_BASE_COST.items():
-                    has_wheat = wheat >= WHEAT_COST[key] * FACILITY_COST_RATE ** facilities[key]
-                    if capital_level >= FACILITY_UNLOCK_LEVEL[key] and has_wheat:
+                    scale = FACILITY_COST_RATE ** facilities[key]
+                    has_materials = all(materials[name] >= amount * scale for name, amount in MATERIAL_COST[key].items())
+                    if capital_level >= FACILITY_UNLOCK_LEVEL[key] and has_materials:
                         options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
             for index, (tier, level) in enumerate(resources):
                 if level < 3:
@@ -140,12 +178,14 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                 break
             money -= cost
             if kind == "capital":
-                iron -= iron_cost
+                for name, amount in capital_costs.items():
+                    materials[name] -= amount
                 capital_level += 1
                 firsts.setdefault(f"capital{capital_level}", second)
             elif kind == "facility":
                 firsts.setdefault(target, second)
-                wheat -= WHEAT_COST[target] * FACILITY_COST_RATE ** facilities[target]
+                for name, amount in MATERIAL_COST[target].items():
+                    materials[name] -= amount * FACILITY_COST_RATE ** facilities[target]
                 facilities[target] += 1
             else:
                 firsts.setdefault("develop", second)
@@ -158,8 +198,7 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                 "income": int(income_per_second),
                 "capital": capital_level,
                 "money": int(money),
-                "wheat": int(wheat),
-                "iron": int(iron),
+                "materials": {name: int(amount) for name, amount in materials.items()},
                 "facilities": dict(facilities),
             }
 
@@ -177,6 +216,7 @@ def main():
             last = snapshots[CHECKPOINTS[-1]]
             print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 60 / 125), "
                   f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
+            print(f"    30분 자원 {last['materials']}, 시설 {last['facilities']}")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Facilities;
 
 namespace Hexpanse.Network
@@ -8,43 +9,30 @@ namespace Hexpanse.Network
     /// </summary>
     internal static class FacilityIds
     {
-        private const string Farm = "farm";
-        private const string Temple = "temple";
-        private const string Market = "market";
-        private const string Mine = "mine";
+        private static readonly Dictionary<FacilityKind, string> s_idByKind = new()
+        {
+            [FacilityKind.Farm] = "farm",
+            [FacilityKind.Temple] = "temple",
+            [FacilityKind.Market] = "market",
+            [FacilityKind.Mine] = "mine",
+            [FacilityKind.Lumberyard] = "lumberyard",
+            [FacilityKind.Quarry] = "quarry",
+            [FacilityKind.Fishery] = "fishery",
+            [FacilityKind.Ranch] = "ranch",
+            [FacilityKind.Smithy] = "smithy",
+            [FacilityKind.Library] = "library",
+        };
+
+        private static readonly Dictionary<string, FacilityKind> s_kindById = s_idByKind.ToDictionary(pair => pair.Value, pair => pair.Key);
 
         public static string GetId(FacilityKind kind)
         {
-            return kind switch
-            {
-                FacilityKind.Farm => Farm,
-                FacilityKind.Temple => Temple,
-                FacilityKind.Market => Market,
-                FacilityKind.Mine => Mine,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-            };
+            return s_idByKind[kind];
         }
 
         public static bool TryGetKind(string id, out FacilityKind kind)
         {
-            switch (id)
-            {
-                case Farm:
-                    kind = FacilityKind.Farm;
-                    return true;
-                case Temple:
-                    kind = FacilityKind.Temple;
-                    return true;
-                case Market:
-                    kind = FacilityKind.Market;
-                    return true;
-                case Mine:
-                    kind = FacilityKind.Mine;
-                    return true;
-                default:
-                    kind = default;
-                    return false;
-            }
+            return s_kindById.TryGetValue(id, out kind);
         }
     }
 }

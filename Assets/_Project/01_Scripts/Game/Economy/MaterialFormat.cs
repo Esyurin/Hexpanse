@@ -1,9 +1,11 @@
-﻿using Hexpanse.Domain.Economy;
+﻿using System.Collections.Generic;
+using System.Linq;
+using Hexpanse.Domain.Economy;
 
 namespace Hexpanse.Game.Economy
 {
     /// <summary>
-    /// 밀과 철의 화면 표기. 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
+    /// 자원의 화면 표기. 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
     /// </summary>
     public static class MaterialFormat
     {
@@ -13,6 +15,12 @@ namespace Hexpanse.Game.Economy
             {
                 MaterialKind.Wheat => "밀",
                 MaterialKind.Iron => "철",
+                MaterialKind.Wood => "목재",
+                MaterialKind.Stone => "석재",
+                MaterialKind.Fish => "생선",
+                MaterialKind.Leather => "가죽",
+                MaterialKind.Tools => "도구",
+                MaterialKind.Knowledge => "지식",
                 _ => string.Empty,
             };
         }
@@ -23,10 +31,9 @@ namespace Hexpanse.Game.Economy
         }
 
         /// <summary>돈과 함께 자원도 쓰면 뒤에 붙여 쓴다.</summary>
-        public static string FormatCost(double money, MaterialKind kind, double amount)
+        public static string FormatCost(double money, IReadOnlyList<MaterialAmount> materials)
         {
-            string moneyCost = EconomyNumberFormat.FormatAmountCeiling(money);
-            return amount > 0d ? $"{moneyCost}, {FormatAmount(kind, amount)}" : moneyCost;
+            return string.Join(", ", materials.Select(material => FormatAmount(material.Kind, material.Amount)).Prepend(EconomyNumberFormat.FormatAmountCeiling(money)));
         }
 
         /// <summary>필요한 양의 표기. 모자란데도 충분해 보이지 않게 올린다.</summary>

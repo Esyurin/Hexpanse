@@ -28,7 +28,7 @@ namespace Hexpanse.Game.Map
             return stats.FavoredTerrain is TerrainKind terrain ? $"{GetName(terrain)} 위면 효과 +{FormatPercent(stats)}%" : string.Empty;
         }
 
-        /// <summary>지형을 볼 때 어울리는 시설을 알려 주는 줄.</summary>
+        /// <summary>지형을 볼 때 어울리는 시설 하나를 알려 주는 줄.</summary>
         public static string FormatTerrainRule(FacilityStats stats)
         {
             return $"{FacilityNames.GetName(stats.Kind)} 효과 +{FormatPercent(stats)}%";

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using Hexpanse.Domain.Development;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
@@ -62,6 +63,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
+            Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
+                Is.EqualTo(new[] { (MaterialKind.Iron, 5, 30d, 2d), (MaterialKind.Knowledge, 9, 60d, 2d) }));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
@@ -114,6 +117,8 @@ namespace Hexpanse.Tests.EditMode.Network
                 FacilityStats actual = facilities.GetStats(expected.Kind);
                 Assert.That((actual.BaseCost, actual.CostRate, actual.Effect, actual.AdjacencyBonus, actual.UnlockLevel),
                     Is.EqualTo((expected.BaseCost, expected.CostRate, expected.Effect, expected.AdjacencyBonus, expected.UnlockLevel)));
+                Assert.That((actual.MaterialOutput, actual.TerrainBonus), Is.EqualTo((expected.MaterialOutput, expected.TerrainBonus)));
+                Assert.That(actual.BaseMaterialCosts, Is.EquivalentTo(expected.BaseMaterialCosts));
             }
         }
 
@@ -141,6 +146,14 @@ namespace Hexpanse.Tests.EditMode.Network
         public void TryRead_WithInvalidFacility_ReturnsError(string field, object value)
         {
             AssertRejected(tables => tables["facilities"].Last[field] = JToken.FromObject(value));
+        }
+
+        [TestCase("facility_id", "castle")]
+        [TestCase("material", "gold")]
+        [TestCase("amount", 0)]
+        public void TryRead_WithInvalidFacilityCost_ReturnsError(string field, object value)
+        {
+            AssertRejected(tables => tables["facility_costs"].Last[field] = JToken.FromObject(value));
         }
 
         // Facility VS-001 S-12
@@ -227,6 +240,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("capital_iron_start_level")]
         [TestCase("capital_iron_base_cost")]
         [TestCase("capital_iron_cost_rate")]
+        [TestCase("capital_knowledge_start_level")]
+        [TestCase("capital_knowledge_base_cost")]
+        [TestCase("capital_knowledge_cost_rate")]
         [TestCase("terrain_mountain_threshold")]
         [TestCase("terrain_river_half_width")]
         [TestCase("event_duration_seconds")]
@@ -248,6 +264,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("resource_spawns")]
         [TestCase("resource_levels")]
         [TestCase("facilities")]
+        [TestCase("facility_costs")]
         public void TryRead_WithoutUsedTable_ReturnsError(string table)
         {
             AssertRejected(tables => tables.Remove(table));
@@ -270,9 +287,11 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("facilities", "effect_value")]
         [TestCase("facilities", "adj_value")]
         [TestCase("facilities", "unlock_level")]
-        [TestCase("facilities", "wheat_cost")]
         [TestCase("facilities", "material_output")]
         [TestCase("facilities", "terrain_bonus")]
+        [TestCase("facility_costs", "facility_id")]
+        [TestCase("facility_costs", "material")]
+        [TestCase("facility_costs", "amount")]
         public void TryRead_WithoutField_ReturnsError(string table, string field)
         {
             AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));
@@ -282,6 +301,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("resource_spawns")]
         [TestCase("resource_levels")]
         [TestCase("facilities")]
+        [TestCase("facility_costs")]
         public void TryRead_WithNullRow_ReturnsError(string table)
         {
             AssertRejected(tables => ((JArray)tables[table]).Add(JValue.CreateNull()));

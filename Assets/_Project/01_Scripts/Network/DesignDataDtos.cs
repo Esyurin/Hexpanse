@@ -4,7 +4,7 @@ using UnityEngine.Scripting;
 
 namespace Hexpanse.Network
 {
-    // GET /tables 응답 중 게임이 쓰는 테이블만 읽는다. 나머지 테이블과 version은 무시한다.
+    // GET /tables 응답 중 게임이 쓰는 테이블만 읽는다. 나머지 테이블, 필드, version은 무시한다.
     // 리플렉션으로만 쓰는 멤버가 IL2CPP 빌드에서 제거되지 않게 [Preserve]를 붙인다.
     [Preserve]
     internal sealed class DesignResponseDto
@@ -19,6 +19,7 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("resource_spawns", Required = Required.Always)] public List<ResourceSpawnDto> ResourceSpawns { get; set; }
         [Preserve, JsonProperty("resource_levels", Required = Required.Always)] public List<ResourceLevelDto> ResourceLevels { get; set; }
         [Preserve, JsonProperty("facilities", Required = Required.Always)] public List<FacilityStatsDto> Facilities { get; set; }
+        [Preserve, JsonProperty("facility_costs", Required = Required.Always)] public List<FacilityCostDto> FacilityCosts { get; set; }
     }
 
     [Preserve]
@@ -57,8 +58,15 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("effect_value", Required = Required.Always)] public double EffectValue { get; set; }
         [Preserve, JsonProperty("adj_value", Required = Required.Always)] public double AdjacencyValue { get; set; }
         [Preserve, JsonProperty("unlock_level", Required = Required.Always)] public int UnlockLevel { get; set; }
-        [Preserve, JsonProperty("wheat_cost", Required = Required.Always)] public double WheatCost { get; set; }
         [Preserve, JsonProperty("material_output", Required = Required.Always)] public double MaterialOutput { get; set; }
         [Preserve, JsonProperty("terrain_bonus", Required = Required.Always)] public double TerrainBonus { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class FacilityCostDto
+    {
+        [Preserve, JsonProperty("facility_id", Required = Required.Always)] public string FacilityId { get; set; }
+        [Preserve, JsonProperty("material", Required = Required.Always)] public string Material { get; set; }
+        [Preserve, JsonProperty("amount", Required = Required.Always)] public double Amount { get; set; }
     }
 }

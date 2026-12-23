@@ -24,6 +24,13 @@ namespace Hexpanse.Network
         // 시설 자원이 없던 때의 저장 데이터에는 없다.
         [Preserve, JsonProperty("wheat")] public double? Wheat { get; set; }
         [Preserve, JsonProperty("iron")] public double? Iron { get; set; }
+        // 시설이 4종이던 때의 저장 데이터에는 없다.
+        [Preserve, JsonProperty("wood")] public double? Wood { get; set; }
+        [Preserve, JsonProperty("stone")] public double? Stone { get; set; }
+        [Preserve, JsonProperty("fish")] public double? Fish { get; set; }
+        [Preserve, JsonProperty("leather")] public double? Leather { get; set; }
+        [Preserve, JsonProperty("tools")] public double? Tools { get; set; }
+        [Preserve, JsonProperty("knowledge")] public double? Knowledge { get; set; }
         [Preserve, JsonProperty("map", Required = Required.Always)] public PlayerMapDto Map { get; set; }
         [Preserve, JsonProperty("owned_tiles", Required = Required.Always)] public List<TileCoordDto> OwnedTiles { get; set; }
         [Preserve, JsonProperty("resources", Required = Required.Always)] public List<DevelopedTileDto> Resources { get; set; }

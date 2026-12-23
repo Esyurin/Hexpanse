@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Map;
@@ -11,8 +13,8 @@ namespace Hexpanse.Domain.Facilities
     public sealed class FacilityStats
     {
         public FacilityStats(
-            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost,
-            double materialOutput, double terrainBonus)
+            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel,
+            IReadOnlyList<MaterialAmount> baseMaterialCosts, double materialOutput, double terrainBonus)
         {
             if (!Enum.IsDefined(typeof(FacilityKind), kind))
             {
@@ -49,17 +51,7 @@ namespace Hexpanse.Domain.Facilities
                 throw new ArgumentException($"{kind}의 해금 레벨은 {NationCapital.StartLevel} 이상이어야 한다: {unlockLevel}", nameof(unlockLevel));
             }
 
-            bool isWheatCostValid = baseWheatCost >= 0d && !double.IsInfinity(baseWheatCost);
-            if (!isWheatCostValid)
-            {
-                throw new ArgumentException($"{kind}의 기본 밀 비용은 0 이상의 유한한 수여야 한다: {baseWheatCost}", nameof(baseWheatCost));
-            }
-
-            // 밀은 농장만 만들므로 농장이 밀을 요구하면 첫 농장을 지을 수 없다.
-            if (kind == FacilityKind.Farm && baseWheatCost != 0d)
-            {
-                throw new ArgumentException($"{kind}의 기본 밀 비용은 0이어야 한다: {baseWheatCost}", nameof(baseWheatCost));
-            }
+            ValidateMaterialCosts(kind, baseMaterialCosts);
 
             bool isMaterialOutputValid = materialOutput >= 0d && !double.IsInfinity(materialOutput);
             if (!isMaterialOutputValid)
@@ -79,7 +71,7 @@ namespace Hexpanse.Domain.Facilities
             Effect = effect;
             AdjacencyBonus = adjacencyBonus;
             UnlockLevel = unlockLevel;
-            BaseWheatCost = baseWheatCost;
+            BaseMaterialCosts = baseMaterialCosts;
             MaterialOutput = materialOutput;
             TerrainBonus = terrainBonus;
         }
@@ -96,8 +88,8 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>이 시설을 지을 수 있는 가장 낮은 수도 레벨.</summary>
         public int UnlockLevel { get; }
 
-        /// <summary>돈과 함께 쓰는 밀. 같은 종류를 놓을 때마다 돈과 같은 비율로 늘어난다.</summary>
-        public double BaseWheatCost { get; }
+        /// <summary>돈과 함께 쓰는 자원. 같은 종류를 놓을 때마다 돈과 같은 비율로 늘어난다.</summary>
+        public IReadOnlyList<MaterialAmount> BaseMaterialCosts { get; }
 
         /// <summary>하나가 1초에 만드는 자원의 양. 만드는 자원이 없는 종류에서는 쓰지 않는다.</summary>
         public double MaterialOutput { get; }
@@ -106,19 +98,69 @@ namespace Hexpanse.Domain.Facilities
         public double TerrainBonus { get; }
 
         /// <summary>이 시설이 만드는 자원. 없으면 null이다.</summary>
-        public MaterialKind? Material => Kind switch
+        public MaterialKind? Material => GetMaterial(Kind);
+
+        /// <summary>자원 말고 내는 효과의 종류.</summary>
+        public FacilityEffectKind EffectKind => Kind switch
         {
-            FacilityKind.Farm => MaterialKind.Wheat,
-            FacilityKind.Mine => MaterialKind.Iron,
-            _ => null,
+            FacilityKind.Farm or FacilityKind.Fishery or FacilityKind.Ranch or FacilityKind.Library => FacilityEffectKind.Population,
+            FacilityKind.Temple => FacilityEffectKind.Click,
+            FacilityKind.Market or FacilityKind.Smithy => FacilityEffectKind.IncomeRate,
+            FacilityKind.Mine => FacilityEffectKind.ResourceIncome,
+            _ => FacilityEffectKind.None,
         };
 
         /// <summary>지형 보너스를 받는 지형. 없으면 null이다.</summary>
         public TerrainKind? FavoredTerrain => Kind switch
         {
-            FacilityKind.Farm => TerrainKind.River,
-            FacilityKind.Mine => TerrainKind.Mountain,
+            FacilityKind.Farm or FacilityKind.Fishery => TerrainKind.River,
+            FacilityKind.Mine or FacilityKind.Quarry => TerrainKind.Mountain,
             _ => null,
         };
+
+        private static MaterialKind? GetMaterial(FacilityKind kind)
+        {
+            return kind switch
+            {
+                FacilityKind.Farm => MaterialKind.Wheat,
+                FacilityKind.Mine => MaterialKind.Iron,
+                FacilityKind.Lumberyard => MaterialKind.Wood,
+                FacilityKind.Quarry => MaterialKind.Stone,
+                FacilityKind.Fishery => MaterialKind.Fish,
+                FacilityKind.Ranch => MaterialKind.Leather,
+                FacilityKind.Smithy => MaterialKind.Tools,
+                FacilityKind.Library => MaterialKind.Knowledge,
+                _ => null,
+            };
+        }
+
+        private static void ValidateMaterialCosts(FacilityKind kind, IReadOnlyList<MaterialAmount> baseMaterialCosts)
+        {
+            // 농장이 자원을 요구하면 자원을 처음 만들 방법이 없다.
+            if (kind == FacilityKind.Farm && baseMaterialCosts.Count > 0)
+            {
+                throw new ArgumentException($"{kind}은 돈만으로 지을 수 있어야 한다", nameof(baseMaterialCosts));
+            }
+
+            foreach (MaterialAmount cost in baseMaterialCosts)
+            {
+                bool isAmountValid = cost.Amount > 0d && !double.IsInfinity(cost.Amount);
+                if (!isAmountValid)
+                {
+                    throw new ArgumentException($"{kind}의 {cost.Kind} 비용은 0보다 큰 유한한 수여야 한다: {cost.Amount}", nameof(baseMaterialCosts));
+                }
+
+                // 스스로 만드는 자원을 요구하면 첫 시설을 지을 수 없다.
+                if (cost.Kind == GetMaterial(kind))
+                {
+                    throw new ArgumentException($"{kind}이 만드는 {cost.Kind}을 비용으로 쓸 수 없다", nameof(baseMaterialCosts));
+                }
+            }
+
+            if (baseMaterialCosts.Select(cost => cost.Kind).Distinct().Count() != baseMaterialCosts.Count)
+            {
+                throw new ArgumentException($"{kind}의 비용에 같은 자원이 두 번 이상 있다", nameof(baseMaterialCosts));
+            }
+        }
     }
 }
