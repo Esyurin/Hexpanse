@@ -28,9 +28,9 @@ namespace Hexpanse.Tests.EditMode.Facilities
         {
             FacilityStats[] stats = TestFacilityConfigs.DefaultStats();
 
-            Assert.Throws<ArgumentException>(() => new FacilityConfig(Array.Empty<FacilityStats>()));
-            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Take(3)));
-            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0])));
+            Assert.Throws<ArgumentException>(() => new FacilityConfig(Array.Empty<FacilityStats>(), 0.5d));
+            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Take(3), 0.5d));
+            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0]), 0.5d));
         }
 
         [TestCase((FacilityKind)10, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
@@ -82,7 +82,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
             int mineIndex = Array.FindIndex(stats, row => row.Kind == FacilityKind.Mine);
             stats[mineIndex] = new FacilityStats(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, new[] { new MaterialAmount(MaterialKind.Wood, 999d) }, 1d, 1d);
 
-            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats));
+            Assert.Throws<ArgumentException>(() => new FacilityConfig(stats, 0.5d));
         }
 
         [TestCase(TerrainKind.Mountain, FacilityKind.Quarry, FacilityKind.Mine)]
@@ -113,6 +113,16 @@ namespace Hexpanse.Tests.EditMode.Facilities
         public void GetUnlockedAt_ReturnsKindsOfThatLevel(int capitalLevel, params FacilityKind[] expected)
         {
             Assert.That(TestFacilityConfigs.Default().GetUnlockedAt(capitalLevel), Is.EquivalentTo(expected));
+        }
+
+        [TestCase(-0.1d)]
+        [TestCase(1.1d)]
+        [TestCase(double.NaN)]
+        public void Create_WithInvalidRefundRate_Throws(double refundRate)
+        {
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new FacilityConfig(TestFacilityConfigs.DefaultStats(), refundRate));
+
+            Assert.That(exception.ParamName, Is.EqualTo("refundRate"));
         }
     }
 }

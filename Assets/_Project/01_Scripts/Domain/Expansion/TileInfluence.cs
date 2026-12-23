@@ -3,7 +3,7 @@
 namespace Hexpanse.Domain.Expansion
 {
     /// <summary>
-    /// 점령되지 않은 타일 하나의 영향도. 1이 되면 점령된다.
+    /// 타일 하나에 쌓인 영향도. 1이 되면 주인이 바뀐다.
     /// </summary>
     public readonly struct TileInfluence
     {

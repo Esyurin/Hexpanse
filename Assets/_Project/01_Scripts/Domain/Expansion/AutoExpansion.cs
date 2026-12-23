@@ -47,17 +47,24 @@ namespace Hexpanse.Domain.Expansion
             ExpandWhileReady();
         }
 
-        // 조건을 채웠을 때만 부르므로 후보가 하나 이상 있다.
-        private HexCoord PickTarget()
+        // 조건을 채우지 못했거나 다른 국가에 둘러싸여 얻을 타일이 없으면 false를 돌려준다.
+        private bool TryPickTarget(out HexCoord target)
         {
             IReadOnlyCollection<HexCoord> claimable = _expansion.GetClaimableTiles();
+            if (claimable.Count == 0)
+            {
+                target = default;
+                return false;
+            }
+
             HexCoord[] candidates = claimable.Where(IsResource).ToArray();
             if (candidates.Length == 0)
             {
                 candidates = claimable.ToArray();
             }
 
-            return candidates[_pickIndex(candidates.Length)];
+            target = candidates[_pickIndex(candidates.Length)];
+            return true;
         }
 
         private bool IsResource(HexCoord coord)
@@ -69,9 +76,9 @@ namespace Hexpanse.Domain.Expansion
         public void ExpandWhileReady()
         {
             // 얻을 때마다 기준이 올라가므로 끝난다.
-            while (IsEnabled && _expansion.CanExpand)
+            while (IsEnabled && TryPickTarget(out HexCoord target))
             {
-                _expansion.TryExpand(PickTarget());
+                _expansion.TryExpand(target);
             }
         }
 

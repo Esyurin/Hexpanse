@@ -27,6 +27,12 @@ namespace Hexpanse.Domain.Map
             _owned.Add(coord);
         }
 
+        // 빼앗긴 타일을 뺀다. 검증은 호출자(HexWorld.TryLose)가 맡는다.
+        public void Remove(HexCoord coord)
+        {
+            _owned.Remove(coord);
+        }
+
         // 확장 가능 = 지도 안 + 비소유 + 소유 타일과 이웃 (FR-011). 조회와 획득이 이 판정 하나를 쓴다.
         public bool CanExpandTo(HexCoord coord, HexMap map)
         {

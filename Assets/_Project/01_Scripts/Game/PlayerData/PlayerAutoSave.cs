@@ -36,7 +36,7 @@ namespace Hexpanse.Game.PlayerData
             _saver.MarkChanged();
         }
 
-        // 타일을 얻거나 개발하거나 시설을 놓으면 30초를 기다리지 않는다.
+        // 타일을 얻거나 빼앗기거나 개발하거나, 시설을 놓거나 팔면 30초를 기다리지 않는다.
         private void OnTileProgressed(HexCoord coord)
         {
             _saver.RequestImmediateSave();
@@ -73,9 +73,11 @@ namespace Hexpanse.Game.PlayerData
             _economy.MoneyChanged += OnAmountChanged;
             _economy.Materials.Changed += OnMaterialsChanged;
             _world.TileClaimed += OnTileProgressed;
+            _world.TileLost += OnTileProgressed;
             _development.TileDeveloped += OnTileProgressed;
             _capital.LevelChanged += OnCapitalLevelChanged;
             _facilities.FacilityPlaced += OnTileProgressed;
+            _facilities.FacilityRemoved += OnTileProgressed;
             _placement.AutoPlaceChanged += OnSettingChanged;
             _autoExpansion.EnabledChanged += OnSettingChanged;
             _saver.FailureChanged += ShowFailure;
@@ -118,9 +120,11 @@ namespace Hexpanse.Game.PlayerData
             _economy.MoneyChanged -= OnAmountChanged;
             _economy.Materials.Changed -= OnMaterialsChanged;
             _world.TileClaimed -= OnTileProgressed;
+            _world.TileLost -= OnTileProgressed;
             _development.TileDeveloped -= OnTileProgressed;
             _capital.LevelChanged -= OnCapitalLevelChanged;
             _facilities.FacilityPlaced -= OnTileProgressed;
+            _facilities.FacilityRemoved -= OnTileProgressed;
             _placement.AutoPlaceChanged -= OnSettingChanged;
             _autoExpansion.EnabledChanged -= OnSettingChanged;
             _saver.FailureChanged -= ShowFailure;

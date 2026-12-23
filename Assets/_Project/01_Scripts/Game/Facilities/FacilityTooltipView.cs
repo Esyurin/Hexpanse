@@ -14,7 +14,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 수도와 건설 버튼, 내 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
+    /// 수도와 건설 버튼, 내 타일, 다른 국가의 타일, 산과 강, 영향력을 받는 타일에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
     /// </summary>
     public sealed class FacilityTooltipView : MonoBehaviour
     {
@@ -67,18 +67,25 @@ namespace Hexpanse.Game.Facilities
             return null;
         }
 
-        // 내 타일은 주는 영향력을, 이웃한 빈 타일은 쌓인 영향도를 알린다. 영토에서 먼 타일이면 빈 글자다.
+        // 주인이 있는 타일은 주는 영향력을, 주인이 바뀔 수 있는 타일은 쌓인 영향도를 알린다. 둘 다 아니면 빈 글자다.
         private string FormatInfluence(HexCoord coord)
         {
-            if (_world.IsOwned(coord))
+            bool isOwned = _world.IsOwned(coord);
+            string influence = isOwned || _world.GetRival(coord).HasValue ? InfluenceFormat.FormatOwned(_influence.GetInfluence(coord)) : string.Empty;
+            double effectiveInfluence = _influence.GetEffectiveInfluence(coord);
+            double progress = _influence.GetProgress(coord);
+
+            // 막아 내고 있는 내 타일은 쌓인 영향도가 있을 때만 알린다.
+            if (!_influence.IsContested(coord) || (isOwned && effectiveInfluence <= 0d && progress <= 0d))
             {
-                return InfluenceFormat.FormatOwned(_influence.GetInfluence(coord));
+                return influence;
             }
 
-            double received = _influence.GetReceivedInfluence(coord);
-            return received > 0d
-                ? InfluenceFormat.FormatInfluenced(_influence.GetProgress(coord), received, _influence.GetRemainingSeconds(coord))
-                : string.Empty;
+            double remainingSeconds = _influence.GetRemainingSeconds(coord);
+            string contest = isOwned
+                ? InfluenceFormat.FormatAttacked(progress, effectiveInfluence, remainingSeconds)
+                : InfluenceFormat.FormatInfluenced(progress, effectiveInfluence, remainingSeconds);
+            return influence.Length > 0 ? $"{influence}\n{contest}" : contest;
         }
 
         private string GetTileTitle(HexCoord coord, ResourceTier tier, TerrainKind terrain)
@@ -86,6 +93,11 @@ namespace Hexpanse.Game.Facilities
             if (_world.IsCapital(coord))
             {
                 return "수도";
+            }
+
+            if (_world.GetRival(coord) is int rival)
+            {
+                return _world.IsRivalCapital(coord) ? $"{RivalNames.GetName(rival)} 수도" : RivalNames.GetName(rival);
             }
 
             if (tier != ResourceTier.None)
@@ -110,10 +122,10 @@ namespace Hexpanse.Game.Facilities
                 return true;
             }
 
-            // 자원 타일에는 시설을 지을 수 없으므로 지형의 보너스도 없다.
+            // 자원 타일과 다른 국가의 타일에는 시설을 지을 수 없으므로 지형의 보너스도 없다.
             _world.TryGetTile(coord, out ResourceTier tier);
             TerrainKind terrain = _world.GetTerrain(coord);
-            IEnumerable<string> rules = tier == ResourceTier.None && !_world.IsCapital(coord)
+            IEnumerable<string> rules = tier == ResourceTier.None && !_world.IsCapital(coord) && !_world.GetRival(coord).HasValue
                 ? _facilities.GetFavoringStats(terrain).Select(TerrainFormat.FormatTerrainRule)
                 : Enumerable.Empty<string>();
             string body = string.Join("\n", rules.Append(FormatInfluence(coord)).Where(line => line.Length > 0));

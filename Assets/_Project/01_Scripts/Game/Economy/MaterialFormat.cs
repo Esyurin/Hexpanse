@@ -36,6 +36,14 @@ namespace Hexpanse.Game.Economy
             return string.Join(", ", materials.Select(material => FormatAmount(material.Kind, material.Amount)).Prepend(EconomyNumberFormat.FormatAmountCeiling(money)));
         }
 
+        /// <summary>돌려받는 돈과 자원. 실제보다 많아 보이지 않게 내린다.</summary>
+        public static string FormatRefund(double money, IReadOnlyList<MaterialAmount> materials)
+        {
+            return string.Join(", ", materials
+                .Select(material => $"{GetName(material.Kind)} {EconomyNumberFormat.FormatAmount(material.Amount)}")
+                .Prepend(EconomyNumberFormat.FormatAmount(money)));
+        }
+
         /// <summary>필요한 양의 표기. 모자란데도 충분해 보이지 않게 올린다.</summary>
         public static string FormatAmount(MaterialKind kind, double amount)
         {

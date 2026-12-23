@@ -25,6 +25,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _ownedMaterial;
         [SerializeField] private Material _placeableMaterial;
         [SerializeField] private Material _sameFacilityMaterial;
+        [SerializeField] private Material[] _rivalMaterials; // 국가의 번호 순서
 
         [Header("Terrain Materials")]
         [SerializeField] private Material[] _mountainMaterials;
@@ -52,6 +53,9 @@ namespace Hexpanse.Game.Map
         public float TileSize => _tileSize;
         public Mesh TileMesh => _tileMesh;
 
+        /// <summary>다른 국가의 영토를 그리는 머티리얼. 국가의 번호 순서다.</summary>
+        public IReadOnlyList<Material> RivalMaterials => _rivalMaterials;
+
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
         public void Bind(HexWorld world, TerritoryExpansion expansion, NationFacilities facilities, FacilityPlacement placement)
         {
@@ -73,8 +77,11 @@ namespace Hexpanse.Game.Map
 
             expansion.ClaimableTilesChanged += RefreshHighlights;
             placement.Changed += RefreshHighlights;
-            facilities.FacilityPlaced += OnFacilityPlaced;
+            facilities.FacilityPlaced += RefreshTile;
+            facilities.FacilityRemoved += RefreshTile;
             world.TileClaimed += OnTileClaimed;
+            world.TileLost += RefreshTile;
+            world.RivalTileClaimed += OnRivalTileClaimed;
             world.RingAdded += OnRingAdded;
         }
 
@@ -145,8 +152,17 @@ namespace Hexpanse.Game.Map
             _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
         }
 
+        // 다른 국가는 지도에 아직 없는 타일도 얻는다. 그 타일은 링이 추가될 때 그 색으로 만들어진다.
+        private void OnRivalTileClaimed(HexCoord coord)
+        {
+            if (_tiles.ContainsKey(coord))
+            {
+                RefreshBaseMaterial(coord);
+            }
+        }
+
         // 버튼에 마우스를 둔 채 자동으로 놓으면 새 시설의 타일도 강조해야 한다.
-        private void OnFacilityPlaced(HexCoord coord)
+        private void RefreshTile(HexCoord coord)
         {
             _tiles[coord].SetIcon(GetIcon(coord));
             RefreshBaseMaterial(coord);
@@ -207,13 +223,18 @@ namespace Hexpanse.Game.Map
                 return isHighlighted ? _placeableMaterial : _ownedMaterial;
             }
 
+            if (_world.GetRival(coord) is int rival)
+            {
+                return _rivalMaterials[rival % _rivalMaterials.Length];
+            }
+
             return isHighlighted ? _expandableMaterial : _defaultMaterial;
         }
 
         // 수도, 시설, 자원은 한 타일에 함께 있을 수 없다. 아무것도 없으면 null을 돌려준다.
         private Sprite GetIcon(HexCoord coord)
         {
-            if (_world.IsCapital(coord))
+            if (_world.IsCapital(coord) || _world.IsRivalCapital(coord))
             {
                 return _capitalIcon;
             }
@@ -240,8 +261,11 @@ namespace Hexpanse.Game.Map
             {
                 _expansion.ClaimableTilesChanged -= RefreshHighlights;
                 _placement.Changed -= RefreshHighlights;
-                _facilities.FacilityPlaced -= OnFacilityPlaced;
+                _facilities.FacilityPlaced -= RefreshTile;
+                _facilities.FacilityRemoved -= RefreshTile;
                 _world.TileClaimed -= OnTileClaimed;
+                _world.TileLost -= RefreshTile;
+                _world.RivalTileClaimed -= OnRivalTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }
 

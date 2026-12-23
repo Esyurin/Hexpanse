@@ -33,6 +33,10 @@ namespace Hexpanse.Domain.Events
             _pickIndex = pickIndex;
             _rollUnit = rollUnit;
             _waitSeconds = config.IntervalSeconds;
+
+            // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
+            _world.TileLost += DropTile;
+            _facilities.FacilityRemoved += OnFacilityRemoved;
         }
 
         /// <summary>사건이 생기거나, 한 타일이 해결되거나, 사라진 직후 알린다.</summary>
@@ -159,6 +163,32 @@ namespace Hexpanse.Domain.Events
                 int index = _pickIndex(remaining.Count);
                 _tiles.Add(remaining[index]);
                 remaining.RemoveAt(index);
+            }
+        }
+
+        // 사건의 타일을 빼앗기거나 태풍으로 멈춘 시설을 팔면 그 타일은 해결된 것으로 본다.
+        private void DropTile(HexCoord coord)
+        {
+            if (!_tiles.Remove(coord))
+            {
+                return;
+            }
+
+            if (_tiles.Count == 0)
+            {
+                End();
+            }
+            else
+            {
+                Changed?.Invoke();
+            }
+        }
+
+        private void OnFacilityRemoved(HexCoord coord)
+        {
+            if (ActiveKind == TileEventKind.Storm)
+            {
+                DropTile(coord);
             }
         }
 

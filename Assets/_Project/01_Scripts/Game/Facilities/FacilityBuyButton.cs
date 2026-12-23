@@ -57,9 +57,11 @@ namespace Hexpanse.Game.Facilities
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
             _economy.Materials.Changed += RefreshInteractable;
-            _world.TileClaimed += OnTileClaimed;
+            _world.TileClaimed += OnTerritoryChanged;
+            _world.TileLost += OnTerritoryChanged;
             _capital.LevelChanged += OnCapitalLevelChanged;
-            _facilities.FacilityPlaced += OnFacilityPlaced;
+            _facilities.FacilityPlaced += OnFacilityChanged;
+            _facilities.FacilityRemoved += OnFacilityChanged;
         }
 
         private void Awake()
@@ -101,7 +103,7 @@ namespace Hexpanse.Game.Facilities
             RefreshInteractable();
         }
 
-        private void OnTileClaimed(HexCoord coord)
+        private void OnTerritoryChanged(HexCoord coord)
         {
             RefreshInteractable();
         }
@@ -113,7 +115,7 @@ namespace Hexpanse.Game.Facilities
             RefreshInteractable();
         }
 
-        private void OnFacilityPlaced(HexCoord coord)
+        private void OnFacilityChanged(HexCoord coord)
         {
             RefreshCard();
             RefreshInteractable();
@@ -126,9 +128,11 @@ namespace Hexpanse.Game.Facilities
             {
                 _economy.MoneyChanged -= OnMoneyChanged;
                 _economy.Materials.Changed -= RefreshInteractable;
-                _world.TileClaimed -= OnTileClaimed;
+                _world.TileClaimed -= OnTerritoryChanged;
+                _world.TileLost -= OnTerritoryChanged;
                 _capital.LevelChanged -= OnCapitalLevelChanged;
-                _facilities.FacilityPlaced -= OnFacilityPlaced;
+                _facilities.FacilityPlaced -= OnFacilityChanged;
+                _facilities.FacilityRemoved -= OnFacilityChanged;
             }
         }
     }

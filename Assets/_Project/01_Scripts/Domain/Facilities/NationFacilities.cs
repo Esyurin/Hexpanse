@@ -39,12 +39,16 @@ namespace Hexpanse.Domain.Facilities
             _economy.SetFacilityEffects(CalculateEffects());
 
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
+            _world.TileLost += OnTileLost;
             _development.TileDeveloped += OnTileDeveloped;
             _capital.LevelChanged += OnCapitalLevelChanged;
         }
 
         /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈, 자원, 효과도 이미 바뀌어 있다.</summary>
         public event Action<HexCoord> FacilityPlaced;
+
+        /// <summary>시설을 팔거나 타일을 빼앗겨 시설이 없어진 직후 그 좌표를 알린다. 효과도 이미 바뀌어 있다.</summary>
+        public event Action<HexCoord> FacilityRemoved;
 
         public bool TryGetFacility(HexCoord coord, out FacilityKind kind)
         {
@@ -97,8 +101,19 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>그 종류를 하나 더 놓을 때 돈과 함께 쓰는 자원.</summary>
         public IReadOnlyList<MaterialAmount> GetNextMaterialCosts(FacilityKind kind)
         {
-            double scale = GetCostScale(kind);
-            return _config.GetStats(kind).BaseMaterialCosts.Select(cost => new MaterialAmount(cost.Kind, cost.Amount * scale)).ToArray();
+            return ScaleMaterialCosts(kind, GetCostScale(kind));
+        }
+
+        /// <summary>그 종류를 하나 팔 때 돌려받는 돈. 마지막으로 놓은 하나의 비용을 기준으로 한다. 놓은 것이 없으면 쓰지 않는다.</summary>
+        public double GetRefund(FacilityKind kind)
+        {
+            return _config.GetStats(kind).BaseCost * GetRefundScale(kind);
+        }
+
+        /// <summary>그 종류를 하나 팔 때 돈과 함께 돌려받는 자원.</summary>
+        public IReadOnlyList<MaterialAmount> GetMaterialRefunds(FacilityKind kind)
+        {
+            return ScaleMaterialCosts(kind, GetRefundScale(kind));
         }
 
         /// <summary>그 종류를 몇 개 놓았는지.</summary>
@@ -166,6 +181,28 @@ namespace Hexpanse.Domain.Facilities
             return true;
         }
 
+        // 시설이 없으면 상태를 바꾸지 않고 false를 돌려준다. 바뀌기 전의 시간을 먼저 반영(NationEconomy.Advance)한 뒤에 불러야 한다.
+        public bool TrySell(HexCoord coord)
+        {
+            if (!_kindByCoord.TryGetValue(coord, out FacilityKind kind))
+            {
+                return false;
+            }
+
+            // 보유 수가 줄면 환급액이 달라지므로 빼기 전에 구한다.
+            double refund = GetRefund(kind);
+            IReadOnlyList<MaterialAmount> materialRefunds = GetMaterialRefunds(kind);
+            Remove(coord);
+            _economy.Earn(refund);
+            foreach (MaterialAmount material in materialRefunds)
+            {
+                _economy.Materials.Earn(material.Kind, material.Amount);
+            }
+
+            FacilityRemoved?.Invoke(coord);
+            return true;
+        }
+
         /// <summary>그 시설이 잠시 멈춰 아무 효과도 내지 않는지 알린다.</summary>
         public bool IsSuspended(HexCoord coord)
         {
@@ -188,6 +225,23 @@ namespace Hexpanse.Domain.Facilities
         private double GetCostScale(FacilityKind kind)
         {
             return Math.Pow(_config.GetStats(kind).CostRate, GetCount(kind));
+        }
+
+        private double GetRefundScale(FacilityKind kind)
+        {
+            return Math.Pow(_config.GetStats(kind).CostRate, GetCount(kind) - 1) * _config.RefundRate;
+        }
+
+        private MaterialAmount[] ScaleMaterialCosts(FacilityKind kind, double scale)
+        {
+            return _config.GetStats(kind).BaseMaterialCosts.Select(cost => new MaterialAmount(cost.Kind, cost.Amount * scale)).ToArray();
+        }
+
+        private void Remove(HexCoord coord)
+        {
+            _kindByCoord.Remove(coord);
+            _suspended.Remove(coord);
+            _economy.SetFacilityEffects(CalculateEffects());
         }
 
         private bool CanAfford(FacilityKind kind)
@@ -312,6 +366,17 @@ namespace Hexpanse.Domain.Facilities
                 SumOutput(FacilityEffectKind.IncomeRate),
                 SumOutput(FacilityEffectKind.ResourceIncome),
                 SumMaterialOutputs());
+        }
+
+        // 빼앗긴 타일의 시설은 환급 없이 사라진다. 시설이 없어도 이웃한 자원이 사라졌을 수 있어 효과를 다시 계산한다.
+        private void OnTileLost(HexCoord coord)
+        {
+            bool hadFacility = _kindByCoord.ContainsKey(coord);
+            Remove(coord);
+            if (hadFacility)
+            {
+                FacilityRemoved?.Invoke(coord);
+            }
         }
 
         // 시장과 광산의 효과는 이웃한 자원의 개발에 따라 달라진다 (EC-008).

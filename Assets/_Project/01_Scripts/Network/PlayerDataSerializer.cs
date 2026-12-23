@@ -1,9 +1,11 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Domain.Rivals;
 using Newtonsoft.Json;
 
 namespace Hexpanse.Network
@@ -30,6 +32,28 @@ namespace Hexpanse.Network
             };
         }
 
+        private static TileCoordDto ToDto(HexCoord coord)
+        {
+            return new TileCoordDto { Q = coord.Q, R = coord.R };
+        }
+
+        // 필수 표시는 목록의 원소가 null인지까지 검사하지 않는다.
+        private static bool TryReadCoords(List<TileCoordDto> tiles, out List<HexCoord> coords)
+        {
+            coords = new List<HexCoord>(tiles.Count);
+            foreach (TileCoordDto tile in tiles)
+            {
+                if (tile == null)
+                {
+                    return false;
+                }
+
+                coords.Add(new HexCoord(tile.Q, tile.R));
+            }
+
+            return true;
+        }
+
         /// <summary>GET /player 응답을 읽는다. 읽을 수 없으면 예외 없이 false를 돌려준다.</summary>
         public static bool TryRead(string responseBody, out PlayerSaveData saveData, out int offlineSeconds)
         {
@@ -51,15 +75,9 @@ namespace Hexpanse.Network
                 return false;
             }
 
-            var ownedTiles = new List<HexCoord>(data.OwnedTiles.Count);
-            foreach (TileCoordDto tile in data.OwnedTiles)
+            if (!TryReadCoords(data.OwnedTiles, out List<HexCoord> ownedTiles))
             {
-                if (tile == null)
-                {
-                    return false;
-                }
-
-                ownedTiles.Add(new HexCoord(tile.Q, tile.R));
+                return false;
             }
 
             var developedTiles = new List<DevelopedTile>(data.Resources.Count);
@@ -95,9 +113,20 @@ namespace Hexpanse.Network
                 influencedTiles.Add(new TileInfluence(new HexCoord(tile.Q, tile.R), tile.Progress));
             }
 
+            var rivals = new List<RivalTerritory>();
+            foreach (RivalTerritoryDto rival in data.Rivals ?? new List<RivalTerritoryDto>())
+            {
+                if (rival == null || !TryReadCoords(rival.Tiles, out List<HexCoord> tiles))
+                {
+                    return false;
+                }
+
+                rivals.Add(new RivalTerritory(new HexCoord(rival.Capital.Q, rival.Capital.R), tiles));
+            }
+
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                influencedTiles, data.Settings.AutoPlace, data.Settings.AutoExpand);
+                influencedTiles, rivals, data.Settings.AutoPlace, data.Settings.AutoExpand);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -105,12 +134,6 @@ namespace Hexpanse.Network
         /// <summary>POST /player로 보낼 저장 형식을 만든다.</summary>
         public static string Write(PlayerSaveData saveData)
         {
-            var ownedTiles = new List<TileCoordDto>(saveData.OwnedTiles.Count);
-            foreach (HexCoord coord in saveData.OwnedTiles)
-            {
-                ownedTiles.Add(new TileCoordDto { Q = coord.Q, R = coord.R });
-            }
-
             var resources = new List<DevelopedTileDto>(saveData.DevelopedTiles.Count);
             foreach (DevelopedTile tile in saveData.DevelopedTiles)
             {
@@ -144,10 +167,13 @@ namespace Hexpanse.Network
                 Tools = saveData.GetMaterial(MaterialKind.Tools),
                 Knowledge = saveData.GetMaterial(MaterialKind.Knowledge),
                 Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
-                OwnedTiles = ownedTiles,
+                OwnedTiles = saveData.OwnedTiles.Select(ToDto).ToList(),
                 Resources = resources,
                 Facilities = facilities,
                 Influence = influence,
+                Rivals = saveData.Rivals
+                    .Select(rival => new RivalTerritoryDto { Capital = ToDto(rival.Capital), Tiles = rival.Tiles.Select(ToDto).ToList() })
+                    .ToList(),
                 Settings = new PlayerSettingsDto { AutoExpand = saveData.IsAutoExpandEnabled, AutoPlace = saveData.IsAutoPlaceEnabled },
             });
         }

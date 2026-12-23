@@ -275,5 +275,16 @@ namespace Hexpanse.Tests.EditMode.Expansion
 
             Assert.That(notified, Is.EqualTo(new[] { true, false }));
         }
+
+        [Test]
+        public void ExpandWhileReady_EnclosedByRival_StopsWithoutClaiming()
+        {
+            Start(TestFacilityConfigs.BlankMap(), 1000d);
+            Assert.That(_world.TryAddRival(new HexCoord(5, 0), HexCoord.Zero.Neighbors()), Is.True);
+
+            _autoExpansion.SetEnabled(true);
+
+            Assert.That(_world.OwnedTiles.Count, Is.EqualTo(1));
+        }
     }
 }
