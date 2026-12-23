@@ -94,6 +94,12 @@ namespace Hexpanse.Game.PlayerData
             return _saver == null ? UniTask.FromResult(true) : _saver.SaveFinalAsync();
         }
 
+        /// <inheritdoc cref="PlayerDataSaver.ResetProgressAsync"/>
+        public UniTask<bool> ResetProgressAsync()
+        {
+            return _saver == null ? UniTask.FromResult(true) : _saver.ResetProgressAsync();
+        }
+
         // 수입을 반영하는 Update가 끝난 뒤에 저장해야 탭으로 돌아온 프레임에도 밀린 수입이 담긴다.
         private void LateUpdate()
         {
