@@ -68,7 +68,7 @@ CAPITAL_KNOWLEDGE_COST_RATE = 2.0
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
 INFLUENCE_CLAIM_SECONDS = 60   # 이웃 6칸이 모두 내 타일일 때 영향도가 100%가 되는 시간
-INFLUENCE_GROWTH_BASE = 2.0    # 이웃한 내 타일이 1칸 줄 때마다 시간이 늘어나는 배수
+INFLUENCE_GROWTH_BASE = 60 ** (1 / 5)  # 이웃한 내 타일이 1칸 줄 때마다 시간이 늘어나는 배수. 1칸이면 60분이 걸린다
 RESOURCE_SHARE = [0.15, 0.08, 0.03]  # 나무, 돌, 금 평균 등장 비율
 
 # ---- 인접 보너스 근사 (자원·시설 설계서) ----
