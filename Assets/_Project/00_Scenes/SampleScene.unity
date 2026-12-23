@@ -1792,8 +1792,8 @@ Camera:
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60
-  orthographic: 0
-  orthographic size: 5
+  orthographic: 1
+  orthographic size: 8
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -1881,8 +1881,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Map.MapCameraRig
   _pitch: 55
-  _startDistance: 16
-  _minDistance: 5
+  _startViewHalfHeight: 8
+  _minViewHalfHeight: 3
   _zoomStepFactor: 1.15
 --- !u!114 &330585549
 MonoBehaviour:

@@ -3,25 +3,28 @@
 namespace Hexpanse.Game.Map
 {
     /// <summary>
-    /// 지면 위 피벗을 고정 피치로 내려다보는 카메라 리그 (ADR-003).
-    /// 피벗은 지도 경계 원 안으로, 거리는 [최소, 최대] 안으로 제한한다.
+    /// 지면 위 피벗을 고정 피치로 내려다보는 직교 카메라 리그 (ADR-003).
+    /// 피벗은 지도 경계 원 안으로, 줌(화면 세로 절반에 담기는 길이)은 [최소, 최대] 안으로 제한한다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class MapCameraRig : MonoBehaviour
     {
+        // 가까운 쪽 지면이 카메라 뒤로 가지 않게 두는 여유 거리. 직교 투영이라 화면에는 영향이 없다.
+        private const float DistanceMargin = 2f;
+
         private static readonly float s_sqrt3 = Mathf.Sqrt(3f);
         private static readonly Plane s_ground = new(Vector3.up, Vector3.zero);
 
-        [SerializeField, Range(20f, 85f)] private float _pitch = 55f;
-        [SerializeField, Min(1f)] private float _startDistance = 16f;
-        [SerializeField, Min(0.1f)] private float _minDistance = 5f;
+        [SerializeField, Range(45f, 85f)] private float _pitch = 55f;
+        [SerializeField, Min(1f)] private float _startViewHalfHeight = 8f;
+        [SerializeField, Min(0.1f)] private float _minViewHalfHeight = 3f;
         [SerializeField, Min(1.01f)] private float _zoomStepFactor = 1.15f;
 
         private Camera _camera;
         private Vector3 _pivot;
-        private float _distance;
+        private float _viewHalfHeight;
         private float _boundaryRadius;
-        private float _maxDistance;
+        private float _maxViewHalfHeight;
 
         private void Awake()
         {
@@ -31,15 +34,15 @@ namespace Hexpanse.Game.Map
         public void ResetView()
         {
             _pivot = Vector3.zero;
-            _distance = _startDistance;
+            _viewHalfHeight = _startViewHalfHeight;
             Apply();
         }
 
-        // 한계만 다시 계산한다. 현재 피벗·거리는 새 한계 안으로 제한만 한다 (FR-017).
+        // 한계만 다시 계산한다. 현재 피벗·줌은 새 한계 안으로 제한만 한다 (FR-017).
         public void SetMapRadius(int radius, float tileSize)
         {
             _boundaryRadius = radius * s_sqrt3 * tileSize;
-            _maxDistance = CalculateMaxDistance(_boundaryRadius + tileSize);
+            _maxViewHalfHeight = CalculateMaxViewHalfHeight(_boundaryRadius + tileSize);
             ClampAndApply();
         }
 
@@ -67,16 +70,14 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            _distance = scrollDelta > 0f ? _distance / _zoomStepFactor : _distance * _zoomStepFactor;
+            _viewHalfHeight = scrollDelta > 0f ? _viewHalfHeight / _zoomStepFactor : _viewHalfHeight * _zoomStepFactor;
             ClampAndApply();
         }
 
-        // 피벗을 중심으로 반지름 enclosingRadius인 구가 화면에 들어오는 거리.
-        private float CalculateMaxDistance(float enclosingRadius)
+        // 피벗을 중심으로 반지름 enclosingRadius인 구가 화면에 들어오는 줌. 세로로 긴 화면에서는 가로에 맞춘다.
+        private float CalculateMaxViewHalfHeight(float enclosingRadius)
         {
-            float verticalHalf = _camera.fieldOfView * 0.5f * Mathf.Deg2Rad;
-            float horizontalHalf = Mathf.Atan(Mathf.Tan(verticalHalf) * _camera.aspect);
-            return enclosingRadius / Mathf.Sin(Mathf.Min(verticalHalf, horizontalHalf));
+            return enclosingRadius / Mathf.Min(1f, _camera.aspect);
         }
 
         private bool TryProjectToGround(Vector2 screenPoint, out Vector3 groundPoint)
@@ -95,15 +96,16 @@ namespace Hexpanse.Game.Map
         private void ClampAndApply()
         {
             _pivot = Vector3.ClampMagnitude(_pivot, _boundaryRadius);
-            _distance = Mathf.Clamp(_distance, _minDistance, _maxDistance);
+            _viewHalfHeight = Mathf.Clamp(_viewHalfHeight, _minViewHalfHeight, _maxViewHalfHeight);
             Apply();
         }
 
         private void Apply()
         {
             Quaternion rotation = Quaternion.Euler(_pitch, 0f, 0f);
-            Vector3 position = _pivot - rotation * Vector3.forward * _distance;
+            Vector3 position = _pivot - rotation * Vector3.forward * (_viewHalfHeight + DistanceMargin);
             transform.SetPositionAndRotation(position, rotation);
+            _camera.orthographicSize = _viewHalfHeight;
         }
     }
 }
