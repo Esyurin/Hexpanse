@@ -38,12 +38,18 @@ namespace Hexpanse.Game.Economy
         /// <summary>마우스를 누른 자리에 늘어난 인구를 띄운다.</summary>
         public void ShowGain(double amount)
         {
+            ShowText($"+{EconomyNumberFormat.FormatRateTrimmed(amount)}");
+        }
+
+        /// <summary>마우스를 누른 자리에 짧은 글자를 띄운다.</summary>
+        public void ShowText(string text)
+        {
             if (!_idleGains.TryPop(out TMP_Text gain))
             {
                 gain = Instantiate(_gainPrefab, transform);
             }
 
-            gain.text = $"+{EconomyNumberFormat.FormatRateTrimmed(amount)}";
+            gain.text = text;
             gain.gameObject.SetActive(true);
             var gainRect = (RectTransform)gain.transform;
             gainRect.position = Mouse.current.position.ReadValue();

@@ -67,8 +67,11 @@ namespace Hexpanse.Game.Facilities
         {
             if (_facilities.TryGetFacility(coord, out FacilityKind kind))
             {
-                Show(FacilityNames.GetName(kind), FacilityTooltipFormat.FormatPlaced(
-                    _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord)));
+                string body = _facilities.IsSuspended(coord)
+                    ? FacilityTooltipFormat.SuspendedText
+                    : FacilityTooltipFormat.FormatPlaced(
+                        _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord));
+                Show(FacilityNames.GetName(kind), body);
                 return true;
             }
 

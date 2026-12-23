@@ -4,6 +4,7 @@ using System.Linq;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
@@ -29,6 +30,12 @@ namespace Hexpanse.Network
         private const string CapitalIronCostRateKey = "capital_iron_cost_rate";
         private const string TerrainMountainThresholdKey = "terrain_mountain_threshold";
         private const string TerrainRiverWidthKey = "terrain_river_half_width";
+        private const string EventIntervalKey = "event_interval_seconds";
+        private const string EventDurationKey = "event_duration_seconds";
+        private const string EventRewardSecondsKey = "event_reward_seconds";
+        private const string EventRewardMinimumKey = "event_reward_minimum";
+        private const string EventStormChanceKey = "event_storm_chance";
+        private const string EventStormFacilityCountKey = "event_storm_facility_count";
         private const string OfflineMaxHoursKey = "offline_max_hours";
         private const string OfflineEfficiencyKey = "offline_efficiency";
 
@@ -97,6 +104,14 @@ namespace Hexpanse.Network
             return new FacilityConfig(rows.Select(ToFacilityStats));
         }
 
+        private static TileEventConfig CreateTileEventConfig(IReadOnlyDictionary<string, double> valueByKey)
+        {
+            return new TileEventConfig(
+                GetConstant(valueByKey, EventIntervalKey), GetConstant(valueByKey, EventDurationKey),
+                GetConstant(valueByKey, EventRewardSecondsKey), GetConstant(valueByKey, EventRewardMinimumKey),
+                GetConstant(valueByKey, EventStormChanceKey), GetIntegerConstant(valueByKey, EventStormFacilityCountKey));
+        }
+
         private static GameDesignData Convert(DesignTablesDto tables)
         {
             // 필수 표시는 목록의 원소가 null인지까지 검사하지 않는다.
@@ -117,6 +132,7 @@ namespace Hexpanse.Network
                     GetIntegerConstant(valueByKey, CapitalIronStartLevelKey), GetConstant(valueByKey, CapitalIronBaseCostKey),
                     GetConstant(valueByKey, CapitalIronCostRateKey)),
                 CreateFacilityConfig(tables.Facilities),
+                CreateTileEventConfig(valueByKey),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
                 new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));
         }

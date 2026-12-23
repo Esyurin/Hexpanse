@@ -25,6 +25,9 @@ namespace Hexpanse.Game.Map
 
         public HexCoord Coord { get; private set; }
 
+        /// <summary>아이콘이 서는 자리와 카메라를 향한 방향.</summary>
+        public Transform IconAnchor => _iconRenderer.transform;
+
         /// <summary>타일이 제자리에서 떠 있는 높이.</summary>
         public float Lift
         {

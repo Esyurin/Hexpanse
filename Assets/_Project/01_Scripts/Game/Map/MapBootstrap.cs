@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
@@ -13,6 +14,7 @@ using Hexpanse.Game.Auth;
 using Hexpanse.Game.Capital;
 using Hexpanse.Game.Development;
 using Hexpanse.Game.Economy;
+using Hexpanse.Game.Events;
 using Hexpanse.Game.Expansion;
 using Hexpanse.Game.Facilities;
 using Hexpanse.Game.PlayerData;
@@ -44,6 +46,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private FacilityPreviewView _facilityPreview;
         [SerializeField] private FacilityTooltipView _facilityTooltip;
         [SerializeField] private PopulationClickView _populationClick;
+        [SerializeField] private TileEventsView _tileEventsView;
         [SerializeField] private AutoExpandToggle _autoExpandToggle;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
@@ -95,6 +98,12 @@ namespace Hexpanse.Game.Map
             new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3, 60d, 0d, 0d),
             new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4, 90d, 1d, 1d),
         };
+        [SerializeField, Header("Tile Events")] private double _eventIntervalSeconds = 60d;
+        [SerializeField] private double _eventDurationSeconds = 30d;
+        [SerializeField] private double _eventRewardSeconds = 20d;
+        [SerializeField] private double _eventRewardMinimum = 20d;
+        [SerializeField] private double _eventStormChance = 0.35d;
+        [SerializeField] private int _eventStormFacilityCount = 3;
         [SerializeField, Header("Offline Income")] private double _offlineMaxHours = 8d;
         [SerializeField] private double _offlineEfficiency = 1d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
@@ -119,6 +128,7 @@ namespace Hexpanse.Game.Map
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
+        private TileEvents _tileEvents;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -147,6 +157,9 @@ namespace Hexpanse.Game.Map
                 new CapitalConfig(
                     _capitalBaseCost, _capitalCostRate, _capitalPopulationBonus, _capitalIronStartLevel, _capitalIronBaseCost, _capitalIronCostRate),
                 new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())),
+                new TileEventConfig(
+                    _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,
+                    _eventStormFacilityCount),
                 new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency),
                 new MilestoneConfig(_milestoneTiles));
         }
@@ -192,6 +205,8 @@ namespace Hexpanse.Game.Map
                 _placement = new FacilityPlacement(_facilities, count => UnityEngine.Random.Range(0, count), saveData.IsAutoPlaceEnabled);
                 _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
                 _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
+                _tileEvents = new TileEvents(
+                    world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
                 _world = world;
                 return true;
             }
@@ -212,6 +227,13 @@ namespace Hexpanse.Game.Map
             if (_placement.SelectedKind.HasValue)
             {
                 _placement.TryPlace(coord);
+                return;
+            }
+
+            // 사건은 곧 사라지므로 개발과 인구보다 먼저 해결한다.
+            if (_tileEvents.TryResolve(coord, out TileEventReward reward))
+            {
+                _populationClick.ShowText(TileEventFormat.FormatResult(reward));
                 return;
             }
 
@@ -289,6 +311,7 @@ namespace Hexpanse.Game.Map
             _facilityPreview.Bind(_facilities, _placement);
             _facilityTooltip.Bind(_world, _capital, _facilities, _placement);
             _populationClick.Bind(_world);
+            _tileEventsView.Bind(_tileEvents);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
 

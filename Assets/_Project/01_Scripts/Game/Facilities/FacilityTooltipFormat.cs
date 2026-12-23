@@ -10,6 +10,9 @@ namespace Hexpanse.Game.Facilities
     /// </summary>
     public static class FacilityTooltipFormat
     {
+        /// <summary>태풍으로 멈춘 시설의 설명.</summary>
+        public const string SuspendedText = "태풍으로 멈춤\n클릭하면 바로 복구";
+
         private const double PercentScale = 100d;
 
         /// <summary>놓인 시설이 지금 내는 효과와 보너스 조건.</summary>
