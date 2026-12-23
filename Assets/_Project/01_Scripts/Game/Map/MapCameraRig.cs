@@ -12,6 +12,8 @@ namespace Hexpanse.Game.Map
         // 가까운 쪽 지면이 카메라 뒤로 가지 않게 두는 여유 거리. 직교 투영이라 화면에는 영향이 없다.
         private const float DistanceMargin = 2f;
 
+        private const float FocusArrivalDistance = 0.01f;
+
         private static readonly float s_sqrt3 = Mathf.Sqrt(3f);
         private static readonly Plane s_ground = new(Vector3.up, Vector3.zero);
 
@@ -19,12 +21,15 @@ namespace Hexpanse.Game.Map
         [SerializeField, Min(1f)] private float _startViewHalfHeight = 8f;
         [SerializeField, Min(0.1f)] private float _minViewHalfHeight = 3f;
         [SerializeField, Min(1.01f)] private float _zoomStepFactor = 1.15f;
+        [SerializeField, Min(0.01f)] private float _focusSmoothSeconds = 0.18f;
 
         private Camera _camera;
         private Vector3 _pivot;
         private float _viewHalfHeight;
         private float _boundaryRadius;
         private float _maxViewHalfHeight;
+        private Vector3? _focusTarget;
+        private Vector3 _focusVelocity;
 
         private void Awake()
         {
@@ -33,6 +38,7 @@ namespace Hexpanse.Game.Map
 
         public void ResetView()
         {
+            _focusTarget = null;
             _pivot = Vector3.zero;
             _viewHalfHeight = _startViewHalfHeight;
             Apply();
@@ -46,11 +52,12 @@ namespace Hexpanse.Game.Map
             ClampAndApply();
         }
 
-        /// <summary>지면의 그 자리가 화면 가운데에 오게 옮긴다. 줌은 유지한다.</summary>
+        /// <summary>지면의 그 자리가 화면 가운데에 오게 부드럽게 옮긴다. 줌은 유지하고, 드래그하면 멈춘다.</summary>
         public void FocusOn(Vector3 groundPosition)
         {
-            _pivot = new Vector3(groundPosition.x, 0f, groundPosition.z);
-            ClampAndApply();
+            // 경계 밖을 목표로 두면 제한된 피벗이 닿지 못해 이동이 끝나지 않는다.
+            _focusTarget = Vector3.ClampMagnitude(new Vector3(groundPosition.x, 0f, groundPosition.z), _boundaryRadius);
+            _focusVelocity = Vector3.zero;
         }
 
         public void Pan(Vector2 screenFrom, Vector2 screenTo)
@@ -65,6 +72,7 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
+            _focusTarget = null;
             _pivot += groundFrom - groundTo;
             ClampAndApply();
         }
@@ -113,6 +121,23 @@ namespace Hexpanse.Game.Map
             Vector3 position = _pivot - rotation * Vector3.forward * (_viewHalfHeight + DistanceMargin);
             transform.SetPositionAndRotation(position, rotation);
             _camera.orthographicSize = _viewHalfHeight;
+        }
+
+        private void Update()
+        {
+            if (_focusTarget is not Vector3 target)
+            {
+                return;
+            }
+
+            _pivot = Vector3.SmoothDamp(_pivot, target, ref _focusVelocity, _focusSmoothSeconds);
+            if ((_pivot - target).sqrMagnitude < FocusArrivalDistance * FocusArrivalDistance)
+            {
+                _pivot = target;
+                _focusTarget = null;
+            }
+
+            ClampAndApply();
         }
     }
 }

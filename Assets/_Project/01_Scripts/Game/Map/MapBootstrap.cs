@@ -252,7 +252,16 @@ namespace Hexpanse.Game.Map
 
             // 인구 조건과 확장 가능 여부는 도메인이 판정하고, 화면은 도메인 이벤트로 갱신된다.
             // 조건을 채우지 못한 클릭은 아무 일도 일으키지 않는다 (Expansion FR-005).
-            _expansion.TryExpand(coord);
+            if (_expansion.TryExpand(coord))
+            {
+                FocusOnTile(coord);
+            }
+        }
+
+        // 자동 확장은 짧은 간격으로 이어지므로 따라가지 않는다. 직접 확장하거나 시설을 놓았을 때만 옮긴다.
+        private void FocusOnTile(HexCoord coord)
+        {
+            _cameraRig.FocusOn(_mapView.GetTileView(coord).transform.position);
         }
 
         // 이동·줌 한계만 넓히고 카메라 위치와 줌은 유지한다 (FR-017).
@@ -313,6 +322,7 @@ namespace Hexpanse.Game.Map
             _populationClick.Bind(_world);
             _tileEventsView.Bind(_tileEvents);
             _world.RingAdded += OnRingAdded;
+            _facilities.FacilityPlaced += FocusOnTile;
             _pointerInput.TileClicked += OnTileClicked;
 
             if (!AuthServices.IsLoginSkipped)
@@ -414,6 +424,7 @@ namespace Hexpanse.Game.Map
             if (_world != null)
             {
                 _world.RingAdded -= OnRingAdded;
+                _facilities.FacilityPlaced -= FocusOnTile;
             }
         }
     }
