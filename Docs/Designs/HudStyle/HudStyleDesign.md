@@ -25,7 +25,7 @@ Level 2
 | [`Assets/_Project/01_Scripts/Game/Expansion/ExpansionHudView.cs`](../../../Assets/_Project/01_Scripts/Game/Expansion/ExpansionHudView.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Facilities/FacilityBuyButton.cs`](../../../Assets/_Project/01_Scripts/Game/Facilities/FacilityBuyButton.cs) | 수정 |
 
-씬은 `SampleScene`, `LoginScene`을 바꾼다. 정적 폰트 `NotoSansKR-Bold SDF`에 `설정닫기`를 추가하고, 같은 글자를 담은 `NotoSerifKR-Bold SDF`와 `HEXPANSE`만 담은 `Cinzel-Bold SDF`를 만든다. UI 문구에 새 글자를 쓰면 두 Noto 폰트에 모두 추가한다.
+씬은 `SampleScene`, `LoginScene`을 바꾼다. 정적 폰트 `NotoSansKR-Bold SDF`에 `설정닫기`를 추가하고, 같은 글자를 담은 `NotoSerifKR-Bold SDF`와 `HEXPANSE`만 담은 `Cinzel-Bold SDF`를 만든다. UI 문구에 새 글자를 쓰면 두 Noto 폰트에 모두 추가한다. `NotoSerifKR-Bold SDF`에는 영문 소문자가 없다.
 
 ## 3. 전체 실행 흐름 및 설계 구조
 

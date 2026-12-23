@@ -23,6 +23,8 @@ namespace Hexpanse.Network
         private const string OfflineMaxHoursKey = "offline_max_hours";
         private const string OfflineEfficiencyKey = "offline_efficiency";
 
+        private static readonly string[] s_milestoneKeys = { "milestone_tiles_1", "milestone_tiles_2", "milestone_tiles_3" };
+
         private static double GetConstant(IReadOnlyDictionary<string, double> valueByKey, string key)
         {
             if (!valueByKey.TryGetValue(key, out double value))
@@ -33,14 +35,21 @@ namespace Hexpanse.Network
             return value;
         }
 
+        private static int GetIntegerConstant(IReadOnlyDictionary<string, double> valueByKey, string key)
+        {
+            double value = GetConstant(valueByKey, key);
+            // int 범위를 벗어난 값도 변환하면 달라지므로 함께 걸러진다.
+            if ((int)value != value)
+            {
+                throw new ArgumentException($"{key}는 정수여야 한다: {value}");
+            }
+
+            return (int)value;
+        }
+
         private static MapConfig CreateMapConfig(IReadOnlyDictionary<string, double> valueByKey, IReadOnlyList<ResourceSpawnDto> spawns)
         {
-            double startRadius = GetConstant(valueByKey, StartRadiusKey);
-            // int 범위를 벗어난 값도 변환하면 달라지므로 함께 걸러진다.
-            if ((int)startRadius != startRadius)
-            {
-                throw new ArgumentException($"시작 반지름은 정수여야 한다: {startRadius}");
-            }
+            int startRadius = GetIntegerConstant(valueByKey, StartRadiusKey);
 
             // 도메인은 빈 규칙을 허용하지만 서버의 빈 테이블은 설정 실수다.
             if (spawns.Count == 0)
@@ -50,7 +59,7 @@ namespace Hexpanse.Network
 
             IEnumerable<ResourceSpawnRule> rules = spawns.Select(spawn =>
                 new ResourceSpawnRule(spawn.MinRing, spawn.MaxRing, (ResourceTier)spawn.Tier, spawn.Chance, spawn.Guaranteed));
-            return new MapConfig((int)startRadius, rules);
+            return new MapConfig(startRadius, rules);
         }
 
         // 빈 테이블과 빠진 단계는 도메인이 거부한다.
@@ -92,7 +101,8 @@ namespace Hexpanse.Network
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
                 CreateFacilityConfig(tables.Facilities),
-                new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)));
+                new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
+                new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));
         }
 
         /// <summary>응답을 읽는다. 쓸 수 없으면 예외 없이 false와 이유를 돌려준다.</summary>
