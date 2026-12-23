@@ -45,6 +45,7 @@ namespace Hexpanse.Game.Capital
             RefreshLabel();
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
+            _economy.Materials.Changed += RefreshInteractable;
             _capital.LevelChanged += OnLevelChanged;
         }
 
@@ -71,7 +72,10 @@ namespace Hexpanse.Game.Capital
         // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
         private void RefreshLabel()
         {
-            _label.text = $"<size=85%>수도 {_capital.Level}레벨</size>\n<size=65%>업그레이드 {EconomyNumberFormat.FormatAmountCeiling(_capital.NextCost)}</size>";
+            // 철까지 쓰면 두 비용만으로 버튼 폭이 찬다.
+            string cost = MaterialFormat.FormatCost(_capital.NextCost, MaterialKind.Iron, _capital.NextIronCost);
+            string costLine = _capital.NextIronCost > 0d ? cost : $"업그레이드 {cost}";
+            _label.text = $"<size=85%>수도 {_capital.Level}레벨</size>\n<size=65%>{costLine}</size>";
         }
 
         private void OnMoneyChanged(double money)
@@ -91,6 +95,7 @@ namespace Hexpanse.Game.Capital
             if (_capital != null)
             {
                 _economy.MoneyChanged -= OnMoneyChanged;
+                _economy.Materials.Changed -= RefreshInteractable;
                 _capital.LevelChanged -= OnLevelChanged;
             }
         }

@@ -1,5 +1,6 @@
 ﻿using System;
 using Hexpanse.Domain.Capital;
+using Hexpanse.Domain.Economy;
 
 namespace Hexpanse.Domain.Facilities
 {
@@ -8,7 +9,9 @@ namespace Hexpanse.Domain.Facilities
     /// </summary>
     public sealed class FacilityStats
     {
-        public FacilityStats(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel)
+        public FacilityStats(
+            FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, double baseWheatCost,
+            double materialOutput)
         {
             if (!Enum.IsDefined(typeof(FacilityKind), kind))
             {
@@ -45,12 +48,32 @@ namespace Hexpanse.Domain.Facilities
                 throw new ArgumentException($"{kind}의 해금 레벨은 {NationCapital.StartLevel} 이상이어야 한다: {unlockLevel}", nameof(unlockLevel));
             }
 
+            bool isWheatCostValid = baseWheatCost >= 0d && !double.IsInfinity(baseWheatCost);
+            if (!isWheatCostValid)
+            {
+                throw new ArgumentException($"{kind}의 기본 밀 비용은 0 이상의 유한한 수여야 한다: {baseWheatCost}", nameof(baseWheatCost));
+            }
+
+            // 밀은 농장만 만들므로 농장이 밀을 요구하면 첫 농장을 지을 수 없다.
+            if (kind == FacilityKind.Farm && baseWheatCost != 0d)
+            {
+                throw new ArgumentException($"{kind}의 기본 밀 비용은 0이어야 한다: {baseWheatCost}", nameof(baseWheatCost));
+            }
+
+            bool isMaterialOutputValid = materialOutput >= 0d && !double.IsInfinity(materialOutput);
+            if (!isMaterialOutputValid)
+            {
+                throw new ArgumentException($"{kind}의 자원 생산량은 0 이상의 유한한 수여야 한다: {materialOutput}", nameof(materialOutput));
+            }
+
             Kind = kind;
             BaseCost = baseCost;
             CostRate = costRate;
             Effect = effect;
             AdjacencyBonus = adjacencyBonus;
             UnlockLevel = unlockLevel;
+            BaseWheatCost = baseWheatCost;
+            MaterialOutput = materialOutput;
         }
 
         public FacilityKind Kind { get; }
@@ -64,5 +87,19 @@ namespace Hexpanse.Domain.Facilities
 
         /// <summary>이 시설을 지을 수 있는 가장 낮은 수도 레벨.</summary>
         public int UnlockLevel { get; }
+
+        /// <summary>돈과 함께 쓰는 밀. 같은 종류를 놓을 때마다 돈과 같은 비율로 늘어난다.</summary>
+        public double BaseWheatCost { get; }
+
+        /// <summary>하나가 1초에 만드는 자원의 양. 만드는 자원이 없는 종류에서는 쓰지 않는다.</summary>
+        public double MaterialOutput { get; }
+
+        /// <summary>이 시설이 만드는 자원. 없으면 null이다.</summary>
+        public MaterialKind? Material => Kind switch
+        {
+            FacilityKind.Farm => MaterialKind.Wheat,
+            FacilityKind.Mine => MaterialKind.Iron,
+            _ => null,
+        };
     }
 }

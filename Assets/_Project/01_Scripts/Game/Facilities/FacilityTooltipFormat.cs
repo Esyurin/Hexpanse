@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Facilities;
+﻿using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Game.Economy;
 
 namespace Hexpanse.Game.Facilities
@@ -11,20 +12,21 @@ namespace Hexpanse.Game.Facilities
         private const double PercentScale = 100d;
 
         /// <summary>놓인 시설이 지금 내는 효과와 인접 보너스 조건.</summary>
-        public static string FormatPlaced(FacilityStats stats, double output)
+        public static string FormatPlaced(FacilityStats stats, double output, double materialOutput)
         {
-            return $"{FacilityOutputFormat.Format(stats.Kind, output)}\n{FormatNeighborRule(stats)}";
+            return $"{FacilityOutputFormat.FormatWithMaterial(stats, output, materialOutput)}\n{FormatNeighborRule(stats)}";
         }
 
         /// <summary>하나 지었을 때의 기본 효과, 인접 보너스 조건, 다음 비용.</summary>
-        public static string FormatPurchase(FacilityStats stats, double baseOutput, double cost)
+        public static string FormatPurchase(FacilityStats stats, double baseOutput, double cost, double wheatCost)
         {
-            string costLine = $"비용 {EconomyNumberFormat.FormatAmountCeiling(cost)}";
+            string costLine = $"비용 {MaterialFormat.FormatCost(cost, MaterialKind.Wheat, wheatCost)}";
 
-            // 광산은 이웃이 있어야만 효과가 있어 기본 효과가 따로 없다 (Facility Spec 5.2).
-            return stats.Kind == FacilityKind.Mine
-                ? $"{FormatNeighborRule(stats)}\n{costLine}"
-                : $"{FacilityOutputFormat.Format(stats.Kind, baseOutput)}\n{FormatNeighborRule(stats)}\n{costLine}";
+            // 광산의 돈 수입은 이웃이 있어야만 생기므로 철만 보여 준다 (Facility Spec 5.2).
+            string outputLine = stats.Kind == FacilityKind.Mine
+                ? MaterialFormat.FormatOutput(MaterialKind.Iron, stats.MaterialOutput)
+                : FacilityOutputFormat.FormatWithMaterial(stats, baseOutput, stats.MaterialOutput);
+            return $"{outputLine}\n{FormatNeighborRule(stats)}\n{costLine}";
         }
 
         private static string FormatNeighborRule(FacilityStats stats)

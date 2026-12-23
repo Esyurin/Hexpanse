@@ -57,5 +57,7 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("effect_value", Required = Required.Always)] public double EffectValue { get; set; }
         [Preserve, JsonProperty("adj_value", Required = Required.Always)] public double AdjacencyValue { get; set; }
         [Preserve, JsonProperty("unlock_level", Required = Required.Always)] public int UnlockLevel { get; set; }
+        [Preserve, JsonProperty("wheat_cost", Required = Required.Always)] public double WheatCost { get; set; }
+        [Preserve, JsonProperty("material_output", Required = Required.Always)] public double MaterialOutput { get; set; }
     }
 }

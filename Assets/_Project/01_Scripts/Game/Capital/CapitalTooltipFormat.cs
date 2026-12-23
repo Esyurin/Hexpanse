@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Facilities;
@@ -14,12 +15,12 @@ namespace Hexpanse.Game.Capital
         private const double PercentScale = 100d;
 
         /// <summary>한 레벨 올렸을 때 늘어나는 인구, 새로 지을 수 있는 시설, 비용.</summary>
-        public static string Format(double populationBonus, IEnumerable<FacilityKind> unlockedKinds, double cost)
+        public static string Format(double populationBonus, IEnumerable<FacilityKind> unlockedKinds, double cost, double ironCost)
         {
             string bonusLine = $"클릭과 농장 인구 +{EconomyNumberFormat.FormatRateTrimmed(populationBonus * PercentScale)}%";
             string unlockedNames = string.Join(", ", unlockedKinds.Select(FacilityNames.GetName));
             string unlockLine = unlockedNames.Length == 0 ? string.Empty : $"\n{unlockedNames} 해금";
-            return $"{bonusLine}{unlockLine}\n비용 {EconomyNumberFormat.FormatAmountCeiling(cost)}";
+            return $"{bonusLine}{unlockLine}\n비용 {MaterialFormat.FormatCost(cost, MaterialKind.Iron, ironCost)}";
         }
     }
 }

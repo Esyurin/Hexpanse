@@ -4,7 +4,7 @@ using Hexpanse.Domain.Map;
 namespace Hexpanse.Domain.Economy
 {
     /// <summary>
-    /// 인구와 돈을 소유하는 집합체. 지도에는 소유 여부만 조회한다 (Economy ADR-001).
+    /// 인구, 돈, 자원을 소유하는 집합체. 지도에는 소유 여부만 조회한다 (Economy ADR-001).
     /// </summary>
     public sealed class NationEconomy
     {
@@ -13,7 +13,7 @@ namespace Hexpanse.Domain.Economy
         private FacilityEffects _facilityEffects;
         private double _clickRate = 1d;
 
-        public NationEconomy(HexWorld world, EconomyConfig config, double population = 0d, double money = 0d)
+        public NationEconomy(HexWorld world, EconomyConfig config, double population = 0d, double money = 0d, NationMaterials materials = null)
         {
             ValidateStartAmount(population, nameof(population));
             ValidateStartAmount(money, nameof(money));
@@ -22,6 +22,7 @@ namespace Hexpanse.Domain.Economy
             _config = config;
             Population = population;
             Money = money;
+            Materials = materials ?? new NationMaterials();
         }
 
         /// <summary>인구가 바뀐 직후 새 인구를 알린다.</summary>
@@ -35,6 +36,9 @@ namespace Hexpanse.Domain.Economy
 
         public double Population { get; private set; }
         public double Money { get; private set; }
+
+        /// <summary>밀과 철. 시간은 Advance가 함께 반영한다.</summary>
+        public NationMaterials Materials { get; }
 
         /// <summary>클릭 한 번에 늘어나는 인구. 수도 레벨과 시설 효과를 포함한다.</summary>
         public double PopulationPerClick => (_config.PopulationPerClick * _clickRate) + _facilityEffects.PopulationPerClick;
@@ -101,6 +105,7 @@ namespace Hexpanse.Domain.Economy
         {
             double previousIncome = IncomePerSecond;
             _facilityEffects = effects;
+            Materials.SetOutputs(effects.WheatPerSecond, effects.IronPerSecond);
             if (IncomePerSecond != previousIncome)
             {
                 IncomeChanged?.Invoke(IncomePerSecond);
@@ -120,9 +125,10 @@ namespace Hexpanse.Domain.Economy
             double averagePopulation = Population + (grownPopulation / 2d);
             double earnedMoney = CalculateIncomePerSecond(averagePopulation) * elapsedSeconds;
 
-            // 알림을 받은 쪽이 어느 값을 조회해도 새 값이 되도록 둘 다 먼저 바꾼다.
+            // 알림을 받은 쪽이 어느 값을 조회해도 새 값이 되도록 먼저 바꾼다.
             Population += grownPopulation;
             Money += earnedMoney;
+            Materials.Advance(elapsedSeconds);
 
             if (earnedMoney != 0d)
             {

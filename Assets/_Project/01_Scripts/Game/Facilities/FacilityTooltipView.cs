@@ -122,21 +122,23 @@ namespace Hexpanse.Game.Facilities
             {
                 FacilityKind buyKind = button.Kind;
                 Show(FacilityNames.GetName(buyKind), FacilityTooltipFormat.FormatPurchase(
-                    _facilities.GetStats(buyKind), _facilities.GetBaseOutput(buyKind), _facilities.GetNextCost(buyKind)));
+                    _facilities.GetStats(buyKind), _facilities.GetBaseOutput(buyKind), _facilities.GetNextCost(buyKind),
+                    _facilities.GetNextWheatCost(buyKind)));
                 PlaceAboveButton(button);
                 return;
             }
 
             if (_capitalButton.IsHovered)
             {
-                Show("수도", CapitalTooltipFormat.Format(_capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost));
+                Show("수도", CapitalTooltipFormat.Format(_capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.NextIronCost));
                 PlaceAboveButton(_capitalButton);
                 return;
             }
 
             if (TryGetPointedFacility(out HexCoord coord, out FacilityKind kind))
             {
-                Show(FacilityNames.GetName(kind), FacilityTooltipFormat.FormatPlaced(_facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord)));
+                Show(FacilityNames.GetName(kind), FacilityTooltipFormat.FormatPlaced(
+                    _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord)));
                 PlaceBesideTile(coord);
                 return;
             }

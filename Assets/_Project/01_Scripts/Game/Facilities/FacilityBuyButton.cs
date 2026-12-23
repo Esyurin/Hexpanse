@@ -59,6 +59,7 @@ namespace Hexpanse.Game.Facilities
             RefreshLabel();
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
+            _economy.Materials.Changed += RefreshInteractable;
             _world.TileClaimed += OnTileClaimed;
             _capital.LevelChanged += OnCapitalLevelChanged;
             _facilities.FacilityPlaced += OnFacilityPlaced;
@@ -88,9 +89,17 @@ namespace Hexpanse.Game.Facilities
         {
             // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
             string kindName = FacilityNames.GetName(_kind);
-            _label.text = _facilities.IsUnlocked(_kind)
-                ? $"{kindName} {EconomyNumberFormat.FormatAmountCeiling(_facilities.GetNextCost(_kind))}"
-                : $"<size=85%>{kindName}</size>\n<size=65%>수도 {_facilities.GetStats(_kind).UnlockLevel}레벨 필요</size>";
+            if (!_facilities.IsUnlocked(_kind))
+            {
+                _label.text = $"<size=85%>{kindName}</size>\n<size=65%>수도 {_facilities.GetStats(_kind).UnlockLevel}레벨 필요</size>";
+                return;
+            }
+
+            string cost = EconomyNumberFormat.FormatAmountCeiling(_facilities.GetNextCost(_kind));
+            double wheatCost = _facilities.GetNextWheatCost(_kind);
+            _label.text = wheatCost > 0d
+                ? $"<size=85%>{kindName} {cost}</size>\n<size=65%>{MaterialFormat.FormatAmount(MaterialKind.Wheat, wheatCost)}</size>"
+                : $"{kindName} {cost}";
         }
 
         private void OnMoneyChanged(double money)
@@ -122,6 +131,7 @@ namespace Hexpanse.Game.Facilities
             if (_facilities != null)
             {
                 _economy.MoneyChanged -= OnMoneyChanged;
+                _economy.Materials.Changed -= RefreshInteractable;
                 _world.TileClaimed -= OnTileClaimed;
                 _capital.LevelChanged -= OnCapitalLevelChanged;
                 _facilities.FacilityPlaced -= OnFacilityPlaced;

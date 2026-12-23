@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Facilities;
+﻿using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Facilities;
 using Hexpanse.Game.Economy;
 
 namespace Hexpanse.Game.Facilities
@@ -9,6 +10,13 @@ namespace Hexpanse.Game.Facilities
     public static class FacilityOutputFormat
     {
         private const double PercentScale = 100d;
+
+        /// <summary>시설의 효과와, 밀이나 철을 만들면 그 생산량을 다음 줄에 쓴다.</summary>
+        public static string FormatWithMaterial(FacilityStats stats, double output, double materialOutput)
+        {
+            string effectLine = Format(stats.Kind, output);
+            return stats.Material is MaterialKind material ? $"{effectLine}\n{MaterialFormat.FormatOutput(material, materialOutput)}" : effectLine;
+        }
 
         public static string Format(FacilityKind kind, double output)
         {
