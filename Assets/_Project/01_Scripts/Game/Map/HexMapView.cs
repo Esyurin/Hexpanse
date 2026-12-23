@@ -12,6 +12,7 @@ namespace Hexpanse.Game.Map
     public sealed class HexMapView : MonoBehaviour
     {
         [SerializeField] private HexTileView _tilePrefab;
+        [SerializeField] private TileBatchRenderer _tileBatches;
 
         [Header("Layout")]
         [SerializeField, Min(0.1f)] private float _tileSize = 1f;
@@ -116,11 +117,12 @@ namespace Hexpanse.Game.Map
             // Map 오브젝트가 원점·회전 0·스케일 1이라는 씬 구성 계약을 전제로 한다.
             HexTileView tile = Instantiate(_tilePrefab, HexLayout.ToWorld(coord, _tileSize), Quaternion.identity, transform);
             tile.name = $"Tile {coord}";
-            tile.Initialize(coord, _tileMesh, _cameraTransform.rotation);
+            tile.Initialize(coord, _tileMesh, _cameraTransform.rotation, _tileBatches);
             tile.SetIcon(GetIcon(coord));
             tile.SetBaseMaterial(GetBaseMaterial(coord));
             ShowTerrain(tile);
             _tiles.Add(coord, tile);
+            _tileBatches.Register(tile);
         }
 
         private void ShowTerrain(HexTileView tile)

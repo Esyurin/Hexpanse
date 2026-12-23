@@ -11567,6 +11567,7 @@ GameObject:
   - component: {fileID: 1575495931}
   - component: {fileID: 1575495932}
   - component: {fileID: 1575495933}
+  - component: {fileID: 1575495934}
   m_Layer: 0
   m_Name: Map
   m_TagString: Untagged
@@ -11767,6 +11768,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Map.HexMapView
   _tilePrefab: {fileID: 2584172363171582568, guid: ca703ae4ee46c4d44b2dadbe4ac7e3c7, type: 3}
+  _tileBatches: {fileID: 1575495934}
   _tileSize: 1
   _tileHeight: 0.3
   _tileDrawScale: 0.95
@@ -11841,6 +11843,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.PlayerData.PlayerAutoSave
   _failureNotice: {fileID: 1400909157}
+--- !u!114 &1575495934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575495927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc45a26fbdbb1fc4e88757b6eec0a437, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Map.TileBatchRenderer
 --- !u!1 &1577690631
 GameObject:
   m_ObjectHideFlags: 0
