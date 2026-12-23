@@ -4,17 +4,19 @@ using UnityEngine;
 namespace Hexpanse.Game.Economy
 {
     /// <summary>
-    /// 실제로 지난 시간을 재서 경제에 넘긴다. 수입 계산은 도메인이 한다 (Economy ADR-002).
+    /// 실제로 지난 시간을 재서 배속을 곱해 경제에 넘긴다. 수입 계산은 도메인이 한다 (Economy ADR-002).
     /// </summary>
     public sealed class EconomyTicker : MonoBehaviour
     {
         private NationEconomy _economy;
+        private GameSpeed _speed;
         private double _lastAppliedTime;
 
         /// <summary>경제를 연결하고, 지금부터의 시간을 재기 시작한다.</summary>
-        public void Bind(NationEconomy economy)
+        public void Bind(NationEconomy economy, GameSpeed speed)
         {
             _economy = economy;
+            _speed = speed;
             _lastAppliedTime = Time.realtimeSinceStartupAsDouble;
         }
 
@@ -25,7 +27,7 @@ namespace Hexpanse.Game.Economy
             double now = Time.realtimeSinceStartupAsDouble;
             double elapsed = now - _lastAppliedTime;
             _lastAppliedTime = now;
-            _economy.Advance(elapsed);
+            _economy.Advance(_speed.Scale(elapsed));
         }
 
         private void Update()

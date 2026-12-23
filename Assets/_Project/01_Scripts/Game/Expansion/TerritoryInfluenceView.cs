@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
@@ -28,12 +29,14 @@ namespace Hexpanse.Game.Expansion
         private TerritoryInfluence _influence;
         private RivalNations _rivals;
         private RebelForces _rebels;
+        private GameSpeed _speed;
 
-        public void Bind(TerritoryInfluence influence, RivalNations rivals, RebelForces rebels)
+        public void Bind(TerritoryInfluence influence, RivalNations rivals, RebelForces rebels, GameSpeed speed)
         {
             _influence = influence;
             _rivals = rivals;
             _rebels = rebels;
+            _speed = speed;
         }
 
         private void DrawAll()
@@ -96,9 +99,10 @@ namespace Hexpanse.Game.Expansion
 
             // 영토가 늘기 전의 시간을 이전 수입으로 반영한다. deltaTime은 상한이 있어 탭이 뒤에 있던 동안에는 영향도가 오르지 않는다.
             _economyTicker.ApplyElapsed();
-            _rivals.Advance(Time.deltaTime);
-            _rebels.Advance(Time.deltaTime);
-            _influence.Advance(Time.deltaTime);
+            double seconds = _speed.Scale(Time.deltaTime);
+            _rivals.Advance(seconds);
+            _rebels.Advance(seconds);
+            _influence.Advance(seconds);
             DrawAll();
         }
     }

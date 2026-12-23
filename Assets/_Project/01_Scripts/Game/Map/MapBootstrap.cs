@@ -62,6 +62,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private AutoDevelopToggle _autoDevelopToggle;
         [SerializeField] private AchievementsPanel _achievementsPanel;
         [SerializeField] private AchievementNotice _achievementNotice;
+        [SerializeField] private GameSpeedButton _speedButton;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -449,6 +450,8 @@ namespace Hexpanse.Game.Map
 
         private void BeginGame(int offlineSeconds)
         {
+            GameSpeed speed = GameSpeedButton.LoadSpeed();
+
             // 지도와 글자가 카메라 각도를 읽으므로 먼저 맞춘다.
             _cameraRig.ResetView();
             _cameraRig.SetMapRadius(_world.Radius, _mapView.TileSize);
@@ -456,7 +459,7 @@ namespace Hexpanse.Game.Map
             _minimap.Bind(_world, _mapView.TileSize);
             var milestones = new TerritoryMilestones(_world, _designData.Milestones);
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
-            _influenceView.Bind(_influence, _rivals, _rebels);
+            _influenceView.Bind(_influence, _rivals, _rebels, speed);
             _riskView.Bind(_influence);
             _milestoneBanner.Bind(_world, milestones);
             _economyHud.Bind(_economy);
@@ -474,7 +477,8 @@ namespace Hexpanse.Game.Map
                 buyButton.Bind(_world, _economy, _capital, _facilities, _placement, _economyTicker);
             }
 
-            _economyTicker.Bind(_economy);
+            _economyTicker.Bind(_economy, speed);
+            _speedButton.Bind(speed, _economyTicker);
             _placementPanel.Bind(_placement, _economyTicker);
             _sellPanel.Bind(_facilities, _placement, _economyTicker);
             _reinforcePanel.Bind(_influence, _defense, _placement, _economyTicker);
