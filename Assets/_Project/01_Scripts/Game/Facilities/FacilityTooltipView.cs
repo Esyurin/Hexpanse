@@ -100,11 +100,12 @@ namespace Hexpanse.Game.Facilities
             LayoutRebuilder.ForceRebuildLayoutImmediate(_panel);
         }
 
-        private void PlaceAboveButton(Component button)
+        // 버튼이 화면 오른쪽에 세로로 놓이므로 다른 버튼을 가리지 않게 왼쪽에 놓는다.
+        private void PlaceBesideButton(Component button)
         {
             var buttonRect = (RectTransform)button.transform;
-            Vector2 buttonTop = _canvasRect.InverseTransformPoint(buttonRect.TransformPoint(new Vector2(buttonRect.rect.center.x, buttonRect.rect.yMax)));
-            SetCenter(buttonTop + new Vector2(0f, _buttonGap + (_panel.rect.height * 0.5f)));
+            Vector2 buttonLeft = _canvasRect.InverseTransformPoint(buttonRect.TransformPoint(new Vector2(buttonRect.rect.xMin, buttonRect.rect.center.y)));
+            SetCenter(buttonLeft - new Vector2(_buttonGap + (_panel.rect.width * 0.5f), 0f));
         }
 
         // 오른쪽에 놓고, 넘치면 왼쪽에 놓는다.
@@ -142,14 +143,14 @@ namespace Hexpanse.Game.Facilities
                 Show(FacilityNames.GetName(buyKind), FacilityTooltipFormat.FormatPurchase(
                     _facilities.GetStats(buyKind), _facilities.GetBaseOutput(buyKind), _facilities.GetNextCost(buyKind),
                     _facilities.GetNextWheatCost(buyKind)));
-                PlaceAboveButton(button);
+                PlaceBesideButton(button);
                 return;
             }
 
             if (_capitalButton.IsHovered)
             {
                 Show("수도", CapitalTooltipFormat.Format(_capital.PopulationBonus, _facilities.GetUnlockedAt(_capital.Level + 1), _capital.NextCost, _capital.NextIronCost));
-                PlaceAboveButton(_capitalButton);
+                PlaceBesideButton(_capitalButton);
                 return;
             }
 
