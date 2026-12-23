@@ -10,6 +10,7 @@ namespace Hexpanse.Network
     internal sealed class PlayerResponseDto
     {
         [Preserve, JsonProperty("data", Required = Required.Always)] public PlayerDataDto Data { get; set; }
+        [Preserve, JsonProperty("offline_seconds", Required = Required.Always)] public int OfflineSeconds { get; set; }
     }
 
     [Preserve]

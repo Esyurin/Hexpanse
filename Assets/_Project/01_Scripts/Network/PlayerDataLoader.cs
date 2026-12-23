@@ -24,20 +24,20 @@ namespace Hexpanse.Network
             ServerResponse response = await _retry.SendAsync((timeoutSeconds, token) => _session.GetAsync(PlayerPath, timeoutSeconds, token), cancellationToken);
             if (response.IsUnauthorized)
             {
-                return new PlayerLoadResult(PlayerLoadStatus.SessionEnded, null);
+                return new PlayerLoadResult(PlayerLoadStatus.SessionEnded, null, 0);
             }
 
             if (!response.IsSuccess)
             {
-                return new PlayerLoadResult(PlayerLoadStatus.Unavailable, null);
+                return new PlayerLoadResult(PlayerLoadStatus.Unavailable, null, 0);
             }
 
-            if (!PlayerDataSerializer.TryRead(response.Body, out PlayerSaveData saveData))
+            if (!PlayerDataSerializer.TryRead(response.Body, out PlayerSaveData saveData, out int offlineSeconds))
             {
-                return new PlayerLoadResult(PlayerLoadStatus.Unreadable, null);
+                return new PlayerLoadResult(PlayerLoadStatus.Unreadable, null, 0);
             }
 
-            return new PlayerLoadResult(PlayerLoadStatus.Loaded, saveData);
+            return new PlayerLoadResult(PlayerLoadStatus.Loaded, saveData, offlineSeconds);
         }
     }
 }

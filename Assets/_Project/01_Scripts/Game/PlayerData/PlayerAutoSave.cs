@@ -66,6 +66,13 @@ namespace Hexpanse.Game.PlayerData
             _saver.FailureChanged += ShowFailure;
         }
 
+        /// <inheritdoc cref="PlayerDataSaver.RequestImmediateSave"/>
+        public void RequestImmediateSave()
+        {
+            // 로그인을 생략하면 연결되지 않아 저장하지 않는다 (PlayerData FR-011).
+            _saver?.RequestImmediateSave();
+        }
+
         /// <inheritdoc cref="PlayerDataSaver.SaveFinalAsync"/>
         public UniTask<bool> SaveFinalAsync()
         {

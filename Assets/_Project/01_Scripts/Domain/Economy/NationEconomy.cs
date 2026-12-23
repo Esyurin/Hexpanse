@@ -75,6 +75,13 @@ namespace Hexpanse.Domain.Economy
             return true;
         }
 
+        /// <summary>시간 반영과 별개로 번 돈을 더한다.</summary>
+        public void Earn(double amount)
+        {
+            Money += amount;
+            MoneyChanged?.Invoke(Money);
+        }
+
         // 바뀌기 전의 수입을 먼저 반영(Advance)한 뒤에 불러야 한다. 합계는 ResourceDevelopment만 계산해 넘긴다.
         public void SetResourceIncome(double incomePerSecond)
         {

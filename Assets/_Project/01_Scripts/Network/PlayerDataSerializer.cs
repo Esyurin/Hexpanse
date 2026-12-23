@@ -14,19 +14,21 @@ namespace Hexpanse.Network
         private const int CurrentSaveVersion = 1;
 
         /// <summary>GET /player 응답을 읽는다. 읽을 수 없으면 예외 없이 false를 돌려준다.</summary>
-        public static bool TryRead(string responseBody, out PlayerSaveData saveData)
+        public static bool TryRead(string responseBody, out PlayerSaveData saveData, out int offlineSeconds)
         {
             saveData = null;
-            PlayerDataDto data;
+            offlineSeconds = 0;
+            PlayerResponseDto response;
             try
             {
-                data = JsonConvert.DeserializeObject<PlayerResponseDto>(responseBody)?.Data;
+                response = JsonConvert.DeserializeObject<PlayerResponseDto>(responseBody);
             }
             catch (JsonException)
             {
                 return false;
             }
 
+            PlayerDataDto data = response?.Data;
             if (data == null || data.SaveVersion != CurrentSaveVersion)
             {
                 return false;
@@ -68,6 +70,7 @@ namespace Hexpanse.Network
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles, placedFacilities,
                 data.Settings.AutoPlace, data.Settings.AutoExpand);
+            offlineSeconds = response.OfflineSeconds;
             return true;
         }
 

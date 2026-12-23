@@ -41,6 +41,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
+        [SerializeField] private OfflineIncomePopup _offlineIncomePopup;
         [SerializeField, Header("Dev (Login Skipped)")] private int _seed = 12345;
         [SerializeField, Min(1)] private int _startRadius = 4;
         [SerializeField]
@@ -78,6 +79,8 @@ namespace Hexpanse.Game.Map
             new FacilitySettings(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d),
             new FacilitySettings(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d),
         };
+        [SerializeField, Header("Offline Income")] private double _offlineMaxHours = 8d;
+        [SerializeField] private double _offlineEfficiency = 1d;
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
@@ -86,6 +89,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private List<Vector3Int> _savedFacilities = new(); // x = q, y = r, z = FacilityKind
         [SerializeField] private bool _savedAutoPlace;
         [SerializeField] private bool _savedAutoExpand;
+        [SerializeField, Min(0)] private int _savedOfflineSeconds;
 
         private GameDesignData _designData;
         private HexWorld _world;
@@ -120,7 +124,8 @@ namespace Hexpanse.Game.Map
                 new EconomyConfig(_populationPerClick, _incomePerPopulation),
                 new ExpansionConfig(_expansionBase, _expansionExponent),
                 CreateDevDevelopmentConfig(),
-                new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())));
+                new FacilityConfig(_facilitySettings.Select(settings => settings.ToStats())),
+                new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency));
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -202,7 +207,27 @@ namespace Hexpanse.Game.Map
             _cameraRig.SetMapRadius(newRadius, _mapView.TileSize);
         }
 
-        private void BeginGame()
+        private void GrantOfflineIncome(int offlineSeconds)
+        {
+            var income = new OfflineIncome(_designData.OfflineIncome, offlineSeconds, _economy.IncomePerSecond);
+
+            // 처음 접속한 계정이 시작하자마자 저장하지 않게 한다 (OfflineIncome EC-001).
+            if (income.Money <= 0d)
+            {
+                return;
+            }
+
+            _economy.Earn(income.Money);
+            _autoSave.RequestImmediateSave();
+
+            // 팝업은 결과만 알린다. 닫지 않고 나가도 받은 돈은 그대로다 (OfflineIncome ADR-001).
+            if (income.ShouldAnnounce)
+            {
+                _offlineIncomePopup.Show(income, _designData.OfflineIncome.MaxHours);
+            }
+        }
+
+        private void BeginGame(int offlineSeconds)
         {
             _mapView.Bind(_world, _expansion, _facilities, _placement);
             _cameraRig.ResetView();
@@ -235,6 +260,9 @@ namespace Hexpanse.Game.Map
             _pointerInput.enabled = true;
             _loadScreen.Hide();
 
+            // 저장된 상태의 수입으로 계산하도록 확장보다 먼저 지급한다 (OfflineIncome FR-004).
+            GrantOfflineIncome(offlineSeconds);
+
             // 화면과 저장이 획득 알림을 받을 수 있게 된 뒤에 요청한다 (AutoExpand ADR-001).
             _autoExpansion.ExpandWhileReady();
         }
@@ -242,10 +270,12 @@ namespace Hexpanse.Game.Map
         private async UniTaskVoid LoadAndBeginAsync(CancellationToken cancellationToken)
         {
             PlayerSaveData saveData;
+            int offlineSeconds;
             if (AuthServices.IsLoginSkipped)
             {
                 _designData = CreateDevDesignData();
                 saveData = CreateDevSaveData();
+                offlineSeconds = _savedOfflineSeconds;
             }
             else
             {
@@ -278,6 +308,7 @@ namespace Hexpanse.Game.Map
                 }
 
                 saveData = result.SaveData;
+                offlineSeconds = result.OfflineSeconds;
             }
 
             if (!TryRestore(saveData))
@@ -286,7 +317,7 @@ namespace Hexpanse.Game.Map
                 return;
             }
 
-            BeginGame();
+            BeginGame(offlineSeconds);
         }
 
         private void BeginLoading()

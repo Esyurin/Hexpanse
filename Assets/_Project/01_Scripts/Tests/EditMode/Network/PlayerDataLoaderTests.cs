@@ -11,7 +11,7 @@ namespace Hexpanse.Tests.EditMode.Network
     {
         private const string PlayerPath = "/player";
         private const string ValidBody =
-            "{\"data\":{\"save_version\":1,\"population\":1,\"money\":2,\"map\":{\"seed\":7,\"radius\":4},\"owned_tiles\":[{\"q\":0,\"r\":0}],\"resources\":[],\"facilities\":[],\"settings\":{\"auto_expand\":false,\"auto_place\":false}}}";
+            "{\"data\":{\"save_version\":1,\"population\":1,\"money\":2,\"map\":{\"seed\":7,\"radius\":4},\"owned_tiles\":[{\"q\":0,\"r\":0}],\"resources\":[],\"facilities\":[],\"settings\":{\"auto_expand\":false,\"auto_place\":false}},\"offline_seconds\":10}";
 
         private FakeServerTransport _transport;
         private AuthSession _session;
@@ -48,6 +48,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
             Assert.That(result.Status, Is.EqualTo(PlayerLoadStatus.Loaded));
             Assert.That(result.SaveData.Seed, Is.EqualTo(7));
+            Assert.That(result.OfflineSeconds, Is.EqualTo(10));
             Assert.That(_transport.AccessTokens.Last(), Is.EqualTo("access-1"));
             Assert.That(CountPlayerRequests(), Is.EqualTo(1));
         }
@@ -127,6 +128,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
             Assert.That(result.Status, Is.EqualTo(expected));
             Assert.That(result.SaveData, Is.Null);
+            Assert.That(result.OfflineSeconds, Is.Zero);
             Assert.That(CountPlayerRequests(), Is.EqualTo(1));
         }
 

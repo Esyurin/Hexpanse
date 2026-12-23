@@ -20,6 +20,8 @@ namespace Hexpanse.Network
         private const string IncomePerPopulationKey = "income_per_population";
         private const string ExpansionBaseKey = "expansion_population_base";
         private const string ExpansionExponentKey = "expansion_population_exponent";
+        private const string OfflineMaxHoursKey = "offline_max_hours";
+        private const string OfflineEfficiencyKey = "offline_efficiency";
 
         private static double GetConstant(IReadOnlyDictionary<string, double> valueByKey, string key)
         {
@@ -89,7 +91,8 @@ namespace Hexpanse.Network
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
-                CreateFacilityConfig(tables.Facilities));
+                CreateFacilityConfig(tables.Facilities),
+                new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)));
         }
 
         /// <summary>응답을 읽는다. 쓸 수 없으면 예외 없이 false와 이유를 돌려준다.</summary>
