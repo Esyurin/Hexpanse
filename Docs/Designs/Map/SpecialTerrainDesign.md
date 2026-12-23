@@ -42,7 +42,7 @@
 | [`Assets/_Project/01_Scripts/Network/DesignDataDtos.cs`](../../../Assets/_Project/01_Scripts/Network/DesignDataDtos.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Network/DesignDataParser.cs`](../../../Assets/_Project/01_Scripts/Network/DesignDataParser.cs) | 수정 |
 
-`HexTile` 프리팹에 산이나 강을 그리는 `Terrain` 자식을 두고, 머티리얼 `TerrainRock`, `TerrainSnow`, `TerrainWater`를 추가한다.
+`HexTile` 프리팹에 산이나 강을 그리는 `Terrain` 자식을 두고, 머티리얼 `TerrainRock`, `TerrainSnow`, `TerrainWater`와 셰이더 `03_Art/Shaders/River.shader`를 추가한다. 강의 폭, 색, 흐르는 속도는 `TerrainWater`에서 바꾼다.
 
 서버 저장소는 `facilities.terrain_bonus` 열과 `constants` 두 줄을 추가한다. **서버의 기획 데이터를 새 클라이언트보다 먼저 배포한다.** 지형의 두 상수를 바꾸면 이미 만든 지도의 지형이 달라지므로 심사가 시작된 뒤에는 바꾸지 않는다.
 
@@ -51,7 +51,7 @@
 1. `HexWorld.GetTerrain`이 시드, 기획 데이터, 좌표로 지형을 구한다(`TerrainGenerator.GetTerrain`). 수도는 언제나 평지다.
 2. 지형은 격자의 꼭짓점마다 해시로 정한 값을 부드럽게 이은 노이즈로 정한다. 강은 노이즈가 0.5에 가까운 띠라서 이어지고, 산은 기준값보다 높은 곳이라서 뭉친다. 자원과 다른 해시 솔트를 쓴다.
 3. `NationFacilities`가 농장과 광산의 효과와 생산에 지형 보너스를 더한다. 배치 미리보기도 같은 계산을 쓴다.
-4. `HexMapView`가 타일을 만들 때 지형을 얹는다. 강은 이웃한 강의 방향마다 물길을 이은 메시를 쓰고, 같은 모양은 함께 쓴다(`TerrainMeshes.GetRiver`).
+4. `HexMapView`가 타일을 만들 때 지형을 얹는다. 강은 타일 윗면을 덮는 메시에 이웃한 강의 방향을 담고, 같은 모양은 함께 쓴다(`TerrainMeshes.GetRiver`). 물길은 `Hexpanse/River` 셰이더가 그린다. 이어진 방향에서 물가까지의 거리를 구해 모래 둑, 둑의 벽, 거품, 깊이에 따른 색을 칠하고, 물결은 월드 좌표를 써서 이웃 타일과 이어 흐르게 한다. 텍스처는 쓰지 않는다.
 5. 산은 자원의 글자를 가리고 보너스도 없으므로 자원 타일에는 그리지 않는다. 강은 끊겨 보이지 않게 자원 타일에도 그린다.
 
 ## 4. 검증
