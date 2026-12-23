@@ -69,6 +69,16 @@ RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
 INFLUENCE_CLAIM_SECONDS = 60   # 이웃 6칸이 모두 내 타일일 때 영향도가 100%가 되는 시간
 INFLUENCE_GROWTH_BASE = 60 ** (1 / 5)  # 이웃한 내 타일이 1칸 줄 때마다 시간이 늘어나는 배수. 1칸이면 60분이 걸린다
+INFLUENCE_MAX = 6              # 이보다 많이 받아도 더 빨라지지 않는다
+INFLUENCE_PER_TILE = 1.0       # 타일의 기본 영향력
+INFLUENCE_FACILITY_BONUS = 0.5 # 시설이 있는 타일에 더하는 영향력
+INFLUENCE_CAPITAL_LEVEL_BONUS = 0.05  # 수도 레벨마다 모든 내 타일에 더하는 영향력
+INFLUENCE_CAPITAL_BONUS_MAX = 0.5
+RIVAL_COUNT = 2
+RIVAL_DISTANCE = 8             # 내 수도에서 다른 국가의 수도까지의 거리
+RIVAL_CLAIM_SECONDS = 30       # 다른 국가가 타일 하나를 얻는 간격
+RIVAL_MAX_TILES = 90
+RIVAL_INFLUENCE_PER_TILE = 1.2
 RESOURCE_SHARE = [0.15, 0.08, 0.03]  # 나무, 돌, 금 평균 등장 비율
 
 # ---- 인접 보너스 근사 (자원·시설 설계서) ----
@@ -89,40 +99,100 @@ TARGET_TILES = {60: 4, 300: 15, 900: 60, 1800: 125}
 DIRECTIONS = ((1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1))
 
 
-def add_tile(tiles, frontier, coord):
-    """타일을 영토에 넣고, 이웃한 빈 타일이 받는 영향력을 늘린다."""
-    tiles.add(coord)
-    frontier.pop(coord, None)
-    for dq, dr in DIRECTIONS:
-        near = (coord[0] + dq, coord[1] + dr)
-        if near not in tiles:
-            state = frontier.setdefault(near, [0, 0.0])  # [이웃한 내 타일 수, 영향도]
-            state[0] += 1
+def neighbors(coord):
+    return [(coord[0] + dq, coord[1] + dr) for dq, dr in DIRECTIONS]
 
 
-def advance_influence(frontier, seconds=1):
-    """영향도를 올리고 100%가 된 타일을 돌려준다."""
-    ready = []
-    for coord, state in frontier.items():
-        state[1] += seconds / (INFLUENCE_CLAIM_SECONDS * INFLUENCE_GROWTH_BASE ** (6 - state[0]))
-        if state[1] >= 1:
-            ready.append(coord)
-    return ready
+def distance(a, b):
+    dq, dr = a[0] - b[0], a[1] - b[1]
+    return max(abs(dq), abs(dr), abs(dq + dr))
+
+
+class Nations:
+    """내 영토와 다른 국가의 영토, 타일마다 쌓인 영향도."""
+
+    def __init__(self, rng, rival_count):
+        self.rng = rng
+        self.mine = {(0, 0)}
+        self.facility_tiles = set()
+        self.capital_bonus = 0.0
+        self.progress = {}
+        self.capitals = [(RIVAL_DISTANCE, -RIVAL_DISTANCE // 2), (-RIVAL_DISTANCE, RIVAL_DISTANCE // 2)][:rival_count]
+        self.rivals = [{capital} for capital in self.capitals]
+        self.gained = self.captured = self.lost = 0
+
+    def influence(self, coord):
+        return INFLUENCE_PER_TILE + self.capital_bonus + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
+
+    def is_rival(self, coord):
+        return any(coord in tiles for tiles in self.rivals)
+
+    def expandable(self):
+        near = {n for coord in self.mine for n in neighbors(coord)}
+        return sorted(n for n in near if n not in self.mine and not self.is_rival(n))
+
+    def grow_rivals(self, second):
+        if (second + 1) % RIVAL_CLAIM_SECONDS != 0:
+            return
+        for tiles in self.rivals:
+            if len(tiles) >= RIVAL_MAX_TILES:
+                continue
+            near = {n for coord in tiles for n in neighbors(coord) if n not in self.mine and not self.is_rival(n)}
+            count = {n: sum(x in tiles for x in neighbors(n)) for n in near}
+            options = sorted(n for n in near if count[n] > sum(x in self.mine for x in neighbors(n)))
+            compact = [n for n in options if count[n] >= 2] or options
+            if compact:
+                tiles.add(self.rng.choice(compact))
+
+    def advance(self):
+        """1초 동안 영향도를 바꾸고 100%가 된 타일의 주인을 바꾼다."""
+        done = []
+        for coord in {n for tile in self.mine for n in neighbors(tile)} | self.mine:
+            near = neighbors(coord)
+            my_sum = sum(self.influence(n) for n in near if n in self.mine)
+            rival_sums = [RIVAL_INFLUENCE_PER_TILE * sum(n in tiles for n in near) for tiles in self.rivals]
+            strongest = max(rival_sums, default=0)
+            owner = next((i for i, tiles in enumerate(self.rivals) if coord in tiles), None)
+            if coord in self.mine:
+                net = strongest - my_sum - self.influence(coord) if coord != (0, 0) else -1
+                if net <= 0 and coord not in self.progress:
+                    continue
+            elif owner is not None:
+                net = my_sum - rival_sums[owner] - RIVAL_INFLUENCE_PER_TILE if coord not in self.capitals else -1
+            else:
+                net = my_sum - strongest
+                if net <= 0:
+                    continue
+            rate = 1 / (INFLUENCE_CLAIM_SECONDS * INFLUENCE_GROWTH_BASE ** (6 - min(abs(net), INFLUENCE_MAX)))
+            value = max(0, self.progress.get(coord, 0) + (rate if net > 0 else -rate))
+            self.progress[coord] = value
+            if value >= 1:
+                done.append((coord, owner, rival_sums))
+        for coord, owner, rival_sums in done:
+            self.progress.pop(coord)
+            if coord in self.mine:
+                self.mine.discard(coord)
+                self.facility_tiles.discard(coord)
+                self.rivals[rival_sums.index(max(rival_sums))].add(coord)
+                self.lost += 1
+                continue
+            self.mine.add(coord)
+            self.gained += 1
+            if owner is not None:
+                self.rivals[owner].discard(coord)
+                self.captured += 1
 
 
 def expansion_threshold(owned):
     return EXPANSION_BASE * owned ** EXPANSION_POW
 
 
-def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800):
+def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800, rival_count=RIVAL_COUNT):
     rng = random.Random(seed)
     population = 0.0
     money = 0.0
     owned = 1  # 수도
-    tiles = set()
-    frontier = {}
-    add_tile(tiles, frontier, (0, 0))
-    by_influence = 0
+    nations = Nations(random.Random(seed + 1000), rival_count)
     facilities = {key: 0 for key in FACILITY_BASE_COST}
     resources = []  # [등급, 단계]
     materials = {name: 0.0 for name in MATERIAL_OF.values()}
@@ -170,15 +240,15 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         income_per_second = (population * MONEY_PER_POP + resource_income) * money_mult
         money += income_per_second
 
-        claimed = advance_influence(frontier)
-        by_influence += len(claimed)
-        for coord in claimed:
-            add_tile(tiles, frontier, coord)
-        while population >= expansion_threshold(len(tiles)):
+        nations.capital_bonus = min(INFLUENCE_CAPITAL_LEVEL_BONUS * (capital_level - 1), INFLUENCE_CAPITAL_BONUS_MAX)
+        nations.grow_rivals(second)
+        nations.advance()
+        while population >= expansion_threshold(len(nations.mine)):
             # 자동 확장과 같이 얻을 수 있는 타일에서 아무거나 고른다
-            add_tile(tiles, frontier, rng.choice(sorted(frontier)))
+            nations.mine.add(rng.choice(nations.expandable()))
 
-        while owned < len(tiles):
+        # 빼앗긴 타일의 시설과 자원은 빼지 않는다. 빼앗기는 타일이 적어 결과가 거의 같다
+        while owned < len(nations.mine):
             owned += 1
             roll = rng.random()
             accumulated = 0.0
@@ -225,14 +295,20 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                 for name, amount in MATERIAL_COST[target].items():
                     materials[name] -= amount * FACILITY_COST_RATE ** facilities[target]
                 facilities[target] += 1
+                free = sorted(nations.mine - nations.facility_tiles - {(0, 0)})
+                if free:
+                    nations.facility_tiles.add(rng.choice(free))
             else:
                 firsts.setdefault("develop", second)
                 resources[target][1] += 1
 
         if second + 1 in CHECKPOINTS:
             snapshots[second + 1] = {
-                "tiles": owned,
-                "influence": by_influence,
+                "tiles": len(nations.mine),
+                "influence": nations.gained,
+                "captured": nations.captured,
+                "lost": nations.lost,
+                "rivals": [len(tiles) for tiles in nations.rivals],
                 "population": int(population),
                 "income": int(income_per_second),
                 "capital": capital_level,
@@ -256,6 +332,7 @@ def main():
             print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 60 / 125), "
                   f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
             print(f"    영향력으로 얻은 타일 {' / '.join(str(snapshots[t]['influence']) for t in CHECKPOINTS)}")
+            print(f"    다른 국가: 타일 {last['rivals']}, 내가 빼앗은 타일 {last['captured']}, 빼앗긴 타일 {last['lost']}")
             print(f"    30분 자원 {last['materials']}, 시설 {last['facilities']}")
 
 
