@@ -38,6 +38,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
         [SerializeField] private FacilityPreviewView _facilityPreview;
+        [SerializeField] private FacilityTooltipView _facilityTooltip;
+        [SerializeField] private PopulationClickView _populationClick;
         [SerializeField] private AutoExpandToggle _autoExpandToggle;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
@@ -196,6 +198,7 @@ namespace Hexpanse.Game.Map
             // 획득보다 먼저 처리해야 획득한 그 클릭으로 인구가 늘지 않는다 (Economy EC-001).
             if (_economy.TryClickTile(coord))
             {
+                _populationClick.ShowGain(_economy.PopulationPerClick);
                 return;
             }
 
@@ -252,6 +255,8 @@ namespace Hexpanse.Game.Map
             _autoPlaceToggle.Bind(_placement);
             _autoExpandToggle.Bind(_autoExpansion);
             _facilityPreview.Bind(_facilities, _placement);
+            _facilityTooltip.Bind(_facilities, _placement);
+            _populationClick.Bind(_world);
             _world.RingAdded += OnRingAdded;
             _pointerInput.TileClicked += OnTileClicked;
 

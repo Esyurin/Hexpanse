@@ -23,6 +23,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _expandableMaterial;
         [SerializeField] private Material _ownedMaterial;
         [SerializeField] private Material _placeableMaterial;
+        [SerializeField] private Material _sameFacilityMaterial;
 
         [Header("Icons")]
         [SerializeField] private Transform _cameraTransform;
@@ -42,6 +43,7 @@ namespace Hexpanse.Game.Map
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private Mesh _tileMesh;
+        private FacilityKind? _highlightedFacilityKind;
 
         public float TileSize => _tileSize;
 
@@ -64,7 +66,7 @@ namespace Hexpanse.Game.Map
 
             expansion.ClaimableTilesChanged += RefreshHighlights;
             placement.Changed += RefreshHighlights;
-            facilities.FacilityPlaced += RefreshIcon;
+            facilities.FacilityPlaced += OnFacilityPlaced;
             world.TileClaimed += OnTileClaimed;
             world.RingAdded += OnRingAdded;
         }
@@ -72,6 +74,21 @@ namespace Hexpanse.Game.Map
         public HexTileView GetTileView(HexCoord coord)
         {
             return _tiles[coord];
+        }
+
+        /// <summary>그 종류의 시설이 있는 타일을 강조한다. null이면 강조를 끈다.</summary>
+        public void HighlightFacilities(FacilityKind? kind)
+        {
+            if (kind == _highlightedFacilityKind)
+            {
+                return;
+            }
+
+            _highlightedFacilityKind = kind;
+            foreach (PlacedFacility facility in _facilities.GetPlacedFacilities())
+            {
+                RefreshBaseMaterial(facility.Coord);
+            }
         }
 
         // 광선이 가리키는 타일 윗면의 좌표를 구한다. 지도 밖이면 false를 돌려준다 (ADR-002).
@@ -104,9 +121,11 @@ namespace Hexpanse.Game.Map
             _tiles[coord].SetBaseMaterial(GetBaseMaterial(coord));
         }
 
-        private void RefreshIcon(HexCoord coord)
+        // 버튼에 마우스를 둔 채 자동으로 놓으면 새 시설의 타일도 강조해야 한다.
+        private void OnFacilityPlaced(HexCoord coord)
         {
             _tiles[coord].SetIcon(GetIcon(coord));
+            RefreshBaseMaterial(coord);
         }
 
         // 배치 모드에서는 놓을 수 있는 타일만, 평소에는 지금 얻을 수 있는 타일만 강조한다 (Facility Spec 5.3).
@@ -154,6 +173,13 @@ namespace Hexpanse.Game.Map
             bool isHighlighted = _highlighted.Contains(coord);
             if (_world.IsOwned(coord))
             {
+                if (_highlightedFacilityKind.HasValue
+                    && _facilities.TryGetFacility(coord, out FacilityKind kind)
+                    && kind == _highlightedFacilityKind)
+                {
+                    return _sameFacilityMaterial;
+                }
+
                 return isHighlighted ? _placeableMaterial : _ownedMaterial;
             }
 
@@ -197,7 +223,7 @@ namespace Hexpanse.Game.Map
             {
                 _expansion.ClaimableTilesChanged -= RefreshHighlights;
                 _placement.Changed -= RefreshHighlights;
-                _facilities.FacilityPlaced -= RefreshIcon;
+                _facilities.FacilityPlaced -= OnFacilityPlaced;
                 _world.TileClaimed -= OnTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }

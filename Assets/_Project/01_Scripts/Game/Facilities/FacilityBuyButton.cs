@@ -4,6 +4,7 @@ using Hexpanse.Domain.Map;
 using Hexpanse.Game.Economy;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Hexpanse.Game.Facilities
@@ -13,7 +14,7 @@ namespace Hexpanse.Game.Facilities
     /// 비용과 살 수 있는지는 도메인 조회만 쓴다.
     /// </summary>
     [RequireComponent(typeof(Button))]
-    public sealed class FacilityBuyButton : MonoBehaviour
+    public sealed class FacilityBuyButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private FacilityKind _kind;
         [SerializeField] private TMP_Text _label;
@@ -26,6 +27,21 @@ namespace Hexpanse.Game.Facilities
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private EconomyTicker _economyTicker;
+
+        public FacilityKind Kind => _kind;
+
+        /// <summary>마우스가 버튼 위에 있는지. 누를 수 없는 버튼에서도 참이 된다.</summary>
+        public bool IsHovered { get; private set; }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            IsHovered = true;
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            IsHovered = false;
+        }
 
         public void Bind(
             HexWorld world, NationEconomy economy, NationFacilities facilities, FacilityPlacement placement, EconomyTicker economyTicker)
