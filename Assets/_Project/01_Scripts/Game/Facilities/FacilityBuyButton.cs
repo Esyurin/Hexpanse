@@ -17,6 +17,8 @@ namespace Hexpanse.Game.Facilities
     {
         [SerializeField] private FacilityKind _kind;
         [SerializeField] private TMP_Text _label;
+        [SerializeField] private Color _purchasableLabelColor = Color.white;
+        [SerializeField] private Color _unavailableLabelColor = Color.white;
 
         private Button _button;
         private HexWorld _world;
@@ -56,7 +58,9 @@ namespace Hexpanse.Game.Facilities
 
         private void RefreshInteractable()
         {
-            _button.interactable = _facilities.CanPurchase(_kind);
+            bool canPurchase = _facilities.CanPurchase(_kind);
+            _button.interactable = canPurchase;
+            _label.color = canPurchase ? _purchasableLabelColor : _unavailableLabelColor;
         }
 
         private void RefreshLabel()
