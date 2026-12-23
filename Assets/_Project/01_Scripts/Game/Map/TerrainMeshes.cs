@@ -10,12 +10,9 @@ namespace Hexpanse.Game.Map
     public sealed class TerrainMeshes
     {
         private const int PeakSideCount = 6;
-        private const int LakeSideCount = 12;
 
         // 윗면과 같은 높이에서 깜빡이지 않게 띄운다.
         private const float WaterOffset = 0.012f;
-        private const float WaterHalfWidth = 0.2f;
-        private const float LakeRadius = 0.36f;
 
         // 눈이 덮이기 시작하는 높이의 비율.
         private const float SnowLine = 0.62f;
@@ -109,33 +106,31 @@ namespace Hexpanse.Game.Map
             return mesh;
         }
 
+        // 타일 윗면을 덮는 육각형. 물길의 모양은 이어진 방향을 받은 River 셰이더가 그린다.
         private Mesh CreateRiver(int mask)
         {
+            float size = _tileSize * _tileDrawScale;
             var vertices = new List<Vector3>();
+            var shapes = new List<Vector3>();
             var triangles = new List<int>();
             Vector3 center = Vector3.up * (_tileHeight + WaterOffset);
-            float centerRadius = (mask == 0 ? LakeRadius : WaterHalfWidth) * _tileSize;
-            for (int side = 0; side < LakeSideCount; side++)
+            Quaternion toCorner = Quaternion.Euler(0f, 30f, 0f);
+            for (int side = 0; side < HexCoord.DirectionCount; side++)
             {
-                AddTriangle(vertices, triangles, center, center + GetRim(side, LakeSideCount, centerRadius), center + GetRim(side + 1, LakeSideCount, centerRadius));
+                AddTriangle(
+                    vertices, triangles, center,
+                    center + toCorner * GetRim(side, HexCoord.DirectionCount, size),
+                    center + toCorner * GetRim(side + 1, HexCoord.DirectionCount, size));
             }
 
-            for (int direction = 0; direction < HexCoord.DirectionCount; direction++)
+            foreach (Vector3 vertex in vertices)
             {
-                if ((mask & (1 << direction)) == 0)
-                {
-                    continue;
-                }
-
-                // 타일 사이의 틈을 넘지 않게 그려진 변까지만 잇는다.
-                Vector3 toEdge = HexLayout.ToWorld(HexCoord.Direction(direction), _tileSize) * (0.5f * _tileDrawScale);
-                Vector3 side = Vector3.Cross(Vector3.up, toEdge).normalized * (WaterHalfWidth * _tileSize);
-                AddTriangle(vertices, triangles, center - side, center - side + toEdge, center + side + toEdge);
-                AddTriangle(vertices, triangles, center - side, center + side + toEdge, center + side);
+                shapes.Add(new Vector3(mask, vertex.x / _tileSize, vertex.z / _tileSize));
             }
 
             var mesh = new Mesh { name = $"River {mask}" };
             mesh.SetVertices(vertices);
+            mesh.SetUVs(0, shapes);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
