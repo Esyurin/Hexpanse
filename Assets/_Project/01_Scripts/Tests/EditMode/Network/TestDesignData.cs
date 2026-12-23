@@ -1,7 +1,7 @@
 ﻿namespace Hexpanse.Tests.EditMode.Network
 {
     /// <summary>
-    /// 확정 수치가 담긴 GET /tables 응답 (DesignData Spec 5.2). 게임이 쓰지 않는 키와 테이블도 들어 있다.
+    /// 확정 수치가 담긴 GET /tables 응답 (DesignData Spec 5.2). 게임이 쓰지 않는 상수(milestone_tiles_1)도 들어 있다.
     /// </summary>
     internal static class TestDesignData
     {
@@ -12,6 +12,8 @@
                     { ""key"": ""expansion_population_base"", ""value"": 20 },
                     { ""key"": ""expansion_population_exponent"", ""value"": 1.9 },
                     { ""key"": ""income_per_population"", ""value"": 0.02 },
+                    { ""key"": ""milestone_tiles_1"", ""value"": 25 },
+                    { ""key"": ""offline_efficiency"", ""value"": 1 },
                     { ""key"": ""offline_max_hours"", ""value"": 8 },
                     { ""key"": ""population_per_click"", ""value"": 1 },
                     { ""key"": ""start_radius"", ""value"": 4 }

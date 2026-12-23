@@ -73,7 +73,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private void AssertLastSaved(double population, int tileCount)
         {
-            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{_transport.LastJsonBody}}}", out PlayerSaveData saved), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{_transport.LastJsonBody},\"offline_seconds\":0}}", out PlayerSaveData saved, out _), Is.True);
             Assert.That(saved.Population, Is.EqualTo(population));
             Assert.That(saved.OwnedTiles, Has.Count.EqualTo(tileCount));
         }

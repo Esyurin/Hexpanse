@@ -28,7 +28,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [Test]
         public void TryRead_WithValidBody_ReadsEveryValue()
         {
-            Assert.That(PlayerDataSerializer.TryRead(ValidBody, out PlayerSaveData saveData), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead(ValidBody, out PlayerSaveData saveData, out _), Is.True);
 
             Assert.That(saveData.Seed, Is.EqualTo(int.MinValue));
             Assert.That(saveData.Radius, Is.EqualTo(5));
@@ -43,12 +43,23 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(saveData.IsAutoExpandEnabled, Is.True);
         }
 
+        // OfflineIncome VS-001 S-06 / AC-003
+        [TestCase(10)]
+        [TestCase(-5)]
+        public void TryRead_WithOfflineSeconds_ReadsValueAsIs(int offlineSeconds)
+        {
+            string body = ValidBody.Replace("\"offline_seconds\":10", $"\"offline_seconds\":{offlineSeconds}");
+
+            Assert.That(PlayerDataSerializer.TryRead(body, out _, out int actual), Is.True);
+            Assert.That(actual, Is.EqualTo(offlineSeconds));
+        }
+
         [Test]
         public void TryRead_WithMaximumSeed_ReadsSeed()
         {
             string body = ValidBody.Replace("-2147483648", "2147483647");
 
-            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
             Assert.That(saveData.Seed, Is.EqualTo(int.MaxValue));
         }
 
@@ -90,6 +101,10 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("{\"seed\":-2147483648,\"radius\":5}", "null")]
         [TestCase("[{\"q\":0,\"r\":0},{\"q\":-1,\"r\":1}]", "null")]
         [TestCase("\"save_version\":1", "\"save_version\":2")]
+        [TestCase(",\"offline_seconds\":10", "")]
+        [TestCase("\"offline_seconds\":10", "\"offline_seconds\":null")]
+        [TestCase("\"offline_seconds\":10", "\"offline_seconds\":\"x\"")]
+        [TestCase("\"offline_seconds\":10", "\"offline_seconds\":[]")]
         [TestCase("-2147483648", "2147483648")]
         [TestCase("-2147483648", "99999999999999999999")]
         public void TryRead_WithBrokenField_ReturnsFalse(string original, string replacement)
@@ -122,7 +137,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
             string json = PlayerDataSerializer.Write(saveData);
 
-            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json}}}", out PlayerSaveData loaded), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json},\"offline_seconds\":0}}", out PlayerSaveData loaded, out _), Is.True);
             Assert.That(loaded.IsAutoPlaceEnabled, Is.EqualTo(isAutoPlaceEnabled));
             Assert.That(loaded.IsAutoExpandEnabled, Is.EqualTo(isAutoExpandEnabled));
         }
@@ -165,7 +180,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(development.TryDevelop(new HexCoord(2, 0)), Is.True);
             string json = PlayerDataSerializer.Write(captured);
 
-            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json}}}", out PlayerSaveData loaded), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json},\"offline_seconds\":0}}", out PlayerSaveData loaded, out _), Is.True);
             HexWorld restored = HexWorld.Restore(loaded.Seed, loaded.Radius, loaded.OwnedTiles, config);
             Assert.That(restored.Seed, Is.EqualTo(77));
             Assert.That(restored.Radius, Is.EqualTo(5).And.EqualTo(world.Radius));
@@ -187,7 +202,7 @@ namespace Hexpanse.Tests.EditMode.Network
         {
             string body = ValidBody.Replace("[{\"q\":-1,\"r\":1,\"level\":2}]", "[]");
 
-            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
             Assert.That(saveData.DevelopedTiles, Is.Empty);
         }
 
@@ -216,7 +231,7 @@ namespace Hexpanse.Tests.EditMode.Network
                 CreateAutoExpansion(world, economy, true));
             string json = PlayerDataSerializer.Write(captured);
 
-            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json}}}", out PlayerSaveData loaded), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead($"{{\"data\":{json},\"offline_seconds\":0}}", out PlayerSaveData loaded, out _), Is.True);
             HexWorld restoredWorld = HexWorld.Restore(loaded.Seed, loaded.Radius, loaded.OwnedTiles, TestMapConfigs.Default());
             var restoredEconomy = new NationEconomy(restoredWorld, new EconomyConfig(1d, 0.02d), loaded.Population, loaded.Money);
             var restoredDevelopment = new ResourceDevelopment(restoredWorld, restoredEconomy, TestDevelopmentConfigs.Default(), loaded.DevelopedTiles);
@@ -248,13 +263,13 @@ namespace Hexpanse.Tests.EditMode.Network
         {
             string body = ValidBody.Replace("[{\"type\":\"mine\",\"q\":3,\"r\":-2}]", "[]");
 
-            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData), Is.True);
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
             Assert.That(saveData.PlacedFacilities, Is.Empty);
         }
 
         private static void AssertRejected(string body)
         {
-            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData), Is.False);
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.False);
             Assert.That(saveData, Is.Null);
         }
     }

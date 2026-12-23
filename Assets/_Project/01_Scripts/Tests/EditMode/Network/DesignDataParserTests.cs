@@ -61,6 +61,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
+            Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
             {
                 ResourceLevel actual = data.Development.GetLevel(expected.Tier, expected.Level);
@@ -183,6 +185,8 @@ namespace Hexpanse.Tests.EditMode.Network
             GetConstant(tables, "income_per_population")["value"] = 1;
             GetConstant(tables, "expansion_population_base")["value"] = 6;
             GetConstant(tables, "expansion_population_exponent")["value"] = 1.5;
+            GetConstant(tables, "offline_max_hours")["value"] = 12;
+            GetConstant(tables, "offline_efficiency")["value"] = 0.5;
             tables["resource_spawns"] = JArray.Parse("[{\"min_ring\":2,\"max_ring\":null,\"tier\":3,\"chance\":0.4,\"guaranteed\":2}]");
 
             GameDesignData data = Read(ToBody(tables));
@@ -194,6 +198,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(1d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(6d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.5d));
+            Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(12d));
+            Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(0.5d));
         }
 
         [TestCase("")]
@@ -211,6 +217,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("income_per_population")]
         [TestCase("expansion_population_base")]
         [TestCase("expansion_population_exponent")]
+        [TestCase("offline_max_hours")]
+        [TestCase("offline_efficiency")]
         public void TryRead_WithoutUsedConstant_ReturnsError(string key)
         {
             AssertRejected(tables => GetConstant(tables, key).Remove());
@@ -274,6 +282,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("income_per_population", -1)]
         [TestCase("expansion_population_base", 0)]
         [TestCase("expansion_population_exponent", -1)]
+        [TestCase("offline_max_hours", -1)]
+        [TestCase("offline_efficiency", -1)]
         public void TryRead_WithInvalidConstant_ReturnsError(string key, double value)
         {
             AssertRejected(tables => GetConstant(tables, key)["value"] = value);
