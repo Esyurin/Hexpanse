@@ -31258,6 +31258,7 @@ GameObject:
   - component: {fileID: 1575495932}
   - component: {fileID: 1575495933}
   - component: {fileID: 1575495934}
+  - component: {fileID: 1575495935}
   m_Layer: 0
   m_Name: Map
   m_TagString: Untagged
@@ -31417,12 +31418,39 @@ MonoBehaviour:
   _capitalBaseCost: 150
   _capitalCostRate: 2.5
   _capitalPopulationBonus: 0.1
-  _capitalIronStartLevel: 5
-  _capitalIronBaseCost: 30
-  _capitalIronCostRate: 2
-  _capitalKnowledgeStartLevel: 9
-  _capitalKnowledgeBaseCost: 60
-  _capitalKnowledgeCostRate: 2
+  _capitalMaterialCosts:
+  - _kind: 0
+    _startLevel: 2
+    _baseCost: 20
+    _costRate: 2
+  - _kind: 2
+    _startLevel: 3
+    _baseCost: 20
+    _costRate: 2
+  - _kind: 3
+    _startLevel: 4
+    _baseCost: 30
+    _costRate: 2
+  - _kind: 1
+    _startLevel: 5
+    _baseCost: 30
+    _costRate: 2
+  - _kind: 4
+    _startLevel: 6
+    _baseCost: 60
+    _costRate: 2
+  - _kind: 5
+    _startLevel: 7
+    _baseCost: 90
+    _costRate: 2
+  - _kind: 6
+    _startLevel: 8
+    _baseCost: 120
+    _costRate: 2
+  - _kind: 7
+    _startLevel: 9
+    _baseCost: 60
+    _costRate: 2
   _facilityRefundRate: 0.5
   _facilitySettings:
   - _kind: 0
@@ -31716,6 +31744,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc45a26fbdbb1fc4e88757b6eec0a437, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Map.TileBatchRenderer
+--- !u!114 &1575495935
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575495927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab15b01dfd47154d938dcc68f827361, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexpanse.Game::Hexpanse.Game.Map.TileHoverView
+  _mapView: {fileID: 1575495929}
+  _pointerInput: {fileID: 330585549}
+  _hoverHeight: 0.15
+  _riseSeconds: 0.1
 --- !u!1 &1576022645
 GameObject:
   m_ObjectHideFlags: 0

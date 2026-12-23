@@ -53,9 +53,10 @@ namespace Hexpanse.Game.Development
                 return;
             }
 
-            // 카메라는 회전하지 않으므로 만들 때 한 번만 맞춘다.
-            Vector3 position = HexLayout.ToWorld(coord, _mapView.TileSize) + _labelOffset;
-            TMP_Text label = Instantiate(_labelPrefab, position, _cameraTransform.rotation, transform);
+            // 타일이 떠오르면 함께 움직이도록 타일 밑에 둔다. 카메라는 회전하지 않으므로 만들 때 한 번만 맞춘다.
+            TMP_Text label = Instantiate(_labelPrefab, _mapView.GetTileView(coord).transform);
+            label.transform.localPosition = _labelOffset;
+            label.transform.rotation = _cameraTransform.rotation;
             label.name = $"Label {coord}";
             _labelByCoord.Add(coord, label);
             RefreshLabel(coord);

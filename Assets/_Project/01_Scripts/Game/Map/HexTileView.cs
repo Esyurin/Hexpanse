@@ -25,27 +25,33 @@ namespace Hexpanse.Game.Map
         private Material _drawnBaseMaterial; // 색이 번지는 동안에는 이전 색이다.
         private Vector3 _spreadOrigin;
         private bool _isSpreading;
+        private float _lift;
+        private float _hoverLift;
 
         public HexCoord Coord { get; private set; }
 
         /// <summary>아이콘이 서는 자리와 카메라를 향한 방향.</summary>
         public Transform IconAnchor => _iconRenderer.transform;
 
-        /// <summary>타일이 제자리에서 떠 있는 높이.</summary>
+        /// <summary>연출로 떠 있는 높이. 마우스로 떠오른 높이와 더한다.</summary>
         public float Lift
         {
-            get => transform.localPosition.y;
+            get => _lift;
             set
             {
-                Vector3 position = transform.localPosition;
-                if (position.y == value)
-                {
-                    return;
-                }
+                _lift = value;
+                ApplyHeight();
+            }
+        }
 
-                position.y = value;
-                transform.localPosition = position;
-                _batches.Invalidate();
+        /// <summary>마우스를 올려 떠오른 높이.</summary>
+        public float HoverLift
+        {
+            get => _hoverLift;
+            set
+            {
+                _hoverLift = value;
+                ApplyHeight();
             }
         }
 
@@ -140,6 +146,20 @@ namespace Hexpanse.Game.Map
             spread.localPosition = _spreadOrigin * (1f - progress);
             spread.localScale = new Vector3(progress * SpreadScale, SpreadScale, progress * SpreadScale);
             _spreadRenderer.gameObject.SetActive(true);
+        }
+
+        private void ApplyHeight()
+        {
+            Vector3 position = transform.localPosition;
+            float height = _lift + _hoverLift;
+            if (position.y == height)
+            {
+                return;
+            }
+
+            position.y = height;
+            transform.localPosition = position;
+            _batches.Invalidate();
         }
 
         private void ShowBaseMaterial(Material material)

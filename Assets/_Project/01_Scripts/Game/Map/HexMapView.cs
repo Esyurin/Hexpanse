@@ -108,8 +108,9 @@ namespace Hexpanse.Game.Map
         // 광선이 가리키는 타일 윗면의 좌표를 구한다. 지도 밖이면 false를 돌려준다 (ADR-002).
         public bool TryPickTile(Ray ray, out HexCoord coord)
         {
+            // 저장 데이터를 받기 전에는 지도가 없다.
             var top = new Plane(Vector3.up, new Vector3(0f, _tileHeight, 0f));
-            if (!top.Raycast(ray, out float enter))
+            if (_world == null || !top.Raycast(ray, out float enter))
             {
                 coord = default;
                 return false;
