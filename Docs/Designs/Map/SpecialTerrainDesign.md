@@ -26,6 +26,7 @@
 | [`Assets/_Project/01_Scripts/Domain/Map/TerrainGenerator.cs`](../../../Assets/_Project/01_Scripts/Domain/Map/TerrainGenerator.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Domain/Map/TerrainKind.cs`](../../../Assets/_Project/01_Scripts/Domain/Map/TerrainKind.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Game/Map/MountainMesh.cs`](../../../Assets/_Project/01_Scripts/Game/Map/MountainMesh.cs) | 생성 |
+| [`Assets/_Project/01_Scripts/Game/Map/RiverMaterials.cs`](../../../Assets/_Project/01_Scripts/Game/Map/RiverMaterials.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Game/Map/TerrainFormat.cs`](../../../Assets/_Project/01_Scripts/Game/Map/TerrainFormat.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Game/Map/TerrainMeshes.cs`](../../../Assets/_Project/01_Scripts/Game/Map/TerrainMeshes.cs) | 생성 |
 | [`Assets/_Project/01_Scripts/Domain/Facilities/FacilityConfig.cs`](../../../Assets/_Project/01_Scripts/Domain/Facilities/FacilityConfig.cs) | 수정 |
@@ -61,7 +62,7 @@
 1. `HexWorld.GetTerrain`이 시드, 기획 데이터, 좌표로 지형을 구한다(`TerrainGenerator.GetTerrain`). 수도는 언제나 평지다.
 2. 지형은 격자의 꼭짓점마다 해시로 정한 값을 부드럽게 이은 노이즈로 정한다. 강은 노이즈가 0.5에 가까운 띠라서 이어지고, 산은 기준값보다 높은 곳이라서 뭉친다. 자원과 다른 해시 솔트를 쓴다.
 3. `NationFacilities`가 농장과 광산의 효과와 생산에 지형 보너스를 더한다. 배치 미리보기도 같은 계산을 쓴다.
-4. 타일의 육각기둥은 윗면 모서리를 깎고, 변까지의 거리를 UV에 담는다(`HexPrismMesh`). 셰이더가 이 거리로 상태 테두리를 그린다. `HexMapView`가 타일을 만들 때 지형을 얹는다. 강은 타일 윗면을 덮는 메시에 이웃한 강의 방향을 담고, 같은 모양은 함께 쓴다(`TerrainMeshes.GetRiver`). 물길은 `Hexpanse/River` 셰이더가 그린다. 이어진 방향에서 물가까지의 거리를 구해 모래 둑, 둑의 벽, 거품, 깊이에 따른 색을 칠하고, 물결은 월드 좌표를 써서 이웃 타일과 이어 흐르게 한다.
+4. 타일의 육각기둥은 윗면 모서리를 깎고, 변까지의 거리를 UV에 담는다(`HexPrismMesh`). 셰이더가 이 거리로 상태 테두리를 그린다. `HexMapView`가 타일을 만들 때 지형을 얹는다. 강은 타일 윗면을 덮는 메시에 이웃한 강의 방향을 담고, 같은 모양은 함께 쓴다(`TerrainMeshes.GetRiver`). 물길은 `Hexpanse/River` 셰이더가 그린다. 이어진 방향에서 물가까지의 거리를 구해 모래 둑, 둑의 벽, 거품, 깊이에 따른 색을 칠하고, 물결은 월드 좌표를 써서 이웃 타일과 이어 흐르게 한다. 서로 이웃한 강 타일 셋의 중심을 이은 삼각형은 물로 채워, 강이 뭉친 곳은 호수가 된다. 물이 타일의 상태 테두리를 가리므로, 타일 머티리얼마다 같은 테두리를 그리는 강 머티리얼을 만들어 쓴다(`RiverMaterials.Get`).
 5. 산의 메시는 `MountainMesh`가 세 가지 모양으로 만든다. 좌표로 모양을 골라 이웃한 산끼리는 모양이 다르다(`TerrainMeshes.GetMountain`). 산은 자원의 글자를 가리고 보너스도 없으므로 자원 타일에는 그리지 않는다. 강은 끊겨 보이지 않게 자원 타일에도 그린다.
 
 ## 4. 검증
