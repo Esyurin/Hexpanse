@@ -61,6 +61,7 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(data.Economy.IncomePerPopulation, Is.EqualTo(0.02d));
             Assert.That(data.Expansion.PopulationBase, Is.EqualTo(20d));
             Assert.That(data.Expansion.PopulationExponent, Is.EqualTo(1.9d));
+            Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
@@ -111,8 +112,8 @@ namespace Hexpanse.Tests.EditMode.Network
             foreach (FacilityStats expected in TestFacilityConfigs.DefaultStats())
             {
                 FacilityStats actual = facilities.GetStats(expected.Kind);
-                Assert.That((actual.BaseCost, actual.CostRate, actual.Effect, actual.AdjacencyBonus),
-                    Is.EqualTo((expected.BaseCost, expected.CostRate, expected.Effect, expected.AdjacencyBonus)));
+                Assert.That((actual.BaseCost, actual.CostRate, actual.Effect, actual.AdjacencyBonus, actual.UnlockLevel),
+                    Is.EqualTo((expected.BaseCost, expected.CostRate, expected.Effect, expected.AdjacencyBonus, expected.UnlockLevel)));
             }
         }
 
@@ -136,6 +137,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("cost_rate", 0.5)]
         [TestCase("effect_value", -1)]
         [TestCase("adj_value", -1)]
+        [TestCase("unlock_level", 0)]
         public void TryRead_WithInvalidFacility_ReturnsError(string field, object value)
         {
             AssertRejected(tables => tables["facilities"].Last[field] = JToken.FromObject(value));
@@ -219,6 +221,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("income_per_population")]
         [TestCase("expansion_population_base")]
         [TestCase("expansion_population_exponent")]
+        [TestCase("capital_base_cost")]
+        [TestCase("capital_cost_rate")]
+        [TestCase("capital_population_bonus")]
         [TestCase("offline_max_hours")]
         [TestCase("offline_efficiency")]
         [TestCase("milestone_tiles_1")]
@@ -253,6 +258,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("facilities", "cost_rate")]
         [TestCase("facilities", "effect_value")]
         [TestCase("facilities", "adj_value")]
+        [TestCase("facilities", "unlock_level")]
         public void TryRead_WithoutField_ReturnsError(string table, string field)
         {
             AssertRejected(tables => ((JObject)tables[table].Last).Remove(field));

@@ -1,4 +1,5 @@
 ﻿using Cysharp.Threading.Tasks;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
@@ -19,6 +20,7 @@ namespace Hexpanse.Game.PlayerData
         private HexWorld _world;
         private NationEconomy _economy;
         private ResourceDevelopment _development;
+        private NationCapital _capital;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
@@ -35,6 +37,11 @@ namespace Hexpanse.Game.PlayerData
             _saver.RequestImmediateSave();
         }
 
+        private void OnCapitalLevelChanged(int level)
+        {
+            _saver.RequestImmediateSave();
+        }
+
         private void OnSettingChanged()
         {
             _saver.MarkChanged();
@@ -46,12 +53,13 @@ namespace Hexpanse.Game.PlayerData
         }
 
         public void Bind(
-            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement,
-            AutoExpansion autoExpansion, PlayerDataSaver saver)
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
+            FacilityPlacement placement, AutoExpansion autoExpansion, PlayerDataSaver saver)
         {
             _world = world;
             _economy = economy;
             _development = development;
+            _capital = capital;
             _facilities = facilities;
             _placement = placement;
             _autoExpansion = autoExpansion;
@@ -60,6 +68,7 @@ namespace Hexpanse.Game.PlayerData
             _economy.MoneyChanged += OnAmountChanged;
             _world.TileClaimed += OnTileProgressed;
             _development.TileDeveloped += OnTileProgressed;
+            _capital.LevelChanged += OnCapitalLevelChanged;
             _facilities.FacilityPlaced += OnTileProgressed;
             _placement.AutoPlaceChanged += OnSettingChanged;
             _autoExpansion.EnabledChanged += OnSettingChanged;
@@ -97,6 +106,7 @@ namespace Hexpanse.Game.PlayerData
             _economy.MoneyChanged -= OnAmountChanged;
             _world.TileClaimed -= OnTileProgressed;
             _development.TileDeveloped -= OnTileProgressed;
+            _capital.LevelChanged -= OnCapitalLevelChanged;
             _facilities.FacilityPlaced -= OnTileProgressed;
             _placement.AutoPlaceChanged -= OnSettingChanged;
             _autoExpansion.EnabledChanged -= OnSettingChanged;

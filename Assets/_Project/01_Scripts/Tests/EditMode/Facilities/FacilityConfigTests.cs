@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using Hexpanse.Domain.Facilities;
+using Hexpanse.Domain.Map;
 using NUnit.Framework;
 
 namespace Hexpanse.Tests.EditMode.Facilities
@@ -31,24 +32,46 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0])));
         }
 
-        [TestCase((FacilityKind)4, 100d, 1.5d, 1d, 0d, "kind")]
-        [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, double.PositiveInfinity, 1.5d, 1d, 0d, "baseCost")]
-        [TestCase(FacilityKind.Farm, 100d, 0.9d, 1d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, double.NaN, 1d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, double.PositiveInfinity, 1d, 0d, "costRate")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, -1d, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.NaN, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.PositiveInfinity, 0d, "effect")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, -1d, "adjacencyBonus")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.NaN, "adjacencyBonus")]
-        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.PositiveInfinity, "adjacencyBonus")]
-        public void NewStats_WithInvalidValue_Throws(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, string paramName)
+        [TestCase((FacilityKind)4, 100d, 1.5d, 1d, 0d, 1, "kind")]
+        [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, 1, "baseCost")]
+        [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, 1, "baseCost")]
+        [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, 1, "baseCost")]
+        [TestCase(FacilityKind.Farm, double.PositiveInfinity, 1.5d, 1d, 0d, 1, "baseCost")]
+        [TestCase(FacilityKind.Farm, 100d, 0.9d, 1d, 0d, 1, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, double.NaN, 1d, 0d, 1, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, double.PositiveInfinity, 1d, 0d, 1, "costRate")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, -1d, 0d, 1, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.NaN, 0d, 1, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, double.PositiveInfinity, 0d, 1, "effect")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, -1d, 1, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.NaN, 1, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, double.PositiveInfinity, 1, "adjacencyBonus")]
+        [TestCase(FacilityKind.Farm, 100d, 1.5d, 1d, 0d, 0, "unlockLevel")]
+        public void NewStats_WithInvalidValue_Throws(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel, string paramName)
         {
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => new FacilityStats(kind, baseCost, costRate, effect, adjacencyBonus));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => new FacilityStats(kind, baseCost, costRate, effect, adjacencyBonus, unlockLevel));
             Assert.That(exception.ParamName, Is.EqualTo(paramName));
+        }
+
+        // 수도 레벨이 없던 저장 데이터는 이미 지은 시설을 모두 지을 수 있는 레벨로 시작한다.
+        [TestCase(1)]
+        [TestCase(1, FacilityKind.Farm)]
+        [TestCase(3, FacilityKind.Market, FacilityKind.Farm)]
+        [TestCase(4, FacilityKind.Farm, FacilityKind.Mine, FacilityKind.Temple)]
+        [TestCase(1, (FacilityKind)4)]
+        public void GetRequiredCapitalLevel_ReturnsHighestUnlockLevel(int expected, params FacilityKind[] kinds)
+        {
+            var placedFacilities = kinds.Select((kind, index) => new PlacedFacility(new HexCoord(index + 1, 0), kind));
+
+            Assert.That(TestFacilityConfigs.Default().GetRequiredCapitalLevel(placedFacilities), Is.EqualTo(expected));
+        }
+
+        [TestCase(2, FacilityKind.Temple)]
+        [TestCase(4, FacilityKind.Mine)]
+        [TestCase(5)]
+        public void GetUnlockedAt_ReturnsKindsOfThatLevel(int capitalLevel, params FacilityKind[] expected)
+        {
+            Assert.That(TestFacilityConfigs.Default().GetUnlockedAt(capitalLevel), Is.EquivalentTo(expected));
         }
     }
 }

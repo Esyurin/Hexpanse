@@ -13,10 +13,10 @@ namespace Hexpanse.Tests.EditMode.Facilities
         {
             return new[]
             {
-                new FacilityStats(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d),
-                new FacilityStats(FacilityKind.Temple, 200d, 1.5d, 1d, 2d),
-                new FacilityStats(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d),
-                new FacilityStats(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d),
+                new FacilityStats(FacilityKind.Farm, 100d, 1.5d, 1d, 0.25d, 1),
+                new FacilityStats(FacilityKind.Temple, 200d, 1.5d, 1d, 2d, 2),
+                new FacilityStats(FacilityKind.Market, 400d, 1.5d, 0.25d, 0.05d, 3),
+                new FacilityStats(FacilityKind.Mine, 600d, 1.5d, 0.5d, 0d, 4),
             };
         }
 

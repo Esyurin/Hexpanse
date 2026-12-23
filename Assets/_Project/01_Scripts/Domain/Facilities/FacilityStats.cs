@@ -1,4 +1,5 @@
 ﻿using System;
+using Hexpanse.Domain.Capital;
 
 namespace Hexpanse.Domain.Facilities
 {
@@ -7,7 +8,7 @@ namespace Hexpanse.Domain.Facilities
     /// </summary>
     public sealed class FacilityStats
     {
-        public FacilityStats(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus)
+        public FacilityStats(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel)
         {
             if (!Enum.IsDefined(typeof(FacilityKind), kind))
             {
@@ -39,11 +40,17 @@ namespace Hexpanse.Domain.Facilities
                 throw new ArgumentException($"{kind}의 인접 보너스는 0 이상의 유한한 수여야 한다: {adjacencyBonus}", nameof(adjacencyBonus));
             }
 
+            if (unlockLevel < NationCapital.StartLevel)
+            {
+                throw new ArgumentException($"{kind}의 해금 레벨은 {NationCapital.StartLevel} 이상이어야 한다: {unlockLevel}", nameof(unlockLevel));
+            }
+
             Kind = kind;
             BaseCost = baseCost;
             CostRate = costRate;
             Effect = effect;
             AdjacencyBonus = adjacencyBonus;
+            UnlockLevel = unlockLevel;
         }
 
         public FacilityKind Kind { get; }
@@ -54,5 +61,8 @@ namespace Hexpanse.Domain.Facilities
 
         public double Effect { get; }
         public double AdjacencyBonus { get; }
+
+        /// <summary>이 시설을 지을 수 있는 가장 낮은 수도 레벨.</summary>
+        public int UnlockLevel { get; }
     }
 }

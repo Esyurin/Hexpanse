@@ -26,6 +26,10 @@ MARKET_MULT = 0.25             # 시장 1개당 전체 돈 수입 +25%
 MINE_BONUS = 0.5               # 광산 인접 자원 수입 +50%
 FACILITY_BASE_COST = {"farm": 100, "temple": 200, "market": 400, "mine": 600}
 FACILITY_COST_RATE = 1.5
+FACILITY_UNLOCK_LEVEL = {"farm": 1, "temple": 2, "market": 3, "mine": 4}  # 필요한 수도 레벨
+CAPITAL_BASE_COST = 150        # 업그레이드 비용 = BASE × RATE^(레벨 - 1)
+CAPITAL_COST_RATE = 2.5
+CAPITAL_POP_BONUS = 0.1        # 레벨마다 클릭과 농장 인구 +10% (합산)
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
@@ -57,6 +61,7 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
     owned = 1  # 수도
     facilities = {key: 0 for key in FACILITY_BASE_COST}
     resources = []  # [등급, 단계]
+    capital_level = 1
     firsts = {}
     snapshots = {}
 
@@ -67,7 +72,8 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         click_pop = CLICK_BASE + TEMPLE_CLICK * (temples + min(temples, ADJ_TEMPLE_CAPITAL_SLOTS))
         farms = facilities["farm"]
         farm_mult = 1 + ADJ_FARM_BONUS * min(max(farms - 1, 0), ADJ_FARM_AVG_NEIGHBORS)
-        population += clicks * click_pop + FARM_POP * farms * farm_mult
+        capital_mult = 1 + CAPITAL_POP_BONUS * (capital_level - 1)
+        population += (clicks * click_pop + FARM_POP * farms * farm_mult) * capital_mult
 
         money_mult = 1 + ADJ_MARKET_MULT * facilities["market"]
         boosted = min(len(resources), facilities["mine"] * 2)
@@ -93,21 +99,23 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                     break
 
         while True:
-            options = []
+            options = [(CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None)]
             free_tiles = owned - 1 - sum(facilities.values()) - len(resources)
             if free_tiles > 0:
                 for key, base in FACILITY_BASE_COST.items():
-                    options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
+                    if capital_level >= FACILITY_UNLOCK_LEVEL[key]:
+                        options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
             for index, (tier, level) in enumerate(resources):
                 if level < 3:
                     options.append((RESOURCE_COST[tier][level], "resource", index))
-            if not options:
-                break
             cost, kind, target = min(options, key=lambda option: option[0])
             if cost > money:
                 break
             money -= cost
-            if kind == "facility":
+            if kind == "capital":
+                capital_level += 1
+                firsts.setdefault(f"capital{capital_level}", second)
+            elif kind == "facility":
                 firsts.setdefault(target, second)
                 facilities[target] += 1
             else:
@@ -119,6 +127,8 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
                 "tiles": owned,
                 "population": int(population),
                 "income": int(income_per_second),
+                "capital": capital_level,
+                "money": int(money),
             }
 
     return snapshots, firsts
@@ -134,7 +144,7 @@ def main():
             tiles = " / ".join(str(snapshots[t]["tiles"]) for t in CHECKPOINTS)
             last = snapshots[CHECKPOINTS[-1]]
             print(f"  seed {seed}: 타일 {tiles} (목표 4 / 15 / 40 / 80), "
-                  f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 첫 구매(초) {firsts}")
+                  f"30분 인구 {last['population']:,}, 수입 {last['income']:,}/초, 수도 {last['capital']}레벨, 첫 구매(초) {firsts}")
 
 
 if __name__ == "__main__":

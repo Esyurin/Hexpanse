@@ -27,15 +27,22 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(FacilityKind.Mine, 600d, "이웃한 자원 수입 +50%\n비용 600")]
         public void FormatPurchase_ShowsBaseEffectNeighborRuleAndCost(FacilityKind kind, double cost, string expected)
         {
-            Assert.That(FacilityTooltipFormat.FormatPurchase(GetStats(kind), cost), Is.EqualTo(expected));
+            Assert.That(FacilityTooltipFormat.FormatPurchase(GetStats(kind), GetStats(kind).Effect, cost), Is.EqualTo(expected));
         }
 
         [Test]
         public void FormatPurchase_FollowsConfiguredStats()
         {
-            var stats = new FacilityStats(FacilityKind.Temple, 200d, 1.5d, 3d, 2.5d);
+            var stats = new FacilityStats(FacilityKind.Temple, 200d, 1.5d, 3d, 2.5d, 2);
 
-            Assert.That(FacilityTooltipFormat.FormatPurchase(stats, 200d), Is.EqualTo("클릭 +3\n수도 옆이면 효과 2.5배\n비용 200"));
+            Assert.That(FacilityTooltipFormat.FormatPurchase(stats, 3d, 200d), Is.EqualTo("클릭 +3\n수도 옆이면 효과 2.5배\n비용 200"));
+        }
+
+        // 수도 레벨이 올라 기본 효과가 커지면 그 값을 보여 준다.
+        [Test]
+        public void FormatPurchase_ShowsGivenBaseOutput()
+        {
+            Assert.That(FacilityTooltipFormat.FormatPurchase(GetStats(FacilityKind.Farm), 1.1d, 100d), Is.EqualTo("인구 +1.1/초\n이웃한 농장마다 효과 +25%\n비용 100"));
         }
     }
 }

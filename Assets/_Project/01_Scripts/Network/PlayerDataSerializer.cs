@@ -68,7 +68,7 @@ namespace Hexpanse.Network
             }
 
             saveData = new PlayerSaveData(
-                data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, developedTiles, placedFacilities,
+                data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, data.CapitalLevel, developedTiles, placedFacilities,
                 data.Settings.AutoPlace, data.Settings.AutoExpand);
             offlineSeconds = response.OfflineSeconds;
             return true;
@@ -100,6 +100,7 @@ namespace Hexpanse.Network
                 SaveVersion = CurrentSaveVersion,
                 Population = saveData.Population,
                 Money = saveData.Money,
+                CapitalLevel = saveData.CapitalLevel,
                 Map = new PlayerMapDto { Seed = saveData.Seed, Radius = saveData.Radius },
                 OwnedTiles = ownedTiles,
                 Resources = resources,

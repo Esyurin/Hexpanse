@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
@@ -14,7 +15,7 @@ namespace Hexpanse.Network
     public sealed class PlayerSaveData
     {
         public PlayerSaveData(
-            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
+            int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
             Seed = seed;
@@ -22,6 +23,7 @@ namespace Hexpanse.Network
             OwnedTiles = ownedTiles;
             Population = population;
             Money = money;
+            CapitalLevel = capitalLevel;
             DevelopedTiles = developedTiles;
             PlacedFacilities = placedFacilities;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
@@ -33,6 +35,10 @@ namespace Hexpanse.Network
         public IReadOnlyList<HexCoord> OwnedTiles { get; }
         public double Population { get; }
         public double Money { get; }
+
+        /// <summary>수도 업그레이드가 없던 때의 저장 데이터면 null이다.</summary>
+        public int? CapitalLevel { get; }
+
         public IReadOnlyList<DevelopedTile> DevelopedTiles { get; }
         public IReadOnlyList<PlacedFacility> PlacedFacilities { get; }
         public bool IsAutoPlaceEnabled { get; }
@@ -40,11 +46,11 @@ namespace Hexpanse.Network
 
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
-            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationFacilities facilities, FacilityPlacement placement,
-            AutoExpansion autoExpansion)
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
+            FacilityPlacement placement, AutoExpansion autoExpansion)
         {
             return new PlayerSaveData(
-                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
+                world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money, capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
         }
     }

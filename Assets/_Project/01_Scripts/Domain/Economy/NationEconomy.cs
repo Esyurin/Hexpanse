@@ -11,6 +11,7 @@ namespace Hexpanse.Domain.Economy
         private readonly HexWorld _world;
         private readonly EconomyConfig _config;
         private FacilityEffects _facilityEffects;
+        private double _clickRate = 1d;
 
         public NationEconomy(HexWorld world, EconomyConfig config, double population = 0d, double money = 0d)
         {
@@ -35,8 +36,8 @@ namespace Hexpanse.Domain.Economy
         public double Population { get; private set; }
         public double Money { get; private set; }
 
-        /// <summary>클릭 한 번에 늘어나는 인구. 시설 효과를 포함한다.</summary>
-        public double PopulationPerClick => _config.PopulationPerClick + _facilityEffects.PopulationPerClick;
+        /// <summary>클릭 한 번에 늘어나는 인구. 수도 레벨과 시설 효과를 포함한다.</summary>
+        public double PopulationPerClick => (_config.PopulationPerClick * _clickRate) + _facilityEffects.PopulationPerClick;
 
         /// <summary>개발한 자원 타일의 초당 수입 합. 시설 효과는 들어 있지 않다.</summary>
         public double ResourceIncomePerSecond { get; private set; }
@@ -87,6 +88,12 @@ namespace Hexpanse.Domain.Economy
         {
             ResourceIncomePerSecond = incomePerSecond;
             IncomeChanged?.Invoke(IncomePerSecond);
+        }
+
+        // 기본 클릭당 인구에만 곱한다. 시설 효과에는 NationFacilities가 같은 배율을 곱해 넘긴다. 배율은 NationCapital만 계산해 넘긴다.
+        public void SetClickRate(double clickRate)
+        {
+            _clickRate = clickRate;
         }
 
         // 바뀌기 전의 시간을 먼저 반영(Advance)한 뒤에 불러야 한다. 효과는 NationFacilities만 계산해 넘긴다.

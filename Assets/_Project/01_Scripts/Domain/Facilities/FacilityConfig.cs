@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using Hexpanse.Domain.Capital;
 
 namespace Hexpanse.Domain.Facilities
 {
@@ -32,6 +34,23 @@ namespace Hexpanse.Domain.Facilities
         public FacilityStats GetStats(FacilityKind kind)
         {
             return _statsByKind[kind];
+        }
+
+        /// <summary>이미 지은 시설을 모두 지을 수 있는 가장 낮은 수도 레벨. 수도 레벨이 없던 저장 데이터를 복원할 때 쓴다.</summary>
+        public int GetRequiredCapitalLevel(IEnumerable<PlacedFacility> placedFacilities)
+        {
+            // 잘못된 종류는 NationFacilities가 이유와 함께 거부하므로 여기서는 건너뛴다.
+            return placedFacilities
+                .Where(facility => _statsByKind.ContainsKey(facility.Kind))
+                .Select(facility => _statsByKind[facility.Kind].UnlockLevel)
+                .DefaultIfEmpty(NationCapital.StartLevel)
+                .Max();
+        }
+
+        /// <summary>그 수도 레벨이 되면 새로 지을 수 있는 시설.</summary>
+        public IEnumerable<FacilityKind> GetUnlockedAt(int capitalLevel)
+        {
+            return _statsByKind.Values.Where(stats => stats.UnlockLevel == capitalLevel).Select(stats => stats.Kind);
         }
     }
 }

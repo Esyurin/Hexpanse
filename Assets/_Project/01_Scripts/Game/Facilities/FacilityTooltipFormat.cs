@@ -17,14 +17,14 @@ namespace Hexpanse.Game.Facilities
         }
 
         /// <summary>하나 지었을 때의 기본 효과, 인접 보너스 조건, 다음 비용.</summary>
-        public static string FormatPurchase(FacilityStats stats, double cost)
+        public static string FormatPurchase(FacilityStats stats, double baseOutput, double cost)
         {
             string costLine = $"비용 {EconomyNumberFormat.FormatAmountCeiling(cost)}";
 
             // 광산은 이웃이 있어야만 효과가 있어 기본 효과가 따로 없다 (Facility Spec 5.2).
             return stats.Kind == FacilityKind.Mine
                 ? $"{FormatNeighborRule(stats)}\n{costLine}"
-                : $"{FacilityOutputFormat.Format(stats.Kind, stats.Effect)}\n{FormatNeighborRule(stats)}\n{costLine}";
+                : $"{FacilityOutputFormat.Format(stats.Kind, baseOutput)}\n{FormatNeighborRule(stats)}\n{costLine}";
         }
 
         private static string FormatNeighborRule(FacilityStats stats)
