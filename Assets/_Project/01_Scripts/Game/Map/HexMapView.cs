@@ -27,7 +27,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _sameFacilityMaterial;
 
         [Header("Terrain Materials")]
-        [SerializeField] private Material[] _mountainMaterials; // 바위, 눈
+        [SerializeField] private Material[] _mountainMaterials;
         [SerializeField] private Material[] _riverMaterials;
 
         [Header("Icons")]
@@ -132,7 +132,7 @@ namespace Hexpanse.Game.Map
             switch (_world.GetTerrain(tile.Coord))
             {
                 case TerrainKind.Mountain when tier == ResourceTier.None:
-                    tile.SetTerrain(_terrainMeshes.GetMountain(), _mountainMaterials);
+                    tile.SetTerrain(_terrainMeshes.GetMountain(tile.Coord), _mountainMaterials);
                     break;
                 case TerrainKind.River:
                     tile.SetTerrain(_terrainMeshes.GetRiver(_world, tile.Coord), _riverMaterials);

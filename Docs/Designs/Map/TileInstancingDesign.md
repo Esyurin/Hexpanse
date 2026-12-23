@@ -15,7 +15,7 @@
 | [`Assets/_Project/01_Scripts/Game/Map/HexMapView.cs`](../../../Assets/_Project/01_Scripts/Game/Map/HexMapView.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Map/HexTileView.cs`](../../../Assets/_Project/01_Scripts/Game/Map/HexTileView.cs) | 수정 |
 
-`Map` 오브젝트에 `TileBatchRenderer`를 붙이고, `HexTile` 프리팹에서 육각기둥의 `MeshRenderer`와 `Terrain` 자식을 뺀다. 타일과 지형의 머티리얼 8개는 GPU Instancing을 켠다. 켜지 않으면 Web 빌드에서 셰이더 변형이 빠진다.
+`Map` 오브젝트에 `TileBatchRenderer`를 붙이고, `HexTile` 프리팹에서 육각기둥의 `MeshRenderer`와 `Terrain` 자식을 뺀다. 타일과 지형의 머티리얼 7개는 GPU Instancing을 켠다. 켜지 않으면 Web 빌드에서 셰이더 변형이 빠진다.
 
 ## 3. 실행 흐름
 
