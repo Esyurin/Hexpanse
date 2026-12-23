@@ -79,6 +79,13 @@ RIVAL_DISTANCE = 8             # 내 수도에서 다른 국가의 수도까지�
 RIVAL_CLAIM_SECONDS = 30       # 다른 국가가 타일 하나를 얻는 간격
 RIVAL_MAX_TILES = 90
 RIVAL_INFLUENCE_PER_TILE = 1.2
+
+# 종류마다 하나만 짓는 특수 시설: 돈, 필요한 수도 레벨, 자원, 범위 안의 내 타일마다 더하는 영향력, 범위(0이면 영토 전체)
+SPECIAL_FACILITIES = {
+    "fortress": (12000, 6, {"wood": 150, "stone": 150, "iron": 80}, 2.0, 1),
+    "lighthouse": (40000, 8, {"wood": 300, "tools": 60}, 1.0, 3),
+    "pyramid": (150000, 10, {"stone": 600, "knowledge": 100}, 0.5, 0),
+}
 RESOURCE_SHARE = [0.15, 0.08, 0.03]  # 나무, 돌, 금 평균 등장 비율
 
 # ---- 인접 보너스 근사 (자원·시설 설계서) ----
@@ -115,6 +122,7 @@ class Nations:
         self.rng = rng
         self.mine = {(0, 0)}
         self.facility_tiles = set()
+        self.specials = {}  # 특수 시설 -> 타일
         self.capital_bonus = 0.0
         self.progress = {}
         self.capitals = [(RIVAL_DISTANCE, -RIVAL_DISTANCE // 2), (-RIVAL_DISTANCE, RIVAL_DISTANCE // 2)][:rival_count]
@@ -122,7 +130,12 @@ class Nations:
         self.gained = self.captured = self.lost = 0
 
     def influence(self, coord):
-        return INFLUENCE_PER_TILE + self.capital_bonus + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
+        special = 0.0
+        for key, tile in self.specials.items():
+            _, _, _, bonus, reach = SPECIAL_FACILITIES[key]
+            if reach == 0 or distance(tile, coord) <= reach:
+                special += bonus
+        return INFLUENCE_PER_TILE + self.capital_bonus + special + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
 
     def is_rival(self, coord):
         return any(coord in tiles for tiles in self.rivals)
@@ -269,13 +282,17 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
                                               * CAPITAL_KNOWLEDGE_COST_RATE ** (capital_level - CAPITAL_KNOWLEDGE_LEVEL))
             if all(materials[name] >= amount for name, amount in capital_costs.items()):
                 options.append((CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None))
-            free_tiles = owned - 1 - sum(facilities.values()) - len(resources)
+            free_tiles = owned - 1 - sum(facilities.values()) - len(nations.specials) - len(resources)
             if free_tiles > 0:
                 for key, base in FACILITY_BASE_COST.items():
                     scale = FACILITY_COST_RATE ** facilities[key]
                     has_materials = all(materials[name] >= amount * scale for name, amount in MATERIAL_COST[key].items())
                     if capital_level >= FACILITY_UNLOCK_LEVEL[key] and has_materials:
                         options.append((base * FACILITY_COST_RATE ** facilities[key], "facility", key))
+                for key, (cost, unlock_level, costs, _, _) in SPECIAL_FACILITIES.items():
+                    has_materials = all(materials[name] >= amount for name, amount in costs.items())
+                    if key not in nations.specials and capital_level >= unlock_level and has_materials:
+                        options.append((cost, "special", key))
             for index, (tier, level) in enumerate(resources):
                 if level < 3:
                     options.append((RESOURCE_COST[tier][level], "resource", index))
@@ -298,6 +315,14 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
                 free = sorted(nations.mine - nations.facility_tiles - {(0, 0)})
                 if free:
                     nations.facility_tiles.add(rng.choice(free))
+            elif kind == "special":
+                firsts.setdefault(target, second)
+                for name, amount in SPECIAL_FACILITIES[target][2].items():
+                    materials[name] -= amount
+                # 국경에서 쓰도록 수도에서 가장 먼 빈 타일에 짓는다
+                free = sorted(nations.mine - nations.facility_tiles - {(0, 0)}, key=lambda coord: distance((0, 0), coord))
+                nations.specials[target] = free[-1]
+                nations.facility_tiles.add(free[-1])
             else:
                 firsts.setdefault("develop", second)
                 resources[target][1] += 1
