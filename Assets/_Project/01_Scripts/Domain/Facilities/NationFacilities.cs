@@ -79,6 +79,12 @@ namespace Hexpanse.Domain.Facilities
             return _config.GetUnlockedAt(capitalLevel);
         }
 
+        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 없으면 null이다.</summary>
+        public FacilityStats FindFavoringStats(TerrainKind terrain)
+        {
+            return _config.FindFavoringStats(terrain);
+        }
+
         /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
         public double GetNextCost(FacilityKind kind)
         {
@@ -133,8 +139,8 @@ namespace Hexpanse.Domain.Facilities
             FacilityStats stats = _config.GetStats(kind);
             return kind switch
             {
-                FacilityKind.Farm => stats.MaterialOutput * GetFarmNeighborRate(coord),
-                FacilityKind.Mine => stats.MaterialOutput,
+                FacilityKind.Farm => stats.MaterialOutput * GetFarmRate(coord),
+                FacilityKind.Mine => stats.MaterialOutput * (1d + GetTerrainBonus(stats, coord)),
                 _ => 0d,
             };
         }
@@ -198,15 +204,22 @@ namespace Hexpanse.Domain.Facilities
             }
         }
 
-        private double GetFarmNeighborRate(HexCoord coord)
+        private double GetTerrainBonus(FacilityStats stats, HexCoord coord)
         {
+            return _world.GetTerrain(coord) == stats.FavoredTerrain ? stats.TerrainBonus : 0d;
+        }
+
+        // 이웃과 지형의 보너스는 서로 곱하지 않고 더한다.
+        private double GetFarmRate(HexCoord coord)
+        {
+            FacilityStats stats = _config.GetStats(FacilityKind.Farm);
             int neighborFarmCount = coord.Neighbors().Count(neighbor => IsFacility(neighbor, FacilityKind.Farm));
-            return 1d + (_config.GetStats(FacilityKind.Farm).AdjacencyBonus * neighborFarmCount);
+            return 1d + (stats.AdjacencyBonus * neighborFarmCount) + GetTerrainBonus(stats, coord);
         }
 
         private double CalculateFarmOutput(HexCoord coord)
         {
-            return GetBaseOutput(FacilityKind.Farm) * GetFarmNeighborRate(coord);
+            return GetBaseOutput(FacilityKind.Farm) * GetFarmRate(coord);
         }
 
         private double CalculateTempleOutput(HexCoord coord)
@@ -226,7 +239,8 @@ namespace Hexpanse.Domain.Facilities
         // 광산마다 따로 더하므로 한 자원에 이웃한 광산이 여럿이면 효과가 더해진다 (Spec 5.2).
         private double CalculateMineOutput(HexCoord coord)
         {
-            return coord.Neighbors().Sum(_development.GetIncome) * _config.GetStats(FacilityKind.Mine).Effect;
+            FacilityStats stats = _config.GetStats(FacilityKind.Mine);
+            return coord.Neighbors().Sum(_development.GetIncome) * stats.Effect * (1d + GetTerrainBonus(stats, coord));
         }
 
         private double SumOutput(FacilityKind kind)

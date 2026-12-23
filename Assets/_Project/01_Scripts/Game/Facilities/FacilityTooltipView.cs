@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 수도와 건설 버튼, 놓인 시설에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
+    /// 수도와 건설 버튼, 놓인 시설, 산과 강에 마우스를 올리면 설명을 보여 준다. 건설 버튼이면 같은 종류의 시설이 있는 타일도 강조한다.
     /// </summary>
     public sealed class FacilityTooltipView : MonoBehaviour
     {
@@ -29,13 +29,15 @@ namespace Hexpanse.Game.Facilities
         [SerializeField, Min(0f)] private float _tileGap = 60f;
         [SerializeField, Min(0f)] private float _screenMargin = 16f;
 
+        private HexWorld _world;
         private NationCapital _capital;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private RectTransform _canvasRect;
 
-        public void Bind(NationCapital capital, NationFacilities facilities, FacilityPlacement placement)
+        public void Bind(HexWorld world, NationCapital capital, NationFacilities facilities, FacilityPlacement placement)
         {
+            _world = world;
             _capital = capital;
             _facilities = facilities;
             _placement = placement;
@@ -60,14 +62,27 @@ namespace Hexpanse.Game.Facilities
             return null;
         }
 
-        // 배치 모드에서는 놓을 자리의 미리보기가 나오므로 놓인 시설의 설명은 띄우지 않는다.
-        private bool TryGetPointedFacility(out HexCoord coord, out FacilityKind kind)
+        // 놓인 시설이 있으면 시설을, 없으면 산과 강을 설명한다.
+        private bool TryShowTile(HexCoord coord)
         {
-            kind = default;
-            coord = default;
-            return !_placement.SelectedKind.HasValue
-                && _pointerInput.TryGetPointedTile(out coord)
-                && _facilities.TryGetFacility(coord, out kind);
+            if (_facilities.TryGetFacility(coord, out FacilityKind kind))
+            {
+                Show(FacilityNames.GetName(kind), FacilityTooltipFormat.FormatPlaced(
+                    _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord)));
+                return true;
+            }
+
+            // 자원 타일에는 시설을 지을 수 없으므로 지형의 보너스도 없다.
+            _world.TryGetTile(coord, out ResourceTier tier);
+            TerrainKind terrain = _world.GetTerrain(coord);
+            FacilityStats favoringStats = _facilities.FindFavoringStats(terrain);
+            if (tier != ResourceTier.None || favoringStats == null)
+            {
+                return false;
+            }
+
+            Show(TerrainFormat.GetName(terrain), TerrainFormat.FormatTerrainRule(favoringStats));
+            return true;
         }
 
         private void Show(string title, string body)
@@ -135,10 +150,9 @@ namespace Hexpanse.Game.Facilities
                 return;
             }
 
-            if (TryGetPointedFacility(out HexCoord coord, out FacilityKind kind))
+            // 배치 모드에서는 놓을 자리의 미리보기가 나오므로 타일의 설명은 띄우지 않는다.
+            if (!_placement.SelectedKind.HasValue && _pointerInput.TryGetPointedTile(out HexCoord coord) && TryShowTile(coord))
             {
-                Show(FacilityNames.GetName(kind), FacilityTooltipFormat.FormatPlaced(
-                    _facilities.GetStats(kind), _facilities.CalculateOutput(kind, coord), _facilities.CalculateMaterialOutput(kind, coord)));
                 PlaceBesideTile(coord);
                 return;
             }

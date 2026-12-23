@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Hexpanse.Domain.Capital;
+using Hexpanse.Domain.Map;
 
 namespace Hexpanse.Domain.Facilities
 {
@@ -45,6 +46,12 @@ namespace Hexpanse.Domain.Facilities
                 .Select(facility => _statsByKind[facility.Kind].UnlockLevel)
                 .DefaultIfEmpty(NationCapital.StartLevel)
                 .Max();
+        }
+
+        /// <summary>그 지형에서 보너스를 받는 시설의 수치. 없으면 null이다.</summary>
+        public FacilityStats FindFavoringStats(TerrainKind terrain)
+        {
+            return _statsByKind.Values.FirstOrDefault(stats => stats.FavoredTerrain == terrain);
         }
 
         /// <summary>그 수도 레벨이 되면 새로 지을 수 있는 시설.</summary>

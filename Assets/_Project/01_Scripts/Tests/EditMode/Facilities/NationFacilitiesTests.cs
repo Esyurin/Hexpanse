@@ -137,6 +137,31 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(4d));
         }
 
+        // 강이나 산으로만 된 지도. 이웃 보너스와 지형 보너스는 더한다.
+        [Test]
+        public void CalculateOutput_OnRiver_BoostsOnlyFarm()
+        {
+            Start(new MapConfig(4, Array.Empty<ResourceSpawnRule>(), new TerrainConfig(1d, 0.5d)), 0d, 100000d, s_east, s_southEast, s_west);
+            PlaceFarms(s_east, s_southEast);
+            Assert.That(_facilities.TryPlace(FacilityKind.Mine, s_west), Is.True);
+
+            Assert.That(_facilities.CalculateOutput(FacilityKind.Farm, s_east), Is.EqualTo(1.75d));
+            Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Farm, s_east), Is.EqualTo(1.75d));
+            Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Mine, s_west), Is.EqualTo(1d));
+        }
+
+        [Test]
+        public void CalculateOutput_OnMountain_BoostsOnlyMine()
+        {
+            var rules = new[] { new ResourceSpawnRule(2, 2, ResourceTier.Tier1, 1d, 0) };
+            Start(new MapConfig(4, rules, new TerrainConfig(0d, 0d)), 0d, 100000d, s_east, s_far);
+            Assert.That(_development.TryDevelop(s_far), Is.True);
+
+            Assert.That(_facilities.CalculateOutput(FacilityKind.Mine, s_east), Is.EqualTo(1d));
+            Assert.That(_facilities.CalculateMaterialOutput(FacilityKind.Mine, s_east), Is.EqualTo(2d));
+            Assert.That(_facilities.CalculateOutput(FacilityKind.Farm, s_east), Is.EqualTo(1d));
+        }
+
         // VS-001 S-04 / AC-002. 소유하지 않은 타일, 수도, 시설이 있는 타일, 지도 밖.
         [TestCase(-1, 0)]
         [TestCase(0, 0)]

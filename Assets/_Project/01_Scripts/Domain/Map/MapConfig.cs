@@ -14,7 +14,7 @@ namespace Hexpanse.Domain.Map
         // 등급 오름차순, 같은 등급은 입력 순서 유지. 누적 확률 판정 순서라 고정한다 (ADR-001).
         private readonly ResourceSpawnRule[] _rules;
 
-        public MapConfig(int startRadius, IEnumerable<ResourceSpawnRule> rules)
+        public MapConfig(int startRadius, IEnumerable<ResourceSpawnRule> rules, TerrainConfig terrain = null)
         {
             if (startRadius < 1)
             {
@@ -26,10 +26,12 @@ namespace Hexpanse.Domain.Map
 
             StartRadius = startRadius;
             _rules = sorted;
+            Terrain = terrain ?? TerrainConfig.None;
         }
 
         public int StartRadius { get; }
         public IReadOnlyList<ResourceSpawnRule> Rules => _rules;
+        public TerrainConfig Terrain { get; }
 
         public IReadOnlyList<ResourceSpawnRule> GetRulesForRing(int ring)
         {

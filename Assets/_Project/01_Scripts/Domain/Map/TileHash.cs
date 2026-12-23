@@ -8,6 +8,8 @@
     {
         public const uint TileTypeSalt = 1u;
         public const uint GuaranteeSalt = 2u;
+        public const uint MountainSalt = 3u;
+        public const uint RiverSalt = 4u;
 
         private const ulong GoldenGamma = 0x9E3779B97F4A7C15UL;
         private const ulong MixMultiplier1 = 0xBF58476D1CE4E5B9UL;

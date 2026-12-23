@@ -33,6 +33,10 @@ CAPITAL_POP_BONUS = 0.1        # 레벨마다 클릭과 농장 인구 +10% (합�
 WHEAT_COST = {"farm": 0, "temple": 30, "market": 60, "mine": 90}  # 시설을 짓는 데 쓰는 밀. 돈과 같은 비율로 늘어난다
 WHEAT_PER_FARM = 1.0           # 농장 1개당 초당 밀. 인접 보너스를 곱한다
 IRON_PER_MINE = 1.0            # 광산 1개당 초당 철
+RIVER_SHARE = 0.07             # 보유 타일 중 농장을 지은 강 타일의 비율(강 약 20% 중 자원과 다른 시설을 뺀 가정)
+MOUNTAIN_SHARE = 0.05          # 보유 타일 중 광산을 지은 산 타일의 비율
+FARM_TERRAIN_BONUS = 0.5       # 강 위 농장의 효과와 밀에 더하는 비율
+MINE_TERRAIN_BONUS = 1.0       # 산 위 광산의 효과와 철에 더하는 비율
 CAPITAL_IRON_LEVEL = 4         # 이 레벨에서 올릴 때부터 철을 쓴다
 CAPITAL_IRON_BASE_COST = 30    # 철 비용 = BASE × RATE^(레벨 - CAPITAL_IRON_LEVEL)
 CAPITAL_IRON_COST_RATE = 2.0
@@ -81,13 +85,16 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800)
         farms = facilities["farm"]
         farm_mult = 1 + ADJ_FARM_BONUS * min(max(farms - 1, 0), ADJ_FARM_AVG_NEIGHBORS)
         capital_mult = 1 + CAPITAL_POP_BONUS * (capital_level - 1)
-        population += (clicks * click_pop + FARM_POP * farms * farm_mult) * capital_mult
+        river_farms = min(farms, RIVER_SHARE * owned)
+        mountain_mines = min(facilities["mine"], MOUNTAIN_SHARE * owned)
+        farm_output = farms * farm_mult + FARM_TERRAIN_BONUS * river_farms
+        population += (clicks * click_pop + FARM_POP * farm_output) * capital_mult
 
-        wheat += WHEAT_PER_FARM * farms * farm_mult
-        iron += IRON_PER_MINE * facilities["mine"]
+        wheat += WHEAT_PER_FARM * farm_output
+        iron += IRON_PER_MINE * (facilities["mine"] + MINE_TERRAIN_BONUS * mountain_mines)
 
         money_mult = 1 + ADJ_MARKET_MULT * facilities["market"]
-        boosted = min(len(resources), facilities["mine"] * 2)
+        boosted = min(len(resources), (facilities["mine"] + MINE_TERRAIN_BONUS * mountain_mines) * 2)
         resource_income = 0.0
         for index, (tier, level) in enumerate(resources):
             if level == 0:
