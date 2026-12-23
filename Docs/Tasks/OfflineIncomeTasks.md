@@ -16,7 +16,7 @@ Approved
 
 | ID | Slice | Dependencies | Status |
 | --- | --- | --- | --- |
-| VS-001 | 다시 접속하면 쌓인 돈 받기 | - | Pending |
+| VS-001 | 다시 접속하면 쌓인 돈 받기 | - | Done |
 | VS-002 | 얼마를 받았는지 팝업으로 알기 | VS-001 | Pending |
 
 분해 기준: 돈이 맞게 들어오고 저장되는 흐름을 먼저 완성하고 안내를 더한다. VS-001만 있어도 보상은 정확하고, HUD의 돈으로 확인할 수 있다.
@@ -52,13 +52,13 @@ Approved
 - 제외: 팝업과 표기(VS-002)
 
 **Implementation Tasks**
-- [ ] T-001. 상한과 효율을 적용한 계산 (ADR-001)
+- [x] T-001. 상한과 효율을 적용한 계산 (ADR-001)
   - 설정은 만들 때 0 이상의 유한한 수인지 검증한다. 0 이하의 경과 시간은 0으로 본다.
-- [ ] T-002. `offline_max_hours`, `offline_efficiency`, `offline_seconds` 읽기
+- [x] T-002. `offline_max_hours`, `offline_efficiency`, `offline_seconds` 읽기
   - 없거나 잘못되면 각각 쓸 수 없는 기획 데이터, 복원할 수 없는 데이터로 다룬다(Spec 5.4).
-- [ ] T-003. 지급과 즉시 저장 (ADR-001)
+- [x] T-003. 지급과 즉시 저장 (ADR-001)
   - 연결이 끝난 뒤 한 번 지급한다. 받은 돈이 없으면 저장을 요청하지 않는다. 개발용 경과 시간을 더한다.
-- [ ] T-004. 검증
+- [x] T-004. 검증
   - EditMode 테스트, 가짜 서버로 Play 모드(지급, 다시 접속, 저장 실패)
 
 **Acceptance Criteria**
