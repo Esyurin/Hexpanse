@@ -43,6 +43,8 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("rebels", NullValueHandling = NullValueHandling.Ignore)] public List<TileCoordDto> Rebels { get; set; }
         // 축제를 한 번이라도 연 저장 데이터에만 있다.
         [Preserve, JsonProperty("festival", NullValueHandling = NullValueHandling.Ignore)] public FestivalDto Festival { get; set; }
+        // 업적이 없던 때의 저장 데이터에는 없다.
+        [Preserve, JsonProperty("achievements", NullValueHandling = NullValueHandling.Ignore)] public List<AchievementDto> Achievements { get; set; }
         [Preserve, JsonProperty("settings", Required = Required.Always)] public PlayerSettingsDto Settings { get; set; }
     }
 
@@ -91,6 +93,13 @@ namespace Hexpanse.Network
     {
         [Preserve, JsonProperty("count", Required = Required.Always)] public int Count { get; set; }
         [Preserve, JsonProperty("remaining_seconds", Required = Required.Always)] public double RemainingSeconds { get; set; }
+    }
+
+    [Preserve]
+    internal sealed class AchievementDto
+    {
+        [Preserve, JsonProperty("id", Required = Required.Always)] public string Id { get; set; }
+        [Preserve, JsonProperty("value", Required = Required.Always)] public double Value { get; set; }
     }
 
     [Preserve]

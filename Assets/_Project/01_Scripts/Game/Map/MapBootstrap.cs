@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
@@ -12,6 +13,7 @@ using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Festivals;
 using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
+using Hexpanse.Game.Achievements;
 using Hexpanse.Game.Auth;
 using Hexpanse.Game.Capital;
 using Hexpanse.Game.Development;
@@ -58,6 +60,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private TileEventsView _tileEventsView;
         [SerializeField] private AutoExpandToggle _autoExpandToggle;
         [SerializeField] private AutoDevelopToggle _autoDevelopToggle;
+        [SerializeField] private AchievementsPanel _achievementsPanel;
+        [SerializeField] private AchievementNotice _achievementNotice;
         [SerializeField] private EconomyTicker _economyTicker;
         [SerializeField] private PlayerLoadScreen _loadScreen;
         [SerializeField] private PlayerAutoSave _autoSave;
@@ -183,6 +187,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _rebelExpandSeconds = 60d;
         [SerializeField, Header("Offline Income")] private double _offlineMaxHours = 8d;
         [SerializeField] private double _offlineEfficiency = 1d;
+        [SerializeField, Header("Achievements")] private List<AchievementGoalSettings> _achievementGoals = new();
         [SerializeField, Header("Saved Data (Dev)")] private int _savedRadius;
         [SerializeField] private List<Vector2Int> _savedOwned = new(); // x = q, y = r
         [SerializeField] private double _savedPopulation;
@@ -212,6 +217,7 @@ namespace Hexpanse.Game.Map
         private TerritoryDefense _defense;
         private TileEvents _tileEvents;
         private RebelForces _rebels;
+        private NationAchievements _achievements;
 
         private MapConfig CreateDevMapConfig()
         {
@@ -253,7 +259,8 @@ namespace Hexpanse.Game.Map
                     _eventIntervalSeconds, _eventDurationSeconds, _eventRewardSeconds, _eventRewardMinimum, _eventStormChance,
                     _eventStormFacilityCount, new RebellionConfig(_eventRebellionChance, _eventRebellionMinimumTiles, _rebelExpandSeconds)),
                 new OfflineIncomeConfig(_offlineMaxHours, _offlineEfficiency),
-                new MilestoneConfig(_milestoneTiles));
+                new MilestoneConfig(_milestoneTiles),
+                new AchievementConfig(_achievementGoals.Select(settings => settings.ToGoals())));
         }
 
         // 개발용 저장 데이터 입력이 비어 있으면 새 게임의 상태로 시작한다 (HexMapView FR-019).
@@ -272,7 +279,7 @@ namespace Hexpanse.Game.Map
                 return new PlayerSaveData(
                     _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                     developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
-                    _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
+                    Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -284,7 +291,7 @@ namespace Hexpanse.Game.Map
             return new PlayerSaveData(
                 _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                 developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
-                _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
+                Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -310,6 +317,8 @@ namespace Hexpanse.Game.Map
                     world, _economy, _facilities, _designData.TileEvents, count => UnityEngine.Random.Range(0, count), () => UnityEngine.Random.value);
                 _rebels = new RebelForces(
                     world, _influence, _tileEvents, _designData.TileEvents.Rebellion, count => UnityEngine.Random.Range(0, count));
+                _achievements = new NationAchievements(
+                    _designData.Achievements, saveData.Achievements, world, _economy, _development, _capital, _facilities, _festival, _defense, _tileEvents);
                 _world = world;
                 return true;
             }
@@ -474,6 +483,8 @@ namespace Hexpanse.Game.Map
             _facilityTooltip.Bind(_world, _capital, _festival, _facilities, _placement, _influence, _defense);
             _populationClick.Bind(_world);
             _tileEventsView.Bind(_tileEvents);
+            _achievementsPanel.Bind(_achievements);
+            _achievementNotice.Bind(_achievements);
             _world.RingAdded += OnRingAdded;
             _facilities.FacilityPlaced += FocusOnTile;
             _festival.Started += _autoSave.RequestImmediateSave;
@@ -485,7 +496,8 @@ namespace Hexpanse.Game.Map
                 var saver = new PlayerDataSaver(
                     AuthServices.Session, new RealtimeClock(),
                     () => PlayerSaveData.Capture(
-                        _world, _economy, _development, _capital, _facilities, _influence, _rivals, _festival, _placement, _autoExpansion, _autoDevelopment));
+                        _world, _economy, _development, _capital, _facilities, _influence, _rivals, _festival, _achievements, _placement, _autoExpansion,
+                        _autoDevelopment));
                 _autoSave.Bind(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion, _autoDevelopment, saver);
             }
 

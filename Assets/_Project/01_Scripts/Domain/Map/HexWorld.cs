@@ -31,6 +31,9 @@ namespace Hexpanse.Domain.Map
         // 영토에 추가한 직후 획득한 좌표로 발행한다 (FR-016, ADR-003).
         public event Action<HexCoord> TileClaimed;
 
+        /// <summary>다른 국가의 타일을 빼앗은 직후 그 좌표와 이전 주인의 번호를 알린다. TileClaimed도 먼저 알린다.</summary>
+        public event Action<HexCoord, int> TileCaptured;
+
         /// <summary>내 타일을 다른 국가에 빼앗긴 직후 알린다.</summary>
         public event Action<HexCoord> TileLost;
 
@@ -192,13 +195,14 @@ namespace Hexpanse.Domain.Map
         // 다른 국가의 타일을 빼앗는다. 수도이거나 내 영토와 떨어져 있으면 상태를 바꾸지 않고 false를 돌려준다.
         public bool TryCapture(HexCoord coord)
         {
-            if (!_rivalByCoord.ContainsKey(coord) || IsRivalCapital(coord) || !_territory.CanExpandTo(coord, _map))
+            if (!_rivalByCoord.TryGetValue(coord, out int previousOwner) || IsRivalCapital(coord) || !_territory.CanExpandTo(coord, _map))
             {
                 return false;
             }
 
             _rivalByCoord.Remove(coord);
             AddToTerritory(coord);
+            TileCaptured?.Invoke(coord, previousOwner);
             return true;
         }
 

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Achievements;
 using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
@@ -21,7 +22,7 @@ namespace Hexpanse.Network
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
             IReadOnlyList<RivalTerritory> rivals, IReadOnlyList<HexCoord> rebelTiles, FestivalRecord festival,
-            bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
+            IReadOnlyList<AchievementRecord> achievements, bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -36,6 +37,7 @@ namespace Hexpanse.Network
             Rivals = rivals;
             RebelTiles = rebelTiles;
             Festival = festival;
+            Achievements = achievements;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
             IsAutoDevelopEnabled = isAutoDevelopEnabled;
@@ -68,6 +70,9 @@ namespace Hexpanse.Network
         /// <summary>축제를 연 횟수와 남은 시간. 축제가 없던 때의 저장 데이터면 한 번도 열지 않은 상태다.</summary>
         public FestivalRecord Festival { get; }
 
+        /// <summary>업적의 최고값과 누적값. 업적이 없던 때의 저장 데이터면 비어 있다.</summary>
+        public IReadOnlyList<AchievementRecord> Achievements { get; }
+
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
 
@@ -82,8 +87,8 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion,
-            AutoDevelopment autoDevelopment)
+            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, NationAchievements achievements,
+            FacilityPlacement placement, AutoExpansion autoExpansion, AutoDevelopment autoDevelopment)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
@@ -91,7 +96,7 @@ namespace Hexpanse.Network
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(),
-                world.GetRivalTiles(HexWorld.Rebels).ToArray(), festival.GetRecord(),
+                world.GetRivalTiles(HexWorld.Rebels).ToArray(), festival.GetRecord(), achievements.GetRecords(),
                 placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled, autoDevelopment.IsEnabled);
         }
     }

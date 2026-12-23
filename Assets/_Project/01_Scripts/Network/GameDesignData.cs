@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Capital;
+﻿using Hexpanse.Domain.Achievements;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Events;
@@ -17,7 +18,8 @@ namespace Hexpanse.Network
     {
         public GameDesignData(
             MapConfig map, EconomyConfig economy, ExpansionConfig expansion, InfluenceConfig influence, RivalConfig rivals, DefenseConfig defense,
-            DevelopmentConfig development, CapitalConfig capital, FestivalConfig festival, FacilityConfig facilities, TileEventConfig tileEvents, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
+            DevelopmentConfig development, CapitalConfig capital, FestivalConfig festival, FacilityConfig facilities, TileEventConfig tileEvents, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones,
+            AchievementConfig achievements)
         {
             Map = map;
             Economy = economy;
@@ -32,6 +34,7 @@ namespace Hexpanse.Network
             TileEvents = tileEvents;
             OfflineIncome = offlineIncome;
             Milestones = milestones;
+            Achievements = achievements;
         }
 
         public MapConfig Map { get; }
@@ -47,5 +50,8 @@ namespace Hexpanse.Network
         public TileEventConfig TileEvents { get; }
         public OfflineIncomeConfig OfflineIncome { get; }
         public MilestoneConfig Milestones { get; }
+
+        /// <summary>서버에 목표가 없으면 비어 있다. 업적이 없어도 게임은 시작한다.</summary>
+        public AchievementConfig Achievements { get; }
     }
 }

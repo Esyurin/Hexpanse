@@ -42,6 +42,9 @@ namespace Hexpanse.Domain.Events
         /// <summary>사건이 생기거나, 한 타일이 해결되거나, 사라진 직후 알린다.</summary>
         public event Action Changed;
 
+        /// <summary>사건의 타일 하나를 클릭해 해결한 직후 그 사건의 종류를 알린다.</summary>
+        public event Action<TileEventKind> TileResolved;
+
         /// <summary>진압하지 않은 반란의 시간이 끝난 직후 그 타일을 알린다.</summary>
         public event Action<HexCoord> RebellionIgnored;
 
@@ -80,16 +83,16 @@ namespace Hexpanse.Domain.Events
         public bool TryResolve(HexCoord coord, out TileEventReward reward)
         {
             reward = default;
-            if (!_tiles.Remove(coord))
+            if (ActiveKind is not TileEventKind kind || !_tiles.Remove(coord))
             {
                 return false;
             }
 
-            if (ActiveKind == TileEventKind.Supply)
+            if (kind == TileEventKind.Supply)
             {
                 reward = GrantSupply(coord);
             }
-            else if (ActiveKind == TileEventKind.Storm)
+            else if (kind == TileEventKind.Storm)
             {
                 _facilities.SetSuspended(_tiles);
             }
@@ -103,6 +106,7 @@ namespace Hexpanse.Domain.Events
                 Changed?.Invoke();
             }
 
+            TileResolved?.Invoke(kind);
             return true;
         }
 
