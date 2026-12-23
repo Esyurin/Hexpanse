@@ -25,10 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _StateGlow: 0.75
-    - _StateRim: 1
-    - _StateRimWidth: 0.085
-    - _StateTint: 0.2
+    - _StateGlow: 0.6
+    - _StateRim: 0.7
+    - _StateRimWidth: 0.03
+    - _StateTint: 0.42
     m_Colors:
     - _DirtColor: {r: 0.5, g: 0.36999997, b: 0.24999997, a: 1}
     - _DirtDarkColor: {r: 0.35999998, g: 0.25999996, b: 0.18999997, a: 1}

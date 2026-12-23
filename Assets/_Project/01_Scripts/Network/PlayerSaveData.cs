@@ -20,7 +20,8 @@ namespace Hexpanse.Network
             int seed, int radius, IReadOnlyList<HexCoord> ownedTiles, double population, double money,
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
-            IReadOnlyList<RivalTerritory> rivals, FestivalRecord festival, bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
+            IReadOnlyList<RivalTerritory> rivals, IReadOnlyList<HexCoord> rebelTiles, FestivalRecord festival,
+            bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -33,9 +34,11 @@ namespace Hexpanse.Network
             PlacedFacilities = placedFacilities;
             InfluencedTiles = influencedTiles;
             Rivals = rivals;
+            RebelTiles = rebelTiles;
             Festival = festival;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
+            IsAutoDevelopEnabled = isAutoDevelopEnabled;
         }
 
         public int Seed { get; }
@@ -59,11 +62,17 @@ namespace Hexpanse.Network
         /// <summary>다른 국가의 수도와 타일. 다른 국가가 없던 때의 저장 데이터면 비어 있다.</summary>
         public IReadOnlyList<RivalTerritory> Rivals { get; }
 
+        /// <summary>반란군이 차지한 타일. 반란이 없던 때의 저장 데이터면 비어 있다.</summary>
+        public IReadOnlyList<HexCoord> RebelTiles { get; }
+
         /// <summary>축제를 연 횟수와 남은 시간. 축제가 없던 때의 저장 데이터면 한 번도 열지 않은 상태다.</summary>
         public FestivalRecord Festival { get; }
 
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
+
+        /// <summary>자동 강화가 없던 때의 저장 데이터면 꺼져 있다.</summary>
+        public bool IsAutoDevelopEnabled { get; }
 
         public double GetMaterial(MaterialKind kind)
         {
@@ -73,15 +82,17 @@ namespace Hexpanse.Network
         /// <summary>지금의 게임 상태를 담는다. 나중에 도메인이 바뀌어도 담은 값은 그대로다.</summary>
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion)
+            TerritoryInfluence influence, RivalNations rivals, NationFestival festival, FacilityPlacement placement, AutoExpansion autoExpansion,
+            AutoDevelopment autoDevelopment)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
             return new PlayerSaveData(
                 world.Seed, world.Radius, world.OwnedTiles.ToArray(), economy.Population, economy.Money,
                 economy.Materials.GetAmounts(), capital.Level,
-                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(), festival.GetRecord(),
-                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled);
+                development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(),
+                world.GetRivalTiles(HexWorld.Rebels).ToArray(), festival.GetRecord(),
+                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled, autoDevelopment.IsEnabled);
         }
     }
 }

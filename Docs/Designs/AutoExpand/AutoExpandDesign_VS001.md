@@ -121,7 +121,7 @@ namespace Hexpanse.Game.Expansion
 
 `BeginGame`: 확장 규칙을 만든 바로 다음에 자동 확장을 만든다(`AutoExpansion` 생성자). 이 메서드 안에서만 쓰므로 필드로 두지 않는다. Unity의 난수로 번호를 고르는 함수를 넘긴다. 자동 배치 토글을 연결한 다음 자동 확장 토글을 연결한다(`AutoExpandToggle.Bind`).
 
-**Unity 에디터 작업:** `Hud/AutoPlaceToggle`을 복제해 `AutoExpandToggle`을 만든다. 위치는 (620, 190), 크기 220×64, 라벨은 `자동 확장`이다. 복제된 `AutoPlaceToggle` 컴포넌트를 떼고 `AutoExpandToggle`을 붙인 뒤 `MapBootstrap`에 연결한다. 배치 안내 패널은 가운데에서 폭 940이라 겹치지 않는다.
+**Unity 에디터 작업:** `Hud/AutoPlaceToggle`을 복제해 `AutoExpandToggle`을 만든다. 라벨은 `자동 확장`이고, 위치는 [화면 스타일 설계](../HudStyle/HudStyleDesign.md)를 따른다. 복제된 `AutoPlaceToggle` 컴포넌트를 떼고 `AutoExpandToggle`을 붙인 뒤 `MapBootstrap`에 연결한다. 배치 안내 패널은 가운데에서 폭 940이라 겹치지 않는다.
 
 ## 5. 검증 기준 및 테스트 시나리오
 

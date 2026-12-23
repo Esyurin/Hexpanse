@@ -135,9 +135,14 @@ namespace Hexpanse.Network
                 rivals.Add(new RivalTerritory(new HexCoord(rival.Capital.Q, rival.Capital.R), tiles));
             }
 
+            if (!TryReadCoords(data.Rebels ?? new List<TileCoordDto>(), out List<HexCoord> rebelTiles))
+            {
+                return false;
+            }
+
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
-                influencedTiles, rivals, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand);
+                influencedTiles, rivals, rebelTiles, ReadFestival(data.Festival), data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -185,8 +190,14 @@ namespace Hexpanse.Network
                 Rivals = saveData.Rivals
                     .Select(rival => new RivalTerritoryDto { Capital = ToDto(rival.Capital), Tiles = rival.Tiles.Select(ToDto).ToList() })
                     .ToList(),
+                Rebels = saveData.RebelTiles.Count == 0 ? null : saveData.RebelTiles.Select(ToDto).ToList(),
                 Festival = ToDto(saveData.Festival),
-                Settings = new PlayerSettingsDto { AutoExpand = saveData.IsAutoExpandEnabled, AutoPlace = saveData.IsAutoPlaceEnabled },
+                Settings = new PlayerSettingsDto
+                {
+                    AutoExpand = saveData.IsAutoExpandEnabled,
+                    AutoPlace = saveData.IsAutoPlaceEnabled,
+                    AutoDevelop = saveData.IsAutoDevelopEnabled,
+                },
             });
         }
     }

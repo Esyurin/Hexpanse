@@ -39,6 +39,8 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("influence")] public List<TileInfluenceDto> Influence { get; set; }
         // 다른 국가가 없던 때의 저장 데이터에는 없다.
         [Preserve, JsonProperty("rivals")] public List<RivalTerritoryDto> Rivals { get; set; }
+        // 반란군의 타일이 있는 저장 데이터에만 있다.
+        [Preserve, JsonProperty("rebels", NullValueHandling = NullValueHandling.Ignore)] public List<TileCoordDto> Rebels { get; set; }
         // 축제를 한 번이라도 연 저장 데이터에만 있다.
         [Preserve, JsonProperty("festival", NullValueHandling = NullValueHandling.Ignore)] public FestivalDto Festival { get; set; }
         [Preserve, JsonProperty("settings", Required = Required.Always)] public PlayerSettingsDto Settings { get; set; }
@@ -96,6 +98,7 @@ namespace Hexpanse.Network
     {
         [Preserve, JsonProperty("auto_expand", Required = Required.Always)] public bool AutoExpand { get; set; }
         [Preserve, JsonProperty("auto_place", Required = Required.Always)] public bool AutoPlace { get; set; }
+        [Preserve, JsonProperty("auto_develop")] public bool AutoDevelop { get; set; }
     }
 
     [Preserve]

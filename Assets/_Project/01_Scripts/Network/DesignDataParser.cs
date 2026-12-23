@@ -54,6 +54,9 @@ namespace Hexpanse.Network
         private const string EventRewardMinimumKey = "event_reward_minimum";
         private const string EventStormChanceKey = "event_storm_chance";
         private const string EventStormFacilityCountKey = "event_storm_facility_count";
+        private const string EventRebellionChanceKey = "event_rebellion_chance";
+        private const string EventRebellionMinimumTilesKey = "event_rebellion_min_tiles";
+        private const string RebelExpandSecondsKey = "rebel_expand_seconds";
         private const string OfflineMaxHoursKey = "offline_max_hours";
         private const string OfflineEfficiencyKey = "offline_efficiency";
 
@@ -201,7 +204,10 @@ namespace Hexpanse.Network
             return new TileEventConfig(
                 GetConstant(valueByKey, EventIntervalKey), GetConstant(valueByKey, EventDurationKey),
                 GetConstant(valueByKey, EventRewardSecondsKey), GetConstant(valueByKey, EventRewardMinimumKey),
-                GetConstant(valueByKey, EventStormChanceKey), GetIntegerConstant(valueByKey, EventStormFacilityCountKey));
+                GetConstant(valueByKey, EventStormChanceKey), GetIntegerConstant(valueByKey, EventStormFacilityCountKey),
+                new RebellionConfig(
+                    GetConstant(valueByKey, EventRebellionChanceKey), GetIntegerConstant(valueByKey, EventRebellionMinimumTilesKey),
+                    GetConstant(valueByKey, RebelExpandSecondsKey)));
         }
 
         private static GameDesignData Convert(DesignTablesDto tables)

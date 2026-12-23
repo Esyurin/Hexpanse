@@ -8,7 +8,8 @@ namespace Hexpanse.Domain.Events
     public sealed class TileEventConfig
     {
         public TileEventConfig(
-            double intervalSeconds, double durationSeconds, double rewardSeconds, double rewardMinimum, double stormChance, int stormFacilityCount)
+            double intervalSeconds, double durationSeconds, double rewardSeconds, double rewardMinimum, double stormChance, int stormFacilityCount,
+            RebellionConfig rebellion)
         {
             // NaN은 모든 비교가 거짓이라 허용 범위 안인지로 판정한다.
             bool isIntervalValid = intervalSeconds > 0d && !double.IsInfinity(intervalSeconds);
@@ -46,12 +47,18 @@ namespace Hexpanse.Domain.Events
                 throw new ArgumentException($"태풍이 멈추는 시설 수는 1 이상이어야 한다: {stormFacilityCount}", nameof(stormFacilityCount));
             }
 
+            if (stormChance + rebellion.Chance > 1d)
+            {
+                throw new ArgumentException($"태풍과 반란의 확률을 더하면 1 이하여야 한다: {stormChance} + {rebellion.Chance}", nameof(rebellion));
+            }
+
             IntervalSeconds = intervalSeconds;
             DurationSeconds = durationSeconds;
             RewardSeconds = rewardSeconds;
             RewardMinimum = rewardMinimum;
             StormChance = stormChance;
             StormFacilityCount = stormFacilityCount;
+            Rebellion = rebellion;
         }
 
         /// <summary>한 사건이 끝나고 다음 사건이 생길 때까지의 시간.</summary>
@@ -71,5 +78,7 @@ namespace Hexpanse.Domain.Events
 
         /// <summary>태풍 한 번이 멈추는 시설의 최대 수.</summary>
         public int StormFacilityCount { get; }
+
+        public RebellionConfig Rebellion { get; }
     }
 }

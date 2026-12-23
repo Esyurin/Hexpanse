@@ -26,6 +26,12 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _placeableMaterial;
         [SerializeField] private Material _sameFacilityMaterial;
         [SerializeField] private Material[] _rivalMaterials; // 국가의 번호 순서
+        [SerializeField] private Material _rebelMaterial;
+
+        [Header("Border Materials")]
+        [SerializeField] private Material _ownedBorderMaterial;
+        [SerializeField] private Material[] _rivalBorderMaterials; // 국가의 번호 순서
+        [SerializeField] private Material _rebelBorderMaterial;
 
         [Header("Terrain Materials")]
         [SerializeField] private Material[] _mountainMaterials;
@@ -48,6 +54,7 @@ namespace Hexpanse.Game.Map
         private Mesh _tileMesh;
         private TerrainMeshes _terrainMeshes;
         private RiverMaterials _riverMaterials;
+        private TerritoryBorders _borders;
         private FacilityKind? _highlightedFacilityKind;
 
         public float TileSize => _tileSize;
@@ -55,6 +62,8 @@ namespace Hexpanse.Game.Map
 
         /// <summary>다른 국가의 영토를 그리는 머티리얼. 국가의 번호 순서다.</summary>
         public IReadOnlyList<Material> RivalMaterials => _rivalMaterials;
+
+        public Material RebelMaterial => _rebelMaterial;
 
         // 시작 시 한 번만 호출된다. 초기 그리기는 조회로 한다 (HexMap ADR-003).
         public void Bind(HexWorld world, TerritoryExpansion expansion, NationFacilities facilities, FacilityPlacement placement)
@@ -66,6 +75,7 @@ namespace Hexpanse.Game.Map
             _tileMesh = HexPrismMesh.Create(_tileSize * _tileDrawScale, _tileHeight);
             _riverMaterials = new RiverMaterials(_riverMaterial);
             _terrainMeshes = new TerrainMeshes(_tileSize, _tileDrawScale, _tileHeight);
+            _borders = new TerritoryBorders(world, _ownedBorderMaterial, _rivalBorderMaterials, _rebelBorderMaterial, _tileSize, _tileHeight);
 
             _highlighted.Clear();
             _highlighted.UnionWith(GetTilesToHighlight());
@@ -80,7 +90,7 @@ namespace Hexpanse.Game.Map
             facilities.FacilityPlaced += RefreshTile;
             facilities.FacilityRemoved += RefreshTile;
             world.TileClaimed += OnTileClaimed;
-            world.TileLost += RefreshTile;
+            world.TileLost += OnTileLost;
             world.RivalTileClaimed += OnRivalTileClaimed;
             world.RingAdded += OnRingAdded;
         }
@@ -129,6 +139,7 @@ namespace Hexpanse.Game.Map
             tile.SetIcon(GetIcon(coord));
             tile.SetBaseMaterial(GetBaseMaterial(coord));
             ShowTerrain(tile);
+            _borders.Refresh(tile);
             _tiles.Add(coord, tile);
             _tileBatches.Register(tile);
         }
@@ -159,6 +170,26 @@ namespace Hexpanse.Game.Map
             if (_tiles.ContainsKey(coord))
             {
                 RefreshBaseMaterial(coord);
+            }
+
+            RefreshBorders(coord);
+        }
+
+        private void OnTileLost(HexCoord coord)
+        {
+            RefreshTile(coord);
+            RefreshBorders(coord);
+        }
+
+        // 주인이 바뀌면 이웃한 타일의 국경선도 생기거나 없어진다. 지도 밖의 타일은 만들어질 때 그린다.
+        private void RefreshBorders(HexCoord coord)
+        {
+            foreach (HexCoord affected in HexCoord.Range(coord, 1))
+            {
+                if (_tiles.TryGetValue(affected, out HexTileView tile))
+                {
+                    _borders.Refresh(tile);
+                }
             }
         }
 
@@ -196,6 +227,7 @@ namespace Hexpanse.Game.Map
         private void OnTileClaimed(HexCoord coord)
         {
             RefreshBaseMaterial(coord);
+            RefreshBorders(coord);
         }
 
         // 새 링의 타일만 만든다. 강조 갱신이 새 타일을 찾을 수 있도록 먼저 만든다 (FR-010).
@@ -226,7 +258,7 @@ namespace Hexpanse.Game.Map
 
             if (_world.GetRival(coord) is int rival)
             {
-                return _rivalMaterials[rival % _rivalMaterials.Length];
+                return rival == HexWorld.Rebels ? _rebelMaterial : _rivalMaterials[rival % _rivalMaterials.Length];
             }
 
             return isHighlighted ? _expandableMaterial : _defaultMaterial;
@@ -265,7 +297,7 @@ namespace Hexpanse.Game.Map
                 _facilities.FacilityPlaced -= RefreshTile;
                 _facilities.FacilityRemoved -= RefreshTile;
                 _world.TileClaimed -= OnTileClaimed;
-                _world.TileLost -= RefreshTile;
+                _world.TileLost -= OnTileLost;
                 _world.RivalTileClaimed -= OnRivalTileClaimed;
                 _world.RingAdded -= OnRingAdded;
             }
@@ -275,6 +307,7 @@ namespace Hexpanse.Game.Map
                 Destroy(_tileMesh);
                 _terrainMeshes.Destroy();
                 _riverMaterials.Destroy();
+                _borders.Destroy();
             }
         }
     }

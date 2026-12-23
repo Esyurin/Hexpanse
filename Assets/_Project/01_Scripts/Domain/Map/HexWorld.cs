@@ -9,6 +9,9 @@ namespace Hexpanse.Domain.Map
     /// </summary>
     public sealed class HexWorld
     {
+        /// <summary>반란군의 번호. 다른 국가와 같은 규칙으로 타일을 갖지만 수도가 없어 RivalCapitals에는 없다.</summary>
+        public const int Rebels = -1;
+
         private readonly HexMap _map;
         private readonly Territory _territory;
         private readonly TerrainConfig _terrain;
@@ -157,12 +160,24 @@ namespace Hexpanse.Domain.Map
             return true;
         }
 
+        /// <summary>반란군의 타일을 놓고 알림은 내지 않는다. 이미 주인이 있는 타일은 건너뛴다.</summary>
+        public void AddRebelTiles(IEnumerable<HexCoord> tiles)
+        {
+            foreach (HexCoord coord in tiles)
+            {
+                if (!IsOwned(coord))
+                {
+                    _rivalByCoord.TryAdd(coord, Rebels);
+                }
+            }
+        }
+
         public IReadOnlyCollection<HexCoord> GetExpandableTiles()
         {
             return _territory.GetExpandable(_map).Where(coord => !_rivalByCoord.ContainsKey(coord)).ToArray();
         }
 
-        // 주인이 있는 타일이면 상태를 바꾸지 않고 false를 돌려준다. 자리를 고르는 일은 RivalNations가 한다.
+        // 주인이 있는 타일이면 상태를 바꾸지 않고 false를 돌려준다. 자리를 고르는 일은 RivalNations와 RebelForces가 한다.
         public bool TryClaimForRival(int rival, HexCoord coord)
         {
             if (IsOwned(coord) || !_rivalByCoord.TryAdd(coord, rival))

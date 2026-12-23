@@ -2,6 +2,7 @@
 using System.Linq;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
+using Hexpanse.Domain.Events;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
@@ -75,6 +76,8 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That((data.Capital.BaseCost, data.Capital.CostRate, data.Capital.PopulationBonus), Is.EqualTo((150d, 2.5d, 0.1d)));
             Assert.That(data.Capital.MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate)),
                 Is.EqualTo(TestCapitals.DefaultConfig().MaterialCosts.Select(cost => (cost.Kind, cost.StartLevel, cost.BaseCost, cost.CostRate))));
+            RebellionConfig rebellion = data.TileEvents.Rebellion;
+            Assert.That((rebellion.Chance, rebellion.MinimumTiles, rebellion.ExpandSeconds), Is.EqualTo((0.15d, 10, 60d)));
             Assert.That(data.OfflineIncome.MaxHours, Is.EqualTo(8d));
             Assert.That(data.OfflineIncome.Efficiency, Is.EqualTo(1d));
             foreach (ResourceLevel expected in TestDevelopmentConfigs.DefaultLevels())
@@ -288,6 +291,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("event_reward_seconds")]
         [TestCase("event_storm_chance")]
         [TestCase("event_storm_facility_count")]
+        [TestCase("event_rebellion_chance")]
+        [TestCase("event_rebellion_min_tiles")]
+        [TestCase("rebel_expand_seconds")]
         [TestCase("offline_max_hours")]
         [TestCase("offline_efficiency")]
         [TestCase("milestone_tiles_1")]
@@ -379,6 +385,9 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("rival_count", 1.5)]
         [TestCase("rival_distance", 0)]
         [TestCase("rival_claim_seconds", 0)]
+        [TestCase("event_rebellion_chance", 0.9)]
+        [TestCase("event_rebellion_min_tiles", 1.5)]
+        [TestCase("rebel_expand_seconds", 0)]
         [TestCase("offline_max_hours", -1)]
         [TestCase("offline_efficiency", -1)]
         [TestCase("milestone_tiles_1", 25.5)]

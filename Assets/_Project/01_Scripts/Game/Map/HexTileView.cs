@@ -21,6 +21,8 @@ namespace Hexpanse.Game.Map
         private Mesh _terrainMesh;
         private Material[] _terrainMaterials;
         private RiverMaterials _riverMaterials;
+        private Mesh _borderMesh;
+        private Material _borderMaterial;
         private Material _baseMaterial;
         private Material _drawnBaseMaterial; // 색이 번지는 동안에는 이전 색이다.
         private Vector3 _spreadOrigin;
@@ -89,11 +91,29 @@ namespace Hexpanse.Game.Map
             _batches.Invalidate();
         }
 
-        /// <summary>이 타일의 육각기둥과 지형을 묶음에 넣는다.</summary>
+        /// <summary>타일의 가장자리에 국경선을 두른다. null이면 없앤다.</summary>
+        public void SetBorder(Mesh mesh, Material material)
+        {
+            if (_borderMesh == mesh && _borderMaterial == material)
+            {
+                return;
+            }
+
+            _borderMesh = mesh;
+            _borderMaterial = material;
+            _batches.Invalidate();
+        }
+
+        /// <summary>이 타일의 육각기둥과 국경선, 지형을 묶음에 넣는다.</summary>
         public void AddTo(TileBatchRenderer batches)
         {
             Matrix4x4 matrix = transform.localToWorldMatrix;
             batches.Add(_baseMesh, 0, _drawnBaseMaterial, matrix);
+            if (_borderMesh != null)
+            {
+                batches.Add(_borderMesh, 0, _borderMaterial, matrix);
+            }
+
             if (_terrainMesh == null)
             {
                 return;

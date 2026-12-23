@@ -114,7 +114,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         public void Advance_WithOnlySpecialFacility_NeverStartsStorm()
         {
             Assert.That(_facilities.TryPlace(FacilityKind.Fortress, s_east), Is.True);
-            var events = new TileEvents(_world, _economy, _facilities, new TileEventConfig(60d, 30d, 20d, 20d, 1d, 3), _ => 0, () => 0d);
+            var events = new TileEvents(_world, _economy, _facilities, new TileEventConfig(60d, 30d, 20d, 20d, 1d, 3, new RebellionConfig(0d, 1, 60d)), _ => 0, () => 0d);
 
             events.Advance(60d);
 

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using Hexpanse.Domain.Expansion;
+using Hexpanse.Domain.Map;
 using Hexpanse.Domain.Rivals;
 using Hexpanse.Game.Economy;
 using Hexpanse.Game.Map;
@@ -9,7 +10,7 @@ using UnityEngine.Rendering;
 namespace Hexpanse.Game.Expansion
 {
     /// <summary>
-    /// 다른 국가와 영향력의 시간을 흘려보내고, 영향도만큼 새 주인의 색을 타일의 가운데부터 채워 보여 준다.
+    /// 다른 국가, 반란군, 영향력의 시간을 흘려보내고, 영향도만큼 새 주인의 색을 타일의 가운데부터 채워 보여 준다.
     /// </summary>
     public sealed class TerritoryInfluenceView : MonoBehaviour
     {
@@ -26,17 +27,20 @@ namespace Hexpanse.Game.Expansion
         private readonly List<Matrix4x4> _matrices = new();
         private TerritoryInfluence _influence;
         private RivalNations _rivals;
+        private RebelForces _rebels;
 
-        public void Bind(TerritoryInfluence influence, RivalNations rivals)
+        public void Bind(TerritoryInfluence influence, RivalNations rivals, RebelForces rebels)
         {
             _influence = influence;
             _rivals = rivals;
+            _rebels = rebels;
         }
 
         private void DrawAll()
         {
             _influence.CopyTo(_tiles);
             Draw(_fillMaterial, null);
+            Draw(_mapView.RebelMaterial, HexWorld.Rebels);
             for (int rival = 0; rival < _mapView.RivalMaterials.Count; rival++)
             {
                 Draw(_mapView.RivalMaterials[rival], rival);
@@ -93,6 +97,7 @@ namespace Hexpanse.Game.Expansion
             // 영토가 늘기 전의 시간을 이전 수입으로 반영한다. deltaTime은 상한이 있어 탭이 뒤에 있던 동안에는 영향도가 오르지 않는다.
             _economyTicker.ApplyElapsed();
             _rivals.Advance(Time.deltaTime);
+            _rebels.Advance(Time.deltaTime);
             _influence.Advance(Time.deltaTime);
             DrawAll();
         }

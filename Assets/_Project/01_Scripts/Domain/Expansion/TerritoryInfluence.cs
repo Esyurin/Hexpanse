@@ -322,12 +322,12 @@ namespace Hexpanse.Domain.Expansion
             return coord.Neighbors().Count(neighbor => _world.GetRival(neighbor) == rival) * _config.RivalTileInfluence;
         }
 
-        // 이웃한 국가가 없으면 null과 0을 돌려준다.
+        // 반란군도 국가처럼 겨룬다. 이웃한 국가가 없으면 null과 0을 돌려준다.
         private int? FindStrongestRival(HexCoord coord, out double influence)
         {
             int? strongest = null;
             influence = 0d;
-            for (int rival = 0; rival < _world.RivalCapitals.Count; rival++)
+            for (int rival = HexWorld.Rebels; rival < _world.RivalCapitals.Count; rival++)
             {
                 double sum = SumRivalInfluence(coord, rival);
                 if (sum > influence)

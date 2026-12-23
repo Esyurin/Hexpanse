@@ -86,7 +86,8 @@ namespace Hexpanse.Game.Map
             return triangles;
         }
 
-        private static Vector3 GetCorner(int index, float size)
+        /// <summary>꼭짓점의 자리. HexCoord의 방향 k를 향한 변은 꼭짓점 k와 k + 1 사이다.</summary>
+        public static Vector3 GetCorner(int index, float size)
         {
             float angle = (60f * index - 30f) * Mathf.Deg2Rad;
             return new Vector3(size * Mathf.Cos(angle), 0f, size * Mathf.Sin(angle));
