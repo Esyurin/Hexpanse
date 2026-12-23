@@ -15,19 +15,21 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private double _costRate;
         [SerializeField] private double _effect;
         [SerializeField] private double _adjacencyBonus;
+        [SerializeField] private int _unlockLevel;
 
-        public FacilitySettings(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus)
+        public FacilitySettings(FacilityKind kind, double baseCost, double costRate, double effect, double adjacencyBonus, int unlockLevel)
         {
             _kind = kind;
             _baseCost = baseCost;
             _costRate = costRate;
             _effect = effect;
             _adjacencyBonus = adjacencyBonus;
+            _unlockLevel = unlockLevel;
         }
 
         public FacilityStats ToStats()
         {
-            return new FacilityStats(_kind, _baseCost, _costRate, _effect, _adjacencyBonus);
+            return new FacilityStats(_kind, _baseCost, _costRate, _effect, _adjacencyBonus, _unlockLevel);
         }
     }
 }

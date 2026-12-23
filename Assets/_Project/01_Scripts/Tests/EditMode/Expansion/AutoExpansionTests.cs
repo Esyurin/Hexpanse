@@ -6,6 +6,7 @@ using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Facilities;
 using Hexpanse.Tests.EditMode.Map;
@@ -56,7 +57,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
         {
             Start(TestFacilityConfigs.BlankMap(), population, 100d, s_east);
             var development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
-            var facilities = new NationFacilities(_world, _economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
+            var facilities = new NationFacilities(_world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             Assert.That(facilities.TryPlace(FacilityKind.Farm, s_east), Is.True);
             _autoExpansion.SetEnabled(true);
         }

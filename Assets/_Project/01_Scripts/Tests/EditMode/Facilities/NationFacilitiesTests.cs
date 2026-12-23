@@ -4,6 +4,7 @@ using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Map;
 using NUnit.Framework;
@@ -44,7 +45,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             _economy = new NationEconomy(_world, new EconomyConfig(1d, 0.02d), population, money);
             _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
-            _facilities = new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
+            _facilities = new NationFacilities(_world, _economy, _development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
         }
 
         private void PlaceFarms(params HexCoord[] coords)
@@ -285,7 +286,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         // 이미 시작한 게임에 시설 기록을 복원한다.
         private NationFacilities RestoreFacilities(params PlacedFacility[] placedFacilities)
         {
-            return new NationFacilities(_world, _economy, _development, TestFacilityConfigs.Default(), placedFacilities);
+            return new NationFacilities(_world, _economy, _development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), placedFacilities);
         }
 
         // VS-003 S-03

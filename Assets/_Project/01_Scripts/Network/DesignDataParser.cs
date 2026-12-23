@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
@@ -20,6 +21,9 @@ namespace Hexpanse.Network
         private const string IncomePerPopulationKey = "income_per_population";
         private const string ExpansionBaseKey = "expansion_population_base";
         private const string ExpansionExponentKey = "expansion_population_exponent";
+        private const string CapitalBaseCostKey = "capital_base_cost";
+        private const string CapitalCostRateKey = "capital_cost_rate";
+        private const string CapitalPopulationBonusKey = "capital_population_bonus";
         private const string OfflineMaxHoursKey = "offline_max_hours";
         private const string OfflineEfficiencyKey = "offline_efficiency";
 
@@ -76,7 +80,7 @@ namespace Hexpanse.Network
                 throw new ArgumentException($"모르는 시설이다: {row.Id}");
             }
 
-            return new FacilityStats(kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue);
+            return new FacilityStats(kind, row.BaseCost, row.CostRate, row.EffectValue, row.AdjacencyValue, row.UnlockLevel);
         }
 
         // 빈 테이블과 빠진 종류는 도메인이 거부한다.
@@ -100,6 +104,8 @@ namespace Hexpanse.Network
                 new EconomyConfig(GetConstant(valueByKey, PopulationPerClickKey), GetConstant(valueByKey, IncomePerPopulationKey)),
                 new ExpansionConfig(GetConstant(valueByKey, ExpansionBaseKey), GetConstant(valueByKey, ExpansionExponentKey)),
                 CreateDevelopmentConfig(tables.ResourceLevels),
+                new CapitalConfig(
+                    GetConstant(valueByKey, CapitalBaseCostKey), GetConstant(valueByKey, CapitalCostRateKey), GetConstant(valueByKey, CapitalPopulationBonusKey)),
                 CreateFacilityConfig(tables.Facilities),
                 new OfflineIncomeConfig(GetConstant(valueByKey, OfflineMaxHoursKey), GetConstant(valueByKey, OfflineEfficiencyKey)),
                 new MilestoneConfig(s_milestoneKeys.Select(key => GetIntegerConstant(valueByKey, key))));

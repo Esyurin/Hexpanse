@@ -9,6 +9,9 @@
             ""version"": 2,
             ""tables"": {
                 ""constants"": [
+                    { ""key"": ""capital_base_cost"", ""value"": 150 },
+                    { ""key"": ""capital_cost_rate"", ""value"": 2.5 },
+                    { ""key"": ""capital_population_bonus"", ""value"": 0.1 },
                     { ""key"": ""expansion_population_base"", ""value"": 20 },
                     { ""key"": ""expansion_population_exponent"", ""value"": 1.9 },
                     { ""key"": ""income_per_population"", ""value"": 0.02 },
@@ -21,10 +24,10 @@
                     { ""key"": ""start_radius"", ""value"": 4 }
                 ],
                 ""facilities"": [
-                    { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25 },
-                    { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2 },
-                    { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05 },
-                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0 }
+                    { ""id"": ""farm"", ""base_cost"": 100, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 0.25, ""unlock_level"": 1 },
+                    { ""id"": ""temple"", ""base_cost"": 200, ""cost_rate"": 1.5, ""effect_value"": 1, ""adj_value"": 2, ""unlock_level"": 2 },
+                    { ""id"": ""market"", ""base_cost"": 400, ""cost_rate"": 1.5, ""effect_value"": 0.25, ""adj_value"": 0.05, ""unlock_level"": 3 },
+                    { ""id"": ""mine"", ""base_cost"": 600, ""cost_rate"": 1.5, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 4 }
                 ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },

@@ -19,6 +19,8 @@ namespace Hexpanse.Network
         [Preserve, JsonProperty("save_version", Required = Required.Always)] public int SaveVersion { get; set; }
         [Preserve, JsonProperty("population", Required = Required.Always)] public double Population { get; set; }
         [Preserve, JsonProperty("money", Required = Required.Always)] public double Money { get; set; }
+        // 수도 업그레이드가 없던 때의 저장 데이터에는 없다.
+        [Preserve, JsonProperty("capital_level")] public int? CapitalLevel { get; set; }
         [Preserve, JsonProperty("map", Required = Required.Always)] public PlayerMapDto Map { get; set; }
         [Preserve, JsonProperty("owned_tiles", Required = Required.Always)] public List<TileCoordDto> OwnedTiles { get; set; }
         [Preserve, JsonProperty("resources", Required = Required.Always)] public List<DevelopedTileDto> Resources { get; set; }

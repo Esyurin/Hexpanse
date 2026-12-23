@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Map;
@@ -15,16 +16,20 @@ namespace Hexpanse.Domain.Facilities
         private readonly HexWorld _world;
         private readonly NationEconomy _economy;
         private readonly ResourceDevelopment _development;
+        private readonly NationCapital _capital;
         private readonly FacilityConfig _config;
         private readonly Dictionary<HexCoord, FacilityKind> _kindByCoord = new();
 
         // 잘못된 기록은 ArgumentException으로 거부한다. 돈은 쓰지 않고 배치 알림도 내지 않는다 (Spec 5.7).
+        // 이미 지은 시설은 해금 레벨이 나중에 올라도 그대로 둔다.
         public NationFacilities(
-            HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityConfig config, IEnumerable<PlacedFacility> placedFacilities)
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, FacilityConfig config,
+            IEnumerable<PlacedFacility> placedFacilities)
         {
             _world = world;
             _economy = economy;
             _development = development;
+            _capital = capital;
             _config = config;
 
             Restore(placedFacilities);
@@ -32,6 +37,7 @@ namespace Hexpanse.Domain.Facilities
 
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
             _development.TileDeveloped += OnTileDeveloped;
+            _capital.LevelChanged += OnCapitalLevelChanged;
         }
 
         /// <summary>시설이 놓인 직후 그 좌표를 알린다. 돈과 효과도 이미 바뀌어 있다.</summary>
@@ -52,6 +58,25 @@ namespace Hexpanse.Domain.Facilities
         public FacilityStats GetStats(FacilityKind kind)
         {
             return _config.GetStats(kind);
+        }
+
+        /// <summary>이웃 없이 놓은 시설 하나의 효과. 수도 레벨을 포함한다.</summary>
+        public double GetBaseOutput(FacilityKind kind)
+        {
+            double effect = _config.GetStats(kind).Effect;
+            return kind is FacilityKind.Farm or FacilityKind.Temple ? effect * _capital.PopulationRate : effect;
+        }
+
+        /// <summary>수도 레벨이 이 시설을 지을 수 있을 만큼 높은지 알린다.</summary>
+        public bool IsUnlocked(FacilityKind kind)
+        {
+            return _capital.Level >= _config.GetStats(kind).UnlockLevel;
+        }
+
+        /// <summary>그 수도 레벨이 되면 새로 지을 수 있는 시설.</summary>
+        public IEnumerable<FacilityKind> GetUnlockedAt(int capitalLevel)
+        {
+            return _config.GetUnlockedAt(capitalLevel);
         }
 
         /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
@@ -77,11 +102,11 @@ namespace Hexpanse.Domain.Facilities
             return _world.OwnedTiles.Where(CanPlaceAt).ToArray();
         }
 
-        /// <summary>돈이 충분하고 놓을 자리가 있는지 알린다.</summary>
+        /// <summary>해금됐고 돈이 충분하며 놓을 자리가 있는지 알린다.</summary>
         public bool CanPurchase(FacilityKind kind)
         {
             // 매 프레임 불리므로 돈이 모자라면 타일을 훑지 않는다.
-            return _economy.CanSpend(GetNextCost(kind)) && _world.OwnedTiles.Any(CanPlaceAt);
+            return IsUnlocked(kind) && _economy.CanSpend(GetNextCost(kind)) && _world.OwnedTiles.Any(CanPlaceAt);
         }
 
         /// <summary>그 자리의 시설 하나가 내는 효과. 놓기 전에 물어도 놓은 뒤와 같다 (AC-011).</summary>
@@ -100,7 +125,7 @@ namespace Hexpanse.Domain.Facilities
         // 놓을 수 없으면 이유와 관계없이 상태를 바꾸지 않고 false를 돌려준다 (FR-004).
         public bool TryPlace(FacilityKind kind, HexCoord coord)
         {
-            if (!CanPlaceAt(coord) || !_economy.TrySpend(GetNextCost(kind)))
+            if (!IsUnlocked(kind) || !CanPlaceAt(coord) || !_economy.TrySpend(GetNextCost(kind)))
             {
                 return false;
             }
@@ -146,13 +171,13 @@ namespace Hexpanse.Domain.Facilities
         {
             FacilityStats stats = _config.GetStats(FacilityKind.Farm);
             int neighborFarmCount = coord.Neighbors().Count(neighbor => IsFacility(neighbor, FacilityKind.Farm));
-            return stats.Effect * (1d + (stats.AdjacencyBonus * neighborFarmCount));
+            return GetBaseOutput(FacilityKind.Farm) * (1d + (stats.AdjacencyBonus * neighborFarmCount));
         }
 
         private double CalculateTempleOutput(HexCoord coord)
         {
-            FacilityStats stats = _config.GetStats(FacilityKind.Temple);
-            return coord.Neighbors().Any(_world.IsCapital) ? stats.Effect * stats.AdjacencyBonus : stats.Effect;
+            double output = GetBaseOutput(FacilityKind.Temple);
+            return coord.Neighbors().Any(_world.IsCapital) ? output * _config.GetStats(FacilityKind.Temple).AdjacencyBonus : output;
         }
 
         // 단계가 높아도 개발된 자원 1개로 센다 (Spec 5.2).
@@ -191,6 +216,12 @@ namespace Hexpanse.Domain.Facilities
 
         // 시장과 광산의 효과는 이웃한 자원의 개발에 따라 달라진다 (EC-008).
         private void OnTileDeveloped(HexCoord coord)
+        {
+            _economy.SetFacilityEffects(CalculateEffects());
+        }
+
+        // 농장과 신전의 효과에 수도의 인구 배율이 들어 있다.
+        private void OnCapitalLevelChanged(int level)
         {
             _economy.SetFacilityEffects(CalculateEffects());
         }

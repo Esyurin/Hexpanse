@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Linq;
+using Hexpanse.Domain.Capital;
 using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Network;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Facilities;
 using Hexpanse.Tests.EditMode.Map;
@@ -132,7 +134,7 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase(true, false)]
         public void Write_WithSettings_RestoresEachSetting(bool isAutoPlaceEnabled, bool isAutoExpandEnabled)
         {
-            var saveData = new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
+            var saveData = new PlayerSaveData(7, 4, new[] { HexCoord.Zero }, 0d, 0d, 1, Array.Empty<DevelopedTile>(), Array.Empty<PlacedFacility>(),
                 isAutoPlaceEnabled, isAutoExpandEnabled);
 
             string json = PlayerDataSerializer.Write(saveData);
@@ -145,11 +147,11 @@ namespace Hexpanse.Tests.EditMode.Network
         [Test]
         public void Write_WithSaveData_FollowsSaveFormat()
         {
-            var saveData = new PlayerSaveData(-5, 4, new[] { HexCoord.Zero, new HexCoord(1, -1) }, 1.5d, 0d, new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
+            var saveData = new PlayerSaveData(-5, 4, new[] { HexCoord.Zero, new HexCoord(1, -1) }, 1.5d, 0d, 3, new[] { new DevelopedTile(new HexCoord(1, -1), 2) },
                 new[] { new PlacedFacility(new HexCoord(0, 1), FacilityKind.Farm), new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Market) }, true, false);
 
             Assert.That(PlayerDataSerializer.Write(saveData), Is.EqualTo(
-                "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"map\":{\"seed\":-5,\"radius\":4}," +
+                "{\"save_version\":1,\"population\":1.5,\"money\":0.0,\"capital_level\":3,\"map\":{\"seed\":-5,\"radius\":4}," +
                 "\"owned_tiles\":[{\"q\":0,\"r\":0},{\"q\":1,\"r\":-1}],\"resources\":[{\"q\":1,\"r\":-1,\"level\":2}],\"facilities\":[{\"type\":\"farm\",\"q\":0,\"r\":1},{\"type\":\"market\",\"q\":-1,\"r\":0}]," +
                 "\"settings\":{\"auto_expand\":false,\"auto_place\":true}}"));
         }
@@ -170,9 +172,10 @@ namespace Hexpanse.Tests.EditMode.Network
             Assert.That(development.TryDevelop(new HexCoord(1, 0)), Is.True);
             Assert.That(development.TryDevelop(new HexCoord(1, 0)), Is.True);
             Assert.That(development.TryDevelop(new HexCoord(2, 0)), Is.True);
-            var facilities = new NationFacilities(world, economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
+            NationCapital capital = TestCapitals.CreateFullyUnlocked(economy);
+            var facilities = new NationFacilities(world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, facilities, new FacilityPlacement(facilities, _ => 0, false),
+                world, economy, development, capital, facilities, new FacilityPlacement(facilities, _ => 0, false),
                 CreateAutoExpansion(world, economy, false));
             double capturedMoney = economy.Money;
 
@@ -220,14 +223,15 @@ namespace Hexpanse.Tests.EditMode.Network
 
             var economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 100d, 5000d);
             var development = new ResourceDevelopment(world, economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
-            var facilities = new NationFacilities(world, economy, development, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
+            NationCapital capital = TestCapitals.CreateFullyUnlocked(economy);
+            var facilities = new NationFacilities(world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             Assert.That(development.TryDevelop(wood), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Farm, farm), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Temple, new HexCoord(1, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Market, new HexCoord(3, 0)), Is.True);
             Assert.That(facilities.TryPlace(FacilityKind.Mine, new HexCoord(2, -1)), Is.True);
             PlayerSaveData captured = PlayerSaveData.Capture(
-                world, economy, development, facilities, new FacilityPlacement(facilities, _ => 0, true),
+                world, economy, development, capital, facilities, new FacilityPlacement(facilities, _ => 0, true),
                 CreateAutoExpansion(world, economy, true));
             string json = PlayerDataSerializer.Write(captured);
 
@@ -235,8 +239,9 @@ namespace Hexpanse.Tests.EditMode.Network
             HexWorld restoredWorld = HexWorld.Restore(loaded.Seed, loaded.Radius, loaded.OwnedTiles, TestMapConfigs.Default());
             var restoredEconomy = new NationEconomy(restoredWorld, new EconomyConfig(1d, 0.02d), loaded.Population, loaded.Money);
             var restoredDevelopment = new ResourceDevelopment(restoredWorld, restoredEconomy, TestDevelopmentConfigs.Default(), loaded.DevelopedTiles);
-            var restored = new NationFacilities(restoredWorld, restoredEconomy, restoredDevelopment, TestFacilityConfigs.Default(), loaded.PlacedFacilities);
+            var restored = new NationFacilities(restoredWorld, restoredEconomy, restoredDevelopment, TestCapitals.CreateFullyUnlocked(restoredEconomy), TestFacilityConfigs.Default(), loaded.PlacedFacilities);
 
+            Assert.That(loaded.CapitalLevel, Is.EqualTo(4));
             Assert.That(loaded.IsAutoPlaceEnabled, Is.True);
             Assert.That(loaded.IsAutoExpandEnabled, Is.True);
             Assert.That(restored.GetPlacedFacilities(), Is.EquivalentTo(facilities.GetPlacedFacilities()));
@@ -265,6 +270,23 @@ namespace Hexpanse.Tests.EditMode.Network
 
             Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
             Assert.That(saveData.PlacedFacilities, Is.Empty);
+        }
+
+        // 수도 업그레이드가 없던 때의 저장 데이터도 읽는다.
+        [Test]
+        public void TryRead_WithoutCapitalLevel_ReadsNull()
+        {
+            Assert.That(PlayerDataSerializer.TryRead(ValidBody, out PlayerSaveData saveData, out _), Is.True);
+            Assert.That(saveData.CapitalLevel, Is.Null);
+        }
+
+        [Test]
+        public void TryRead_WithCapitalLevel_ReadsLevel()
+        {
+            string body = ValidBody.Replace("\"money\":3,", "\"money\":3,\"capital_level\":7,");
+
+            Assert.That(PlayerDataSerializer.TryRead(body, out PlayerSaveData saveData, out _), Is.True);
+            Assert.That(saveData.CapitalLevel, Is.EqualTo(7));
         }
 
         private static void AssertRejected(string body)

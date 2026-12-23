@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Economy;
+﻿using Hexpanse.Domain.Capital;
+using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
 using Hexpanse.Game.Economy;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 시설 한 종류의 이름과 다음 비용을 보여 주고, 누르면 구매한다 (Facility FR-016).
+    /// 시설 한 종류의 이름과 다음 비용을 보여 주고, 누르면 구매한다 (Facility FR-016). 잠겨 있으면 필요한 수도 레벨을 보여 준다.
     /// 비용과 살 수 있는지는 도메인 조회만 쓴다.
     /// </summary>
     [RequireComponent(typeof(Button))]
@@ -24,6 +25,7 @@ namespace Hexpanse.Game.Facilities
         private Button _button;
         private HexWorld _world;
         private NationEconomy _economy;
+        private NationCapital _capital;
         private NationFacilities _facilities;
         private FacilityPlacement _placement;
         private EconomyTicker _economyTicker;
@@ -44,10 +46,12 @@ namespace Hexpanse.Game.Facilities
         }
 
         public void Bind(
-            HexWorld world, NationEconomy economy, NationFacilities facilities, FacilityPlacement placement, EconomyTicker economyTicker)
+            HexWorld world, NationEconomy economy, NationCapital capital, NationFacilities facilities, FacilityPlacement placement,
+            EconomyTicker economyTicker)
         {
             _world = world;
             _economy = economy;
+            _capital = capital;
             _facilities = facilities;
             _placement = placement;
             _economyTicker = economyTicker;
@@ -56,6 +60,7 @@ namespace Hexpanse.Game.Facilities
             RefreshInteractable();
             _economy.MoneyChanged += OnMoneyChanged;
             _world.TileClaimed += OnTileClaimed;
+            _capital.LevelChanged += OnCapitalLevelChanged;
             _facilities.FacilityPlaced += OnFacilityPlaced;
         }
 
@@ -81,7 +86,11 @@ namespace Hexpanse.Game.Facilities
 
         private void RefreshLabel()
         {
-            _label.text = $"{FacilityNames.GetName(_kind)} {EconomyNumberFormat.FormatAmountCeiling(_facilities.GetNextCost(_kind))}";
+            // 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
+            string kindName = FacilityNames.GetName(_kind);
+            _label.text = _facilities.IsUnlocked(_kind)
+                ? $"{kindName} {EconomyNumberFormat.FormatAmountCeiling(_facilities.GetNextCost(_kind))}"
+                : $"<size=85%>{kindName}</size>\n<size=65%>수도 {_facilities.GetStats(_kind).UnlockLevel}레벨 필요</size>";
         }
 
         private void OnMoneyChanged(double money)
@@ -91,6 +100,13 @@ namespace Hexpanse.Game.Facilities
 
         private void OnTileClaimed(HexCoord coord)
         {
+            RefreshInteractable();
+        }
+
+        // 해금되면 필요한 레벨 대신 비용을 보여 준다.
+        private void OnCapitalLevelChanged(int level)
+        {
+            RefreshLabel();
             RefreshInteractable();
         }
 
@@ -107,6 +123,7 @@ namespace Hexpanse.Game.Facilities
             {
                 _economy.MoneyChanged -= OnMoneyChanged;
                 _world.TileClaimed -= OnTileClaimed;
+                _capital.LevelChanged -= OnCapitalLevelChanged;
                 _facilities.FacilityPlaced -= OnFacilityPlaced;
             }
         }

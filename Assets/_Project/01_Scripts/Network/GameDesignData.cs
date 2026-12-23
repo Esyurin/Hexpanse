@@ -1,4 +1,5 @@
-﻿using Hexpanse.Domain.Development;
+﻿using Hexpanse.Domain.Capital;
+using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Expansion;
 using Hexpanse.Domain.Facilities;
@@ -12,13 +13,14 @@ namespace Hexpanse.Network
     public sealed class GameDesignData
     {
         public GameDesignData(
-            MapConfig map, EconomyConfig economy, ExpansionConfig expansion, DevelopmentConfig development, FacilityConfig facilities,
-            OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
+            MapConfig map, EconomyConfig economy, ExpansionConfig expansion, DevelopmentConfig development, CapitalConfig capital,
+            FacilityConfig facilities, OfflineIncomeConfig offlineIncome, MilestoneConfig milestones)
         {
             Map = map;
             Economy = economy;
             Expansion = expansion;
             Development = development;
+            Capital = capital;
             Facilities = facilities;
             OfflineIncome = offlineIncome;
             Milestones = milestones;
@@ -28,6 +30,7 @@ namespace Hexpanse.Network
         public EconomyConfig Economy { get; }
         public ExpansionConfig Expansion { get; }
         public DevelopmentConfig Development { get; }
+        public CapitalConfig Capital { get; }
         public FacilityConfig Facilities { get; }
         public OfflineIncomeConfig OfflineIncome { get; }
         public MilestoneConfig Milestones { get; }

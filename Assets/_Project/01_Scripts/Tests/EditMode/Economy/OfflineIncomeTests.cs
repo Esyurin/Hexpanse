@@ -4,6 +4,7 @@ using Hexpanse.Domain.Development;
 using Hexpanse.Domain.Economy;
 using Hexpanse.Domain.Facilities;
 using Hexpanse.Domain.Map;
+using Hexpanse.Tests.EditMode.Capital;
 using Hexpanse.Tests.EditMode.Development;
 using Hexpanse.Tests.EditMode.Facilities;
 using NUnit.Framework;
@@ -55,7 +56,7 @@ namespace Hexpanse.Tests.EditMode.Economy
             HexWorld world = HexWorld.Restore(7, 4, owned, map);
             var economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 100d, 50d);
             var development = new ResourceDevelopment(world, economy, TestDevelopmentConfigs.Default(), new[] { new DevelopedTile(new HexCoord(1, 1), 2) });
-            _ = new NationFacilities(world, economy, development, TestFacilityConfigs.Default(), new[]
+            _ = new NationFacilities(world, economy, development, TestCapitals.CreateFullyUnlocked(economy), TestFacilityConfigs.Default(), new[]
             {
                 new PlacedFacility(new HexCoord(-1, 1), FacilityKind.Farm),
                 new PlacedFacility(new HexCoord(-1, 0), FacilityKind.Temple),
