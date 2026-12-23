@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Hexpanse.Game.Facilities
 {
     /// <summary>
-    /// 건설 목록의 카드 한 장. 이름, 지은 개수, 비용을 보여 주고 모자란 비용은 색으로 구분한다.
+    /// 건설 목록의 카드 한 장. 이름, 지은 개수, 비용을 보여 주고 모자란 비용은 색으로 구분한다. 지금 살 수 있으면 테두리가 빛난다.
     /// 글자를 바꾸면 정적 폰트 에셋에도 추가해야 한다 (Economy ADR-003).
     /// </summary>
     public sealed class BuildCardView : MonoBehaviour
@@ -17,6 +17,7 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private TMP_Text _countText;
         [SerializeField] private TMP_Text _costText;
         [SerializeField] private CanvasGroup _iconGroup;
+        [SerializeField] private FrameGlow _frameGlow;
         [SerializeField] private Color _availableNameColor = Color.white;
         [SerializeField] private Color _unavailableNameColor = Color.white;
         [SerializeField] private Color _missingCostColor = Color.red;
@@ -36,6 +37,7 @@ namespace Hexpanse.Game.Facilities
         {
             _nameText.color = isAvailable ? _availableNameColor : _unavailableNameColor;
             _iconGroup.alpha = isAvailable ? 1f : _unavailableIconAlpha;
+            _frameGlow.gameObject.SetActive(isAvailable);
         }
 
         /// <summary>비용 대신 아직 살 수 없는 이유를 보여 준다.</summary>
