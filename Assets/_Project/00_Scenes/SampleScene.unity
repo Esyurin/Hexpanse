@@ -1070,13 +1070,13 @@ RectTransform:
   m_Children:
   - {fileID: 1597836002}
   - {fileID: 514731038}
-  m_Father: {fileID: 1084194811}
+  m_Father: {fileID: 264043389}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -726, y: 30}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 226, y: 76}
-  m_Pivot: {x: 0.5, y: 0}
+  m_Pivot: {x: 1, y: 1}
 --- !u!1 &209148020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1718,8 +1718,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 264043389}
-  - component: {fileID: 264043391}
   - component: {fileID: 264043390}
+  - component: {fileID: 264043391}
   m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
@@ -1739,17 +1739,18 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 204547077}
   - {fileID: 1577690632}
   - {fileID: 2029969475}
   - {fileID: 647332580}
   - {fileID: 691945744}
   m_Father: {fileID: 1377178797}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0, y: 0.5}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &264043390
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1762,8 +1763,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3245ec927659c4140ac4f8d17403cc18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.ContentSizeFitter
-  m_HorizontalFit: 2
-  m_VerticalFit: 0
+  m_HorizontalFit: 0
+  m_VerticalFit: 2
 --- !u!114 &264043391
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1773,15 +1774,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 264043388}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
   m_Padding:
     m_Left: 0
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 3
+  m_ChildAlignment: 1
   m_Spacing: 14
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0
@@ -3415,11 +3416,11 @@ RectTransform:
   - {fileID: 210976307}
   m_Father: {fileID: 2115750656}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 8}
-  m_Pivot: {x: 0.5, y: 0}
+  m_SizeDelta: {x: 8, y: 0}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &483008192
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3462,7 +3463,7 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 210976308}
   m_HandleRect: {fileID: 210976307}
-  m_Direction: 0
+  m_Direction: 2
   m_Value: 0
   m_Size: 0.2
   m_NumberOfSteps: 0
@@ -5534,7 +5535,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -120, y: 137}
+  m_AnchoredPosition: {x: -120, y: 47}
   m_SizeDelta: {x: 280, y: 54}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &771068617
@@ -8240,7 +8241,6 @@ RectTransform:
   - {fileID: 1770067490}
   - {fileID: 1461517673}
   - {fileID: 1400909158}
-  - {fileID: 204547077}
   - {fileID: 2115750656}
   - {fileID: 1735043640}
   - {fileID: 1949015788}
@@ -10752,8 +10752,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 8}
-  m_SizeDelta: {x: 0, y: -16}
+  m_AnchoredPosition: {x: -8, y: 0}
+  m_SizeDelta: {x: -16, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1377178798
 MonoBehaviour:
@@ -13216,11 +13216,11 @@ RectTransform:
   - {fileID: 330242984}
   m_Father: {fileID: 1084194811}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 721, y: 30}
-  m_SizeDelta: {x: 236, y: 76}
-  m_Pivot: {x: 0.5, y: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 0}
+  m_AnchoredPosition: {x: -24, y: 30}
+  m_SizeDelta: {x: 242, y: 76}
+  m_Pivot: {x: 1, y: 0}
 --- !u!114 &1735043641
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14027,7 +14027,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 120}
+  m_AnchoredPosition: {x: 0, y: 30}
   m_SizeDelta: {x: 1040, y: 88}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1949015789
@@ -14738,11 +14738,11 @@ RectTransform:
   - {fileID: 483008191}
   m_Father: {fileID: 1084194811}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0}
-  m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -5, y: 14}
-  m_SizeDelta: {x: 1186, y: 92}
-  m_Pivot: {x: 0.5, y: 0}
+  m_AnchorMin: {x: 1, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -24, y: -38}
+  m_SizeDelta: {x: 242, y: -316}
+  m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &2115750657
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14756,18 +14756,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.ScrollRect
   m_Content: {fileID: 264043389}
-  m_Horizontal: 1
-  m_Vertical: 0
+  m_Horizontal: 0
+  m_Vertical: 1
   m_MovementType: 2
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: -60
+  m_ScrollSensitivity: 60
   m_Viewport: {fileID: 1377178797}
-  m_HorizontalScrollbar: {fileID: 483008192}
-  m_VerticalScrollbar: {fileID: 0}
+  m_HorizontalScrollbar: {fileID: 0}
+  m_VerticalScrollbar: {fileID: 483008192}
   m_HorizontalScrollbarVisibility: 1
-  m_VerticalScrollbarVisibility: 0
+  m_VerticalScrollbarVisibility: 1
   m_HorizontalScrollbarSpacing: 0
   m_VerticalScrollbarSpacing: 0
   m_OnValueChanged:
