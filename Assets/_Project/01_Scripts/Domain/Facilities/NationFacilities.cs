@@ -48,6 +48,12 @@ namespace Hexpanse.Domain.Facilities
             return _kindByCoord.Select(facility => new PlacedFacility(facility.Key, facility.Value)).ToArray();
         }
 
+        /// <summary>그 종류의 기본 효과와 인접 보너스 수치.</summary>
+        public FacilityStats GetStats(FacilityKind kind)
+        {
+            return _config.GetStats(kind);
+        }
+
         /// <summary>그 종류를 하나 더 놓는 비용. 보유 수로 정해진다 (Spec FR-002).</summary>
         public double GetNextCost(FacilityKind kind)
         {
