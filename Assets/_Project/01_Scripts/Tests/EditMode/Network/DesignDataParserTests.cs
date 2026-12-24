@@ -277,6 +277,8 @@ namespace Hexpanse.Tests.EditMode.Network
         [TestCase("influence_facility_bonus")]
         [TestCase("influence_capital_level_bonus")]
         [TestCase("influence_capital_bonus_max")]
+        [TestCase("influence_neutral_bonus_rate")]
+        [TestCase("influence_neutral_bonus_max")]
         [TestCase("influence_defense_rate")]
         [TestCase("facility_refund_rate")]
         [TestCase("rival_count")]

@@ -17,9 +17,11 @@ namespace Hexpanse.Domain.Expansion
         /// <param name="maxCapitalBonus">수도 레벨로 더하는 영향력의 상한.</param>
         /// <param name="defenseRate">빼앗기지 않으려고 버틸 때 그 타일 자신의 영향력을 더하는 비율.</param>
         /// <param name="rivalTileInfluence">다른 국가의 타일 하나의 영향력.</param>
+        /// <param name="neutralBonusRate">빈 타일을 점령할 때 특수 시설의 영향력 합에 곱하는 비율.</param>
+        /// <param name="maxNeutralBonus">빈 타일을 점령할 때 특수 시설로 더하는 영향력의 상한.</param>
         public InfluenceConfig(
             double claimSeconds, double growthBase, double tileInfluence, double facilityBonus, double capitalLevelBonus, double maxCapitalBonus,
-            double defenseRate, double rivalTileInfluence)
+            double defenseRate, double rivalTileInfluence, double neutralBonusRate, double maxNeutralBonus)
         {
             Validate(claimSeconds > 0d, claimSeconds, nameof(claimSeconds), "점령 시간은 0보다 큰");
             Validate(growthBase >= 1d, growthBase, nameof(growthBase), "영향력 증가 배수는 1 이상인");
@@ -29,6 +31,8 @@ namespace Hexpanse.Domain.Expansion
             Validate(maxCapitalBonus >= 0d, maxCapitalBonus, nameof(maxCapitalBonus), "수도 영향력의 상한은 0 이상인");
             Validate(defenseRate >= 0d, defenseRate, nameof(defenseRate), "방어 비율은 0 이상인");
             Validate(rivalTileInfluence > 0d, rivalTileInfluence, nameof(rivalTileInfluence), "다른 국가의 영향력은 0보다 큰");
+            Validate(neutralBonusRate >= 0d, neutralBonusRate, nameof(neutralBonusRate), "빈 타일의 특수 시설 비율은 0 이상인");
+            Validate(maxNeutralBonus >= 0d, maxNeutralBonus, nameof(maxNeutralBonus), "빈 타일의 특수 시설 상한은 0 이상인");
 
             ClaimSeconds = claimSeconds;
             GrowthBase = growthBase;
@@ -38,6 +42,8 @@ namespace Hexpanse.Domain.Expansion
             MaxCapitalBonus = maxCapitalBonus;
             DefenseRate = defenseRate;
             RivalTileInfluence = rivalTileInfluence;
+            NeutralBonusRate = neutralBonusRate;
+            MaxNeutralBonus = maxNeutralBonus;
         }
 
         public double ClaimSeconds { get; }
@@ -48,6 +54,8 @@ namespace Hexpanse.Domain.Expansion
         public double MaxCapitalBonus { get; }
         public double DefenseRate { get; }
         public double RivalTileInfluence { get; }
+        public double NeutralBonusRate { get; }
+        public double MaxNeutralBonus { get; }
 
         /// <summary>유효 영향력이 그대로일 때 영향도가 0%에서 100%가 되는 시간. 6을 넘어도 더 빨라지지 않는다.</summary>
         public double GetClaimSeconds(double effectiveInfluence)
@@ -60,6 +68,15 @@ namespace Hexpanse.Domain.Expansion
         {
             double capitalBonus = Math.Min(CapitalLevelBonus * (capitalLevel - NationCapital.StartLevel), MaxCapitalBonus);
             return TileInfluence + capitalBonus + (hasFacility ? FacilityBonus : 0d);
+        }
+
+        /// <summary>
+        /// 빈 타일이 이웃한 내 타일에서 받는 영향력. 보너스가 쌓이면 점령이 빨라져 영토의 굴곡이 모두 메워지므로 이웃의 수를 위주로 센다.
+        /// </summary>
+        /// <param name="specialInfluence">이웃한 내 타일이 받는 특수 시설의 영향력을 모두 더한 값.</param>
+        public double GetNeutralInfluence(int ownedNeighborCount, double specialInfluence)
+        {
+            return (TileInfluence * ownedNeighborCount) + Math.Min(NeutralBonusRate * specialInfluence, MaxNeutralBonus);
         }
 
         // NaN은 모든 비교가 거짓이라 범위 검사에서 함께 걸러진다.

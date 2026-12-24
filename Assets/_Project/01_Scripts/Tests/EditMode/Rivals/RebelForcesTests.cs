@@ -37,7 +37,7 @@ namespace Hexpanse.Tests.EditMode.Rivals
             NationCapital capital = TestCapitals.CreateFullyUnlocked(economy);
             _facilities = new NationFacilities(_world, economy, development, capital, TestFacilityConfigs.Default(), facilities);
             _influence = new TerritoryInfluence(
-                _world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), _facilities, capital, Array.Empty<TileInfluence>());
+                _world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d, 0.25d, 0.5d), _facilities, capital, Array.Empty<TileInfluence>());
             var rebellion = new RebellionConfig(1d, 1, 60d);
             _events = new TileEvents(_world, economy, _facilities, new TileEventConfig(60d, 30d, 20d, 20d, 0d, 1, rebellion), _ => 0, () => 0d);
             _rebels = new RebelForces(_world, _influence, _events, rebellion, _ => 0);

@@ -92,6 +92,8 @@ namespace Hexpanse.Game.Map
         [SerializeField] private double _influenceCapitalLevelBonus = 0.05d;
         [SerializeField] private double _influenceCapitalBonusMax = 0.5d;
         [SerializeField] private double _influenceDefenseRate = 1d;
+        [SerializeField] private double _influenceNeutralBonusRate = 0.25d;
+        [SerializeField] private double _influenceNeutralBonusMax = 0.5d;
         [SerializeField, Header("Rivals"), Min(0)] private int _rivalCount = 2;
         [SerializeField] private int _rivalDistance = 8;
         [SerializeField] private double _rivalClaimSeconds = 30d;
@@ -259,7 +261,8 @@ namespace Hexpanse.Game.Map
                 new ExpansionConfig(_expansionBase, _expansionExponent),
                 new InfluenceConfig(
                     _influenceClaimSeconds, _influenceGrowthBase, _influencePerTile, _influenceFacilityBonus, _influenceCapitalLevelBonus,
-                    _influenceCapitalBonusMax, _influenceDefenseRate, _rivalInfluencePerTile),
+                    _influenceCapitalBonusMax, _influenceDefenseRate, _rivalInfluencePerTile,
+                    _influenceNeutralBonusRate, _influenceNeutralBonusMax),
                 new RivalConfig(_rivalCount, _rivalDistance, _rivalClaimSeconds, _rivalMaxTiles),
                 new DefenseConfig(_defenseClickCount, _defenseHoldSeconds, _reinforceCosts.ConvertAll(settings => settings.ToAmount())),
                 CreateDevDevelopmentConfig(),

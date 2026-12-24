@@ -53,7 +53,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
             var development = new ResourceDevelopment(_world, economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             var capital = new NationCapital(economy, TestCapitals.DefaultConfig());
             var facilities = new NationFacilities(_world, economy, development, capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _influence = new TerritoryInfluence(_world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), facilities, capital, saved);
+            _influence = new TerritoryInfluence(_world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d, 0.25d, 0.5d), facilities, capital, saved);
             _materials = economy.Materials;
             _defense = new TerritoryDefense(_world, _influence, _materials, new DefenseConfig(RequiredClicks, HoldSeconds, Costs()));
         }

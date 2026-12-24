@@ -54,6 +54,8 @@
                     { ""key"": ""influence_facility_bonus"", ""value"": 0.5 },
                     { ""key"": ""influence_capital_level_bonus"", ""value"": 0.05 },
                     { ""key"": ""influence_capital_bonus_max"", ""value"": 0.5 },
+                    { ""key"": ""influence_neutral_bonus_rate"", ""value"": 0.25 },
+                    { ""key"": ""influence_neutral_bonus_max"", ""value"": 0.5 },
                     { ""key"": ""influence_defense_rate"", ""value"": 1 },
                     { ""key"": ""facility_refund_rate"", ""value"": 0.5 },
                     { ""key"": ""rival_count"", ""value"": 2 },
