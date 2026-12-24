@@ -37,7 +37,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
             var development = new ResourceDevelopment(_world, economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _capital = new NationCapital(economy, TestCapitals.DefaultConfig());
             _facilities = new NationFacilities(_world, economy, development, _capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _influence = new TerritoryInfluence(_world, new InfluenceConfig(60d, 2d, 1d, 0.5d, 0.05d, 0.5d, 1d, 1d), _facilities, _capital, saved);
+            _influence = new TerritoryInfluence(_world, new InfluenceConfig(60d, 2d, 1d, 0.5d, 0.05d, 0.5d, 1d, 1d, 0.25d, 0.5d), _facilities, _capital, saved);
         }
 
         // 다른 국가의 타일이 지정한 자리에 있는 상태로 시작한다. 수도는 멀리 둔다.
@@ -171,7 +171,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
         }
 
         [Test]
-        public void FacilityPlacedAndSold_NextToInfluencedTile_ChangesInfluence()
+        public void FacilityPlaced_NextToEmptyTile_RaisesOnlyOwnInfluence()
         {
             HexCoord neighbor = HexCoord.Direction(0);
             Start(new[] { neighbor });
@@ -180,21 +180,33 @@ namespace Hexpanse.Tests.EditMode.Expansion
 
             Assert.That(_facilities.TryPlace(FacilityKind.Farm, neighbor), Is.True);
             Assert.That(_influence.GetInfluence(neighbor), Is.EqualTo(1.5d));
-            Assert.That(_influence.GetEffectiveInfluence(target), Is.EqualTo(1.5d));
-
-            Assert.That(_facilities.TrySell(neighbor), Is.True);
             Assert.That(_influence.GetEffectiveInfluence(target), Is.EqualTo(1d));
         }
 
         [Test]
-        public void CapitalUpgraded_RaisesInfluenceOfEveryOwnedTile()
+        public void FacilityPlacedAndSold_NextToRivalTile_ChangesInfluence()
+        {
+            HexCoord neighbor = HexCoord.Direction(0);
+            HexCoord target = neighbor + neighbor;
+            StartWithRival(new[] { neighbor }, new[] { target });
+            Assert.That(_influence.GetEffectiveInfluence(target), Is.EqualTo(0d));
+
+            Assert.That(_facilities.TryPlace(FacilityKind.Farm, neighbor), Is.True);
+            Assert.That(_influence.GetEffectiveInfluence(target), Is.EqualTo(0.5d));
+
+            Assert.That(_facilities.TrySell(neighbor), Is.True);
+            Assert.That(_influence.GetEffectiveInfluence(target), Is.EqualTo(0d));
+        }
+
+        [Test]
+        public void CapitalUpgraded_RaisesOwnInfluenceButNotClaimSpeed()
         {
             StartAroundCenter(2);
 
             Assert.That(_capital.TryUpgrade(), Is.True);
 
             Assert.That(_influence.GetInfluence(HexCoord.Zero), Is.EqualTo(1.05d).Within(1e-9d));
-            Assert.That(_influence.GetEffectiveInfluence(s_center), Is.EqualTo(2.1d).Within(1e-9d));
+            Assert.That(_influence.GetEffectiveInfluence(s_center), Is.EqualTo(2d));
         }
 
         [Test]

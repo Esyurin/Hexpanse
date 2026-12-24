@@ -41,7 +41,7 @@ namespace Hexpanse.Tests.EditMode.Network
 
         private static TerritoryInfluence CreateInfluence(HexWorld world, NationFacilities facilities, NationCapital capital)
         {
-            var influence = new TerritoryInfluence(world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), facilities, capital, Array.Empty<TileInfluence>());
+            var influence = new TerritoryInfluence(world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d, 0.25d, 0.5d), facilities, capital, Array.Empty<TileInfluence>());
             influence.Advance(48d);
             return influence;
         }

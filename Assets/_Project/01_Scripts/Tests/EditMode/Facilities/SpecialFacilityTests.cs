@@ -121,9 +121,9 @@ namespace Hexpanse.Tests.EditMode.Facilities
         }
 
         [Test]
-        public void GetEffectiveInfluence_WithFortress_RaisesNeighborInfluence()
+        public void GetEffectiveInfluence_WithFortress_RaisesEmptyTileUpToLimit()
         {
-            var config = new InfluenceConfig(60d, 2d, 1d, 0.5d, 0d, 0d, 1d, 1d);
+            var config = new InfluenceConfig(60d, 2d, 1d, 0.5d, 0d, 0d, 1d, 1d, 0.25d, 0.5d);
             var influence = new TerritoryInfluence(_world, config, _facilities, _capital, Array.Empty<TileInfluence>());
             var outside = new HexCoord(6, 0);
             Assert.That(influence.GetEffectiveInfluence(outside), Is.EqualTo(1d));
@@ -132,7 +132,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             Assert.That(influence.GetInfluence(new HexCoord(5, 0)), Is.EqualTo(3.5d));
             Assert.That(influence.GetInfluence(new HexCoord(4, 0)), Is.EqualTo(3d));
-            Assert.That(influence.GetEffectiveInfluence(outside), Is.EqualTo(3.5d));
+            Assert.That(influence.GetEffectiveInfluence(outside), Is.EqualTo(1.5d));
         }
 
         // 특수 시설만 있으면 태풍을 맞을 시설이 없는 것과 같아 보급이 온다.

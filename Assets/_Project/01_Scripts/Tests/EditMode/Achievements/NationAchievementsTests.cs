@@ -53,7 +53,7 @@ namespace Hexpanse.Tests.EditMode.Achievements
             _facilities = new NationFacilities(world, _economy, _development, _capital, TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
             _festival = new NationFestival(_economy, _capital, TestFestivals.DefaultConfig(), default);
             _influence = new TerritoryInfluence(
-                world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d), _facilities, _capital, Array.Empty<TileInfluence>());
+                world, new InfluenceConfig(60d, 2d, 1d, 0d, 0d, 0d, 1d, 1d, 0.25d, 0.5d), _facilities, _capital, Array.Empty<TileInfluence>());
             _defense = new TerritoryDefense(world, _influence, _economy.Materials, new DefenseConfig(1, 300d, new[] { new MaterialAmount(MaterialKind.Wood, 1d) }));
             _events = new TileEvents(
                 world, _economy, _facilities, new TileEventConfig(1d, 30d, 20d, 20d, 0.35d, 2, new RebellionConfig(0.15d, 2, 60d)), _ => 0, () => _roll);

@@ -301,15 +301,31 @@ namespace Hexpanse.Domain.Expansion
 
         private ContestedTile ContestOutside(HexCoord coord)
         {
-            double attack = SumMyInfluence(coord);
             if (_world.GetRival(coord) is int owner)
             {
                 double defense = SumRivalInfluence(coord, owner) + (GetInfluence(coord) * _config.DefenseRate);
-                return new ContestedTile(attack - defense, true, null);
+                return new ContestedTile(SumMyInfluence(coord) - defense, true, null);
             }
 
             FindStrongestRival(coord, out double strongest);
-            return new ContestedTile(attack - strongest, false, null);
+            return new ContestedTile(GetNeutralInfluence(coord) - strongest, false, null);
+        }
+
+        // 시설과 수도 레벨의 영향력은 다른 국가와 겨룰 때만 쓴다.
+        private double GetNeutralInfluence(HexCoord coord)
+        {
+            int ownedCount = 0;
+            double specialInfluence = 0d;
+            foreach (HexCoord neighbor in coord.Neighbors())
+            {
+                if (_world.IsOwned(neighbor))
+                {
+                    ownedCount++;
+                    specialInfluence += _facilities.GetInfluenceBonus(neighbor);
+                }
+            }
+
+            return _config.GetNeutralInfluence(ownedCount, specialInfluence);
         }
 
         private double SumMyInfluence(HexCoord coord)

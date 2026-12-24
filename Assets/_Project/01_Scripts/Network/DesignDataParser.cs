@@ -31,6 +31,8 @@ namespace Hexpanse.Network
         private const string InfluenceFacilityBonusKey = "influence_facility_bonus";
         private const string InfluenceCapitalLevelBonusKey = "influence_capital_level_bonus";
         private const string InfluenceCapitalBonusMaxKey = "influence_capital_bonus_max";
+        private const string InfluenceNeutralBonusRateKey = "influence_neutral_bonus_rate";
+        private const string InfluenceNeutralBonusMaxKey = "influence_neutral_bonus_max";
         private const string InfluenceDefenseRateKey = "influence_defense_rate";
         private const string RivalCountKey = "rival_count";
         private const string RivalDistanceKey = "rival_distance";
@@ -107,7 +109,8 @@ namespace Hexpanse.Network
                 GetConstant(valueByKey, InfluenceClaimSecondsKey), GetConstant(valueByKey, InfluenceGrowthBaseKey),
                 GetConstant(valueByKey, InfluencePerTileKey), GetConstant(valueByKey, InfluenceFacilityBonusKey),
                 GetConstant(valueByKey, InfluenceCapitalLevelBonusKey), GetConstant(valueByKey, InfluenceCapitalBonusMaxKey),
-                GetConstant(valueByKey, InfluenceDefenseRateKey), GetConstant(valueByKey, RivalInfluencePerTileKey));
+                GetConstant(valueByKey, InfluenceDefenseRateKey), GetConstant(valueByKey, RivalInfluencePerTileKey),
+                GetConstant(valueByKey, InfluenceNeutralBonusRateKey), GetConstant(valueByKey, InfluenceNeutralBonusMaxKey));
         }
 
         private static RivalConfig CreateRivalConfig(IReadOnlyDictionary<string, double> valueByKey)
