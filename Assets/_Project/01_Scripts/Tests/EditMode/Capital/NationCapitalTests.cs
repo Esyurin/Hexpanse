@@ -42,6 +42,13 @@ namespace Hexpanse.Tests.EditMode.Capital
             _facilities = new NationFacilities(world, _economy, development, _capital, TestFacilityConfigs.Default(), placedFacilities);
         }
 
+        private static NationMaterials CreateMaterials(double iron)
+        {
+            return new NationMaterials(
+                new MaterialAmount(MaterialKind.Wheat, 100d), new MaterialAmount(MaterialKind.Wood, 100d),
+                new MaterialAmount(MaterialKind.Stone, 100d), new MaterialAmount(MaterialKind.Iron, iron));
+        }
+
         [Test]
         public void New_WithoutLevel_StartsAtFirstLevelWithoutBonus()
         {
@@ -83,21 +90,23 @@ namespace Hexpanse.Tests.EditMode.Capital
             Assert.That(_economy.PopulationPerClick, Is.EqualTo(1.1d).Within(1e-12d));
         }
 
-        // 레벨마다 그 앞 레벨에서 열린 시설이 만드는 자원 하나만 쓰고, 지식은 그 뒤로 두 배씩 늘어난다.
-        [TestCase(1, MaterialKind.Wheat, 20d)]
-        [TestCase(2, MaterialKind.Wood, 20d)]
-        [TestCase(3, MaterialKind.Stone, 30d)]
-        [TestCase(4, MaterialKind.Iron, 30d)]
-        [TestCase(5, MaterialKind.Fish, 60d)]
-        [TestCase(6, MaterialKind.Leather, 90d)]
-        [TestCase(7, MaterialKind.Tools, 120d)]
-        [TestCase(8, MaterialKind.Knowledge, 60d)]
-        [TestCase(10, MaterialKind.Knowledge, 240d)]
-        public void GetNextMaterialCosts_UsesOneMaterialPerLevel(int level, MaterialKind kind, double amount)
+        // 쓰던 자원은 레벨마다 1.5배로 늘고, 그 앞 레벨에서 열린 시설이 만드는 자원이 하나씩 더해진다.
+        [TestCase(1, 20d)]
+        [TestCase(2, 30d, 20d)]
+        [TestCase(3, 45d, 30d, 30d)]
+        [TestCase(4, 67.5d, 45d, 45d, 30d)]
+        [TestCase(8, 341.71875d, 227.8125d, 227.8125d, 151.875d, 202.5d, 202.5d, 180d, 60d)]
+        [TestCase(9, 512.578125d, 341.71875d, 341.71875d, 227.8125d, 303.75d, 303.75d, 270d, 90d)]
+        public void GetNextMaterialCosts_KeepsEarlierMaterialsAndAddsNewOne(int level, params double[] amounts)
         {
+            MaterialKind[] kinds =
+            {
+                MaterialKind.Wheat, MaterialKind.Wood, MaterialKind.Stone, MaterialKind.Iron,
+                MaterialKind.Fish, MaterialKind.Leather, MaterialKind.Tools, MaterialKind.Knowledge,
+            };
             Start(0d, level);
 
-            Assert.That(_capital.GetNextMaterialCosts(), Is.EqualTo(new[] { new MaterialAmount(kind, amount) }));
+            Assert.That(_capital.GetNextMaterialCosts(), Is.EqualTo(amounts.Select((amount, index) => new MaterialAmount(kinds[index], amount))));
         }
 
         // 자원을 만들 시설이 아직 열리지 않았다면 수도를 더 올릴 수 없다.
@@ -108,9 +117,11 @@ namespace Hexpanse.Tests.EditMode.Capital
             {
                 Start(0d, level);
 
-                MaterialKind kind = _capital.GetNextMaterialCosts().Single().Kind;
-                Assert.That(
-                    TestFacilityConfigs.DefaultStats().Any(stats => stats.Material == kind && stats.UnlockLevel <= level), Is.True, $"{level}레벨의 {kind}");
+                foreach (MaterialAmount cost in _capital.GetNextMaterialCosts())
+                {
+                    Assert.That(
+                        TestFacilityConfigs.DefaultStats().Any(stats => stats.Material == cost.Kind && stats.UnlockLevel <= level), Is.True, $"{level}레벨의 {cost.Kind}");
+                }
             }
         }
 
@@ -124,34 +135,38 @@ namespace Hexpanse.Tests.EditMode.Capital
         }
 
         [Test]
-        public void NewConfig_WithSameStartLevel_Throws()
+        public void NewConfig_WithSameMaterialTwice_Throws()
         {
-            CapitalMaterialCost[] costs = { new(MaterialKind.Iron, 5, 30d, 2d), new(MaterialKind.Fish, 5, 30d, 2d) };
+            CapitalMaterialCost[] costs = { new(MaterialKind.Iron, 5, 30d, 2d), new(MaterialKind.Iron, 6, 30d, 2d) };
 
             Assert.That(() => new CapitalConfig(150d, 2.5d, 0.1d, costs), Throws.ArgumentException);
         }
 
         [Test]
-        public void TryUpgrade_WithIronCost_SpendsIron()
+        public void TryUpgrade_WithMaterialCosts_SpendsAll()
         {
-            StartWithMaterials(new NationMaterials(new MaterialAmount(MaterialKind.Iron, 30d)), 100000d, 4);
+            StartWithMaterials(CreateMaterials(iron: 30d), 100000d, 4);
 
             Assert.That(_capital.TryUpgrade(), Is.True);
 
             Assert.That(_capital.Level, Is.EqualTo(5));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(32.5d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wood), Is.EqualTo(55d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Stone), Is.EqualTo(55d));
             Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.Zero);
         }
 
         [Test]
         public void TryUpgrade_WithoutEnoughIron_ChangesNothing()
         {
-            StartWithMaterials(new NationMaterials(new MaterialAmount(MaterialKind.Wheat, 100d), new MaterialAmount(MaterialKind.Iron, 29.9d)), 100000d, 4);
+            StartWithMaterials(CreateMaterials(iron: 29.9d), 100000d, 4);
 
             Assert.That(_capital.CanUpgrade, Is.False);
             Assert.That(_capital.TryUpgrade(), Is.False);
 
             Assert.That(_capital.Level, Is.EqualTo(4));
             Assert.That(_economy.Money, Is.EqualTo(100000d));
+            Assert.That(_economy.Materials.GetAmount(MaterialKind.Wheat), Is.EqualTo(100d));
             Assert.That(_economy.Materials.GetAmount(MaterialKind.Iron), Is.EqualTo(29.9d));
         }
 

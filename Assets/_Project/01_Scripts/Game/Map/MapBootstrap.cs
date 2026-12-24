@@ -127,14 +127,14 @@ namespace Hexpanse.Game.Map
         [SerializeField]
         private List<CapitalMaterialCostSettings> _capitalMaterialCosts = new()
         {
-            new CapitalMaterialCostSettings(MaterialKind.Wheat, 2, 20d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Wood, 3, 20d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Stone, 4, 30d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Iron, 5, 30d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Fish, 6, 60d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Leather, 7, 90d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Tools, 8, 120d, 2d),
-            new CapitalMaterialCostSettings(MaterialKind.Knowledge, 9, 60d, 2d),
+            new CapitalMaterialCostSettings(MaterialKind.Wheat, 2, 20d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Wood, 3, 20d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Stone, 4, 30d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Iron, 5, 30d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Fish, 6, 60d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Leather, 7, 90d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Tools, 8, 120d, 1.5d),
+            new CapitalMaterialCostSettings(MaterialKind.Knowledge, 9, 60d, 1.5d),
         };
         [SerializeField, Header("Festival")] private int _festivalUnlockLevel = 6;
         [SerializeField] private double _festivalDurationSeconds = 300d;

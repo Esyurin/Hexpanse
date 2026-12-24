@@ -30,10 +30,10 @@ namespace Hexpanse.Domain.Capital
                 throw new ArgumentException($"수도의 인구 보너스는 0 이상의 유한한 수여야 한다: {populationBonus}", nameof(populationBonus));
             }
 
-            // 한 레벨에는 자원 하나만 쓰므로 시작하는 레벨이 겹치면 하나가 쓰이지 않는다.
-            if (materialCosts.Select(cost => cost.StartLevel).Distinct().Count() != materialCosts.Count)
+            // 보유량은 자원마다 따로 확인하므로 같은 자원이 두 번 있으면 모자란데도 충분해 보인다.
+            if (materialCosts.Select(cost => cost.Kind).Distinct().Count() != materialCosts.Count)
             {
-                throw new ArgumentException("자원을 쓰기 시작하는 수도 레벨이 겹친다", nameof(materialCosts));
+                throw new ArgumentException("수도의 비용에 같은 자원이 두 번 이상 있다", nameof(materialCosts));
             }
 
             BaseCost = baseCost;

@@ -22,5 +22,19 @@ namespace Hexpanse.Tests.EditMode.Capital
 
             Assert.That(CapitalTooltipFormat.Format(0.1d, new FacilityKind[0], 2343.75d, materialCosts), Is.EqualTo("클릭과 시설 인구 +10%\n비용 2.3K, 철 30, 지식 60"));
         }
+
+        [Test]
+        public void Format_WithManyMaterialCosts_BreaksLines()
+        {
+            var materialCosts = new[]
+            {
+                new MaterialAmount(MaterialKind.Wheat, 67.5d), new MaterialAmount(MaterialKind.Wood, 45d),
+                new MaterialAmount(MaterialKind.Stone, 45d), new MaterialAmount(MaterialKind.Iron, 30d),
+            };
+
+            Assert.That(
+                CapitalTooltipFormat.Format(0.1d, new FacilityKind[0], 2343.75d, materialCosts),
+                Is.EqualTo("클릭과 시설 인구 +10%\n비용 2.3K, 밀 68, 목재 45, 석재 45,\n철 30"));
+        }
     }
 }

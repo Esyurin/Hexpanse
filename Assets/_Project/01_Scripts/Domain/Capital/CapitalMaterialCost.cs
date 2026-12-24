@@ -4,7 +4,7 @@ using Hexpanse.Domain.Economy;
 namespace Hexpanse.Domain.Capital
 {
     /// <summary>
-    /// 수도 업그레이드에 돈과 함께 쓰는 자원 한 종류의 비용. 정해진 레벨부터 다음 자원이 시작하는 레벨 전까지 쓴다.
+    /// 수도 업그레이드에 돈과 함께 쓰는 자원 한 종류의 비용. 정해진 레벨부터 계속 쓰고, 레벨마다 늘어난다.
     /// </summary>
     public sealed class CapitalMaterialCost
     {
