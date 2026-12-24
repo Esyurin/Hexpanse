@@ -74,6 +74,8 @@ INFLUENCE_PER_TILE = 1.0       # 타일의 기본 영향력
 INFLUENCE_FACILITY_BONUS = 0.5 # 시설이 있는 타일에 더하는 영향력
 INFLUENCE_CAPITAL_LEVEL_BONUS = 0.05  # 수도 레벨마다 모든 내 타일에 더하는 영향력
 INFLUENCE_CAPITAL_BONUS_MAX = 0.5
+INFLUENCE_NEUTRAL_BONUS_RATE = 0.25  # 빈 타일을 점령할 때 특수 시설의 영향력 합에 곱하는 비율
+INFLUENCE_NEUTRAL_BONUS_MAX = 0.5    # 그 상한. 시설과 수도의 영향력은 빈 타일에 쓰지 않는다
 RIVAL_COUNT = 2
 RIVAL_DISTANCE = 8             # 내 수도에서 다른 국가의 수도까지의 거리
 RIVAL_CLAIM_SECONDS = 30       # 다른 국가가 타일 하나를 얻는 간격
@@ -135,13 +137,16 @@ class Nations:
         self.rivals = [{capital} for capital in self.capitals]
         self.gained = self.captured = self.lost = 0
 
-    def influence(self, coord):
+    def special_influence(self, coord):
         special = 0.0
         for key, tile in self.specials.items():
             _, _, _, bonus, reach = SPECIAL_FACILITIES[key]
             if reach == 0 or distance(tile, coord) <= reach:
                 special += bonus
-        return INFLUENCE_PER_TILE + self.capital_bonus + special + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
+        return special
+
+    def influence(self, coord):
+        return INFLUENCE_PER_TILE + self.capital_bonus + self.special_influence(coord) + (INFLUENCE_FACILITY_BONUS if coord in self.facility_tiles else 0)
 
     def is_rival(self, coord):
         return any(coord in tiles for tiles in self.rivals)
@@ -179,7 +184,10 @@ class Nations:
             elif owner is not None:
                 net = my_sum - rival_sums[owner] - RIVAL_INFLUENCE_PER_TILE if coord not in self.capitals else -1
             else:
-                net = my_sum - strongest
+                owned_near = [n for n in near if n in self.mine]
+                special = sum(self.special_influence(n) for n in owned_near)
+                net = (INFLUENCE_PER_TILE * len(owned_near)
+                       + min(INFLUENCE_NEUTRAL_BONUS_RATE * special, INFLUENCE_NEUTRAL_BONUS_MAX) - strongest)
                 if net <= 0:
                     continue
             rate = 1 / (INFLUENCE_CLAIM_SECONDS * INFLUENCE_GROWTH_BASE ** (6 - min(abs(net), INFLUENCE_MAX)))
