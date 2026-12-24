@@ -14,6 +14,7 @@ namespace Hexpanse.Game.Facilities
     public sealed class BuildCardView : MonoBehaviour
     {
         private const int MaterialsBeforeBreak = 2;
+        private const int MaterialsPerRow = 3;
 
         [SerializeField] private TMP_Text _nameText;
         [SerializeField] private TMP_Text _countText;
@@ -24,6 +25,8 @@ namespace Hexpanse.Game.Facilities
         [SerializeField] private Color _unavailableNameColor = Color.white;
         [SerializeField] private Color _missingCostColor = Color.red;
         [SerializeField, Range(0f, 1f)] private float _unavailableIconAlpha = 0.5f;
+        [SerializeField, Min(1f)] private float _gridFontSize = 16f;
+        [SerializeField, Min(1f)] private float _gridColumnWidth = 72f;
 
         private readonly List<bool> _shownAffordable = new();
         private double _money;
@@ -74,8 +77,22 @@ namespace Hexpanse.Game.Facilities
             string firstLine = _money > 0d
                 ? Colorize($"돈 {EconomyNumberFormat.FormatAmountCeiling(_money)}", _shownAffordable[0])
                 : string.Join("  ", materials.Take(firstLineCount));
-            string secondLine = string.Join("  ", materials.Skip(firstLineCount));
+            string secondLine = materials.Length > MaterialsPerRow
+                ? FormatGrid(materials)
+                : string.Join("  ", materials.Skip(firstLineCount));
             _costText.text = secondLine.Length == 0 ? firstLine : $"{firstLine}\n{secondLine}";
+        }
+
+        // 한 줄에 다 들어가지 않는 자원은 글자를 줄이고 열을 맞춰 여러 줄로 쓴다.
+        private string FormatGrid(IReadOnlyList<string> materials)
+        {
+            IEnumerable<string> cells = materials.Select((material, index) =>
+            {
+                int column = index % MaterialsPerRow;
+                string lineBreak = column == 0 && index > 0 ? "\n" : string.Empty;
+                return $"{lineBreak}<pos={column * _gridColumnWidth}>{material}";
+            });
+            return $"<size={_gridFontSize}>{string.Concat(cells)}</size>";
         }
 
         private bool UpdateAffordable(NationEconomy economy)

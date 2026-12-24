@@ -2564,6 +2564,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!224 &84430450
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5284,6 +5286,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &204547079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5326,7 +5330,7 @@ MonoBehaviour:
   m_MinWidth: -1
   m_MinHeight: -1
   m_PreferredWidth: 310
-  m_PreferredHeight: 104
+  m_PreferredHeight: 136
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -5928,7 +5932,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -32, y: -108}
-  m_SizeDelta: {x: 330, y: 104}
+  m_SizeDelta: {x: 330, y: 136}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &228536143
 GameObject:
@@ -8917,6 +8921,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &309300124
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11960,6 +11966,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &374170860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16353,6 +16361,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &521118114
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16563,6 +16573,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &521458478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16918,6 +16930,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &555647073
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18429,6 +18443,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &647332586
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20801,6 +20817,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &691945750
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22816,6 +22834,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &794057191
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29152,6 +29172,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1038564841
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31995,7 +32017,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -32, y: -221}
+  m_AnchoredPosition: {x: -32, y: -253}
   m_SizeDelta: {x: 330, y: 2}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &1138169860
@@ -33722,6 +33744,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1211009534
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37618,7 +37642,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -32, y: -232}
+  m_AnchoredPosition: {x: -32, y: -264}
   m_SizeDelta: {x: 330, y: 48}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &1363248067
@@ -38759,6 +38783,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!224 &1416882332
 RectTransform:
   m_ObjectHideFlags: 0
@@ -41185,6 +41211,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1524039816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41737,6 +41765,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1534688704
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43385,6 +43415,8 @@ MonoBehaviour:
   _influenceCapitalLevelBonus: 0.05
   _influenceCapitalBonusMax: 0.5
   _influenceDefenseRate: 1
+  _influenceNeutralBonusRate: 0.25
+  _influenceNeutralBonusMax: 0.5
   _rivalCount: 2
   _rivalDistance: 8
   _rivalClaimSeconds: 30
@@ -43443,35 +43475,35 @@ MonoBehaviour:
   - _kind: 0
     _startLevel: 2
     _baseCost: 20
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 2
     _startLevel: 3
     _baseCost: 20
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 3
     _startLevel: 4
     _baseCost: 30
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 1
     _startLevel: 5
     _baseCost: 30
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 4
     _startLevel: 6
     _baseCost: 60
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 5
     _startLevel: 7
     _baseCost: 90
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 6
     _startLevel: 8
     _baseCost: 120
-    _costRate: 2
+    _costRate: 1.5
   - _kind: 7
     _startLevel: 9
     _baseCost: 60
-    _costRate: 2
+    _costRate: 1.5
   _festivalUnlockLevel: 6
   _festivalDurationSeconds: 300
   _festivalPopulationBonus: 0.5
@@ -44426,6 +44458,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1577690638
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51516,6 +51550,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &1853420036
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55360,6 +55396,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &2029969481
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55964,6 +56002,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!224 &2046043317
 RectTransform:
   m_ObjectHideFlags: 0
@@ -58115,8 +58155,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -32, y: -60}
-  m_SizeDelta: {x: 330, y: -464}
+  m_AnchoredPosition: {x: -32, y: -76}
+  m_SizeDelta: {x: 330, y: -496}
   m_Pivot: {x: 1, y: 0.5}
 --- !u!114 &2115750657
 MonoBehaviour:
@@ -58374,6 +58414,8 @@ MonoBehaviour:
   _unavailableNameColor: {r: 0.65882355, g: 0.65882355, b: 0.65882355, a: 1}
   _missingCostColor: {r: 1, g: 0.47843137, b: 0.4, a: 1}
   _unavailableIconAlpha: 0.5
+  _gridFontSize: 16
+  _gridColumnWidth: 72
 --- !u!114 &2126664784
 MonoBehaviour:
   m_ObjectHideFlags: 0

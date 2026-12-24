@@ -58,12 +58,10 @@ ADJ_OTHER_RATE = 1.25          # 벌목장, 목장, 대장간, 도서관이 어�
 TERRAIN_OTHER_RATE = 1.25      # 채석장과 어장의 절반이 어울리는 지형에 있다고 본 배율
 FARM_TERRAIN_BONUS = 0.5       # 강 위 농장의 효과와 밀에 더하는 비율
 MINE_TERRAIN_BONUS = 1.0       # 산 위 광산의 효과와 철에 더하는 비율
-# 올릴 레벨마다 쓰는 자원과 양. 그 앞 레벨에서 열린 시설이 만드는 자원이다
-CAPITAL_MATERIALS = {2: ("wheat", 20), 3: ("wood", 20), 4: ("stone", 30), 5: ("iron", 30),
-                     6: ("fish", 60), 7: ("leather", 90), 8: ("tools", 120)}
-CAPITAL_KNOWLEDGE_LEVEL = 9    # 이 레벨로 올릴 때부터는 지식만 쓴다
-CAPITAL_KNOWLEDGE_BASE_COST = 60
-CAPITAL_KNOWLEDGE_COST_RATE = 2.0
+# 자원마다 쓰기 시작하는 레벨과 그때의 양. 그 앞 레벨에서 열린 시설이 만드는 자원이다. 한번 쓰기 시작한 자원은 계속 쓰고 레벨마다 늘어난다
+CAPITAL_MATERIALS = {"wheat": (2, 20), "wood": (3, 20), "stone": (4, 30), "iron": (5, 30),
+                     "fish": (6, 60), "leather": (7, 90), "tools": (8, 120), "knowledge": (9, 60)}
+CAPITAL_MATERIAL_COST_RATE = 1.5
 # [등급][단계-1] = 해당 단계의 초당 수입 / 개발 비용
 RESOURCE_INCOME = [[1, 3, 9], [4, 12, 36], [15, 45, 135]]
 RESOURCE_COST = [[80, 320, 1280], [320, 1280, 5120], [1200, 4800, 19200]]
@@ -293,11 +291,8 @@ def run(seed, clicks_early=CLICKS_EARLY, clicks_late=CLICKS_LATE, duration=1800,
             # 자원이 모자란 항목은 건너뛰고 돈으로 살 수 있는 다른 항목을 찾는다.
             options = []
             next_level = capital_level + 1
-            if next_level >= CAPITAL_KNOWLEDGE_LEVEL:
-                capital_costs = {"knowledge": (CAPITAL_KNOWLEDGE_BASE_COST
-                                               * CAPITAL_KNOWLEDGE_COST_RATE ** (next_level - CAPITAL_KNOWLEDGE_LEVEL))}
-            else:
-                capital_costs = dict([CAPITAL_MATERIALS[next_level]])
+            capital_costs = {name: base * CAPITAL_MATERIAL_COST_RATE ** (next_level - start_level)
+                             for name, (start_level, base) in CAPITAL_MATERIALS.items() if next_level >= start_level}
             if all(materials[name] >= amount for name, amount in capital_costs.items()):
                 options.append((CAPITAL_BASE_COST * CAPITAL_COST_RATE ** (capital_level - 1), "capital", None))
             free_tiles = owned - 1 - sum(facilities.values()) - len(nations.specials) - len(resources)

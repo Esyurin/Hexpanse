@@ -9,6 +9,8 @@ namespace Hexpanse.Game.Economy
     /// </summary>
     public static class MaterialFormat
     {
+        private const int CostsPerLine = 4;
+
         public static string GetName(MaterialKind kind)
         {
             return kind switch
@@ -30,10 +32,15 @@ namespace Hexpanse.Game.Economy
             return $"{GetName(kind)} +{EconomyNumberFormat.FormatRateTrimmed(outputPerSecond)}/초";
         }
 
-        /// <summary>돈과 함께 자원도 쓰면 뒤에 붙여 쓴다.</summary>
+        /// <summary>돈과 함께 자원도 쓰면 뒤에 붙여 쓴다. 길어지면 줄을 나눈다.</summary>
         public static string FormatCost(double money, IReadOnlyList<MaterialAmount> materials)
         {
-            return string.Join(", ", materials.Select(material => FormatAmount(material.Kind, material.Amount)).Prepend(EconomyNumberFormat.FormatAmountCeiling(money)));
+            IEnumerable<string> lines = materials.Select(material => FormatAmount(material.Kind, material.Amount))
+                .Prepend(EconomyNumberFormat.FormatAmountCeiling(money))
+                .Select((cost, index) => (Cost: cost, Line: index / CostsPerLine))
+                .GroupBy(entry => entry.Line, entry => entry.Cost)
+                .Select(costs => string.Join(", ", costs));
+            return string.Join(",\n", lines);
         }
 
         /// <summary>돌려받는 돈과 자원. 실제보다 많아 보이지 않게 내린다.</summary>
