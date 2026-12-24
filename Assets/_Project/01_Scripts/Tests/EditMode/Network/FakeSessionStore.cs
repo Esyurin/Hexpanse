@@ -8,6 +8,7 @@ namespace Hexpanse.Tests.EditMode.Network
     internal sealed class FakeSessionStore : ISessionStore
     {
         public string RefreshToken { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
         public bool CanSave { get; set; } = true;
 
         public string LoadRefreshToken()
@@ -23,7 +24,20 @@ namespace Hexpanse.Tests.EditMode.Network
             }
         }
 
-        public void Clear()
+        public string LoadEmail()
+        {
+            return Email;
+        }
+
+        public void SaveEmail(string email)
+        {
+            if (CanSave)
+            {
+                Email = email;
+            }
+        }
+
+        public void ClearRefreshToken()
         {
             RefreshToken = string.Empty;
         }

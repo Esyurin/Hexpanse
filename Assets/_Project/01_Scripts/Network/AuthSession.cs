@@ -40,6 +40,9 @@ namespace Hexpanse.Network
         /// <summary>다시 접속했을 때 복원할 세션이 있는지. 유효한지는 서버가 정한다.</summary>
         public bool HasStoredSession => !string.IsNullOrEmpty(_store.LoadRefreshToken());
 
+        /// <summary>이 기기에서 마지막에 로그인한 이메일. 없으면 빈 글자다. 로그아웃해도 남는다 (Auth FR-018).</summary>
+        public string LastEmail => _store.LoadEmail();
+
         private static bool TryReadSession(string body, out SessionResponseDto session)
         {
             session = null;
@@ -68,7 +71,7 @@ namespace Hexpanse.Network
             _accessToken = null;
             _refreshToken = null;
             _refreshInProgress = null;
-            _store.Clear();
+            _store.ClearRefreshToken();
         }
 
         private void Expire()
@@ -99,6 +102,7 @@ namespace Hexpanse.Network
 
             _generation++;
             ApplySession(session);
+            _store.SaveEmail(email);
             return AuthFailure.None;
         }
 

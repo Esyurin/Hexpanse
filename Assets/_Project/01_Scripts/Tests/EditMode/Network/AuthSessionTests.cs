@@ -49,6 +49,29 @@ namespace Hexpanse.Tests.EditMode.Network
         }
 
         [Test]
+        public void LoginAsync_WhenSucceeded_RemembersEmailAfterLogOut()
+        {
+            _transport.NextResponse = new ServerResponse(200, SessionBody);
+            Login();
+
+            _session.LogOut();
+
+            Assert.That(_session.LastEmail, Is.EqualTo(Email));
+            Assert.That(_session.HasStoredSession, Is.False);
+        }
+
+        [Test]
+        public void LoginAsync_WhenRejected_KeepsPreviousEmail()
+        {
+            _store.Email = "before@example.com";
+            _transport.NextResponse = new ServerResponse(401, "{}");
+
+            Login();
+
+            Assert.That(_session.LastEmail, Is.EqualTo("before@example.com"));
+        }
+
+        [Test]
         public void LoginAsync_WhenStoreCannotSave_StillLogsIn()
         {
             _store.CanSave = false;
