@@ -3,6 +3,9 @@
     "rootNamespace": "Hexpanse.Tests.EditMode",
     "references": [
         "Hexpanse.Domain",
+        "Hexpanse.Game",
+        "Hexpanse.Network",
+        "UniTask",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -13,6 +16,7 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
+        "Newtonsoft.Json.dll",
         "nunit.framework.dll"
     ],
     "autoReferenced": false,

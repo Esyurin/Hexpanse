@@ -34,7 +34,7 @@
 | `refactor` | 동작을 바꾸지 않는 코드 구조 변경. 이름 변경, 클래스 분리, 중복 제거 | `refactor(economy): 생기 계산을 서비스로 분리` |
 | `perf` | 성능 개선이 목적인 코드 변경 | `perf(animal): 배회 경로 계산 결과 캐시` |
 | `test` | 테스트 코드 추가·수정 | `test(economy): 생기 생산량 테스트 추가` |
-| `build` | 빌드와 의존성 변경. `Packages/manifest.json`·`packages-lock.json`의 패키지 추가·제거·버전 변경, 에셋 스토어 패키지 import·업데이트·제거, 빌드 프로필 | `build: Low Poly Animated Animals 추가` |
+| `build` | 빌드와 의존성 변경. `Packages/manifest.json`·`packages-lock.json`의 패키지 추가·제거·버전 변경, 에셋 스토어 패키지 목록(`Docs/AssetPackages.md`)과 그 `.gitignore` 항목 변경, 빌드 프로필 | `build: Low Poly Animated Animals 추가` |
 | `ci` | CI 설정 변경. GitHub Actions 워크플로 등 | `ci: 빌드 워크플로 추가` |
 | `chore` | 위 어디에도 속하지 않는 저장소 관리. `.gitignore`, `.gitattributes`, `.editorconfig`, `.husky/`, `dotnet-tools.json` 등 | `chore: Husky.Net 커밋 검사 추가` |
 | `revert` | 이전 커밋 되돌리기. git이 만든 `Revert "..."` 메시지를 그대로 써도 된다 | `revert: 탭 보너스 제거` |
@@ -57,8 +57,8 @@
 
 ## 판단이 애매한 경우
 
-- **에셋 스토어 패키지**: 가져온 위치(`Assets/<패키지명>/`)에 그대로 두고, 추가·업데이트·제거는 `build`를 쓴다.
-- **에셋 스토어 에셋을 프로젝트 폴더로 복사해 고친 경우**: 원본은 두고 `_Project/03_Art` 등에 복사해 수정하면, 그 커밋은 바뀐 폴더의 타입(`art` 등)을 쓴다.
+- **에셋 스토어 패키지**: 가져온 위치(`Assets/<패키지명>/`)에 그대로 둔다. 저장소가 공개라 패키지 파일은 커밋하지 않는다. 추가·업데이트·제거하면 `.gitignore`와 [AssetPackages.md](AssetPackages.md)를 고치고 `build`를 쓴다.
+- **에셋 스토어 에셋을 프로젝트 폴더로 복사해 고친 경우**: 원본은 두고 `_Project/03_Art` 등에 복사해 수정하면, 그 커밋은 바뀐 폴더의 타입(`art` 등)을 쓴다. 복사본도 공개 저장소에 올리면 재배포가 될 수 있으므로, 커밋하기 전에 라이선스를 확인한다.
 - **직접 관리하는 외부 파일 (`Assets/_Project/ThirdParty`)**: 업데이트 경로가 없는 외부 파일(직접 받은 모델, 폰트 등)의 추가·변경은 `build`를 쓴다.
 - **여러 폴더가 함께 바뀐 경우**: 서로 관련 없는 변경이면 커밋을 나눈다. 기능 하나를 이루는 변경이면 그 목적에 맞는 표준 타입(`feat`, `fix` 등) 하나로 묶는다.
 - **스크립트 (`Assets/_Project/01_Scripts`)**: Unity 타입이 따로 없다. 변경 목적에 따라 `feat`, `fix`, `refactor`, `perf`, `style`, `test`를 쓴다.

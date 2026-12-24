@@ -37,8 +37,14 @@
 
 ## Unity 프로젝트
 - Unity 6000.3.22f1, URP(Universal 3D 템플릿), 빌드 타깃 Web. 저장소 루트가 Unity 프로젝트 루트다.
-- 노션 「Unity 프로젝트 시작 가이드」(https://app.notion.com/p/438f21fbd9ae8196a946fc7b798cef4a)대로 설정했다. Git LFS는 쓰지 않는다. 직접 만드는 에셋은 `Assets/_Project/` 아래 번호 폴더에, 에셋 스토어 패키지는 가져온 위치에 그대로 둔다.
+- 노션 「Unity 프로젝트 시작 가이드」(https://app.notion.com/p/438f21fbd9ae8196a946fc7b798cef4a)대로 설정했다. Git LFS는 쓰지 않는다. 직접 만드는 에셋은 `Assets/_Project/` 아래 번호 폴더에, 에셋 스토어 패키지는 가져온 위치에 그대로 둔다. 저장소가 공개라 패키지는 커밋하지 않고, 목록과 버전만 [Docs/AssetPackages.md](Docs/AssetPackages.md)에 적는다.
 - 비동기는 UniTask를 쓴다. 서버 통신은 수업 프로젝트(CapybaraClicker)의 패턴을 참고하되 복사하지 않고 이 저장소의 코드 규칙대로 다시 쓴다.
+
+## 브랜치
+- `main`, `develop`, `feature/*`, `docs/*`를 쓴다. 작업마다 `develop`에서 `feature/<작업 이름>` 브랜치를 만든다. 예: `feature/hex-map-domain`. 문서만 바뀌면 `docs/<작업 이름>`을 쓴다.
+- 작업 목록은 노션 Hexpanse 페이지의 「작업 보드」에 있다. 새 작업의 브랜치 이름은 사용자에게 확인한다.
+- 커밋은 체크아웃된 작업 브랜치(`feature/*`, `docs/*`)에 한다. `main`이나 `develop`에 바로 커밋하지 않는다.
+- merge, push, 새 브랜치 만들기는 사용자가 요청할 때만 한다.
 
 ## 커밋
 - 커밋하기 전에 [Docs/CommitConvention.md](Docs/CommitConvention.md)를 읽고, 변경 사항에 맞는 타입과 메시지 형식을 고른다.
