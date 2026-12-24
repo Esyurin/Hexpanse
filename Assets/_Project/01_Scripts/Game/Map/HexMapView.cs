@@ -25,6 +25,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private Material _ownedMaterial;
         [SerializeField] private Material _placeableMaterial;
         [SerializeField] private Material _sameFacilityMaterial;
+        [SerializeField] private Material _highlightedMaterial;
         [SerializeField] private Material[] _rivalMaterials; // 국가의 번호 순서
         [SerializeField] private Material _rebelMaterial;
 
@@ -57,6 +58,7 @@ namespace Hexpanse.Game.Map
         private TerritoryBorders _borders;
         private FacilityKind? _highlightedFacilityKind;
         private HexCoord? _rebellingTile;
+        private HexCoord? _highlightedTile;
 
         public float TileSize => _tileSize;
         public Mesh TileMesh => _tileMesh;
@@ -119,22 +121,13 @@ namespace Hexpanse.Game.Map
         /// <summary>반란이 일어난 내 타일을 반란군의 색으로 보여 준다. null이면 끈다.</summary>
         public void ShowRebellion(HexCoord? rebellingTile)
         {
-            if (rebellingTile == _rebellingTile)
-            {
-                return;
-            }
+            ChangeMarkedTile(ref _rebellingTile, rebellingTile);
+        }
 
-            HexCoord? previous = _rebellingTile;
-            _rebellingTile = rebellingTile;
-            if (previous is HexCoord ended)
-            {
-                RefreshBaseMaterial(ended);
-            }
-
-            if (rebellingTile is HexCoord started)
-            {
-                RefreshBaseMaterial(started);
-            }
+        /// <summary>주인과 상관없이 타일 하나를 강조한다. null이면 끈다.</summary>
+        public void HighlightTile(HexCoord? tile)
+        {
+            ChangeMarkedTile(ref _highlightedTile, tile);
         }
 
         // 광선이 가리키는 타일 윗면의 좌표를 구한다. 지도 밖이면 false를 돌려준다 (ADR-002).
@@ -178,6 +171,26 @@ namespace Hexpanse.Game.Map
                 case TerrainKind.River:
                     tile.SetRiver(_terrainMeshes.GetRiver(_world, tile.Coord), _riverMaterials);
                     break;
+            }
+        }
+
+        private void ChangeMarkedTile(ref HexCoord? markedTile, HexCoord? newTile)
+        {
+            if (newTile == markedTile)
+            {
+                return;
+            }
+
+            HexCoord? previous = markedTile;
+            markedTile = newTile;
+            if (previous is HexCoord ended)
+            {
+                RefreshBaseMaterial(ended);
+            }
+
+            if (newTile is HexCoord started)
+            {
+                RefreshBaseMaterial(started);
             }
         }
 
@@ -265,6 +278,11 @@ namespace Hexpanse.Game.Map
 
         private Material GetBaseMaterial(HexCoord coord)
         {
+            if (coord == _highlightedTile)
+            {
+                return _highlightedMaterial;
+            }
+
             bool isHighlighted = _highlighted.Contains(coord);
             if (_world.IsOwned(coord))
             {

@@ -45,6 +45,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private TerritoryEffectsView _territoryEffects;
         [SerializeField] private TerritoryInfluenceView _influenceView;
         [SerializeField] private TerritoryRiskView _riskView;
+        [SerializeField] private TerritoryLossNotice _lossNotice;
         [SerializeField] private MilestoneBanner _milestoneBanner;
         [SerializeField] private DevelopmentLabelsView _developmentLabels;
         [SerializeField] private CapitalUpgradeButton _capitalUpgradeButton;
@@ -514,7 +515,8 @@ namespace Hexpanse.Game.Map
             _territoryEffects.Bind(_world, _expansion, _placement, milestones);
             _influenceView.Bind(_influence, _rivals, _rebels, speed);
             _riskView.Bind(_influence);
-            _milestoneBanner.Bind(_world, milestones);
+            _lossNotice.Bind(new TerritoryLosses(_world));
+            _milestoneBanner.Bind(milestones);
             _economyHud.Bind(_economy);
             foreach (MaterialHudView materialHud in _materialHuds)
             {
