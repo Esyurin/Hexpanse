@@ -39,7 +39,7 @@
 | [`Assets/_Project/01_Scripts/Game/Facilities/FacilityTooltipView.cs`](../../../Assets/_Project/01_Scripts/Game/Facilities/FacilityTooltipView.cs) | 수정 |
 | [`Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs`](../../../Assets/_Project/01_Scripts/Game/Map/MapBootstrap.cs) | 수정 |
 
-씬의 건설 목록을 `행사`와 `시설` 카테고리로 나눈다. 카테고리마다 제목과 구분선(`EventSection`, `FacilitySection`)을 두고, 행사 아래에 `FestivalButton` 카드를 놓아 `MapBootstrap`과 `FacilityTooltipView`에 연결한다. 아이콘을 `TileIconsMaster` 아틀라스에, 글자 `축`을 Extra 폰트 두 개에 더한다. **서버의 기획 데이터를 새 클라이언트보다 먼저 배포한다.** 값이 없으면 게임을 시작하지 않는다.
+씬의 건설 목록에서 `행사` 탭(`EventCards`)에 `FestivalButton` 카드를 놓아 `MapBootstrap`과 `FacilityTooltipView`에 연결한다. 아이콘을 `TileIconsMaster` 아틀라스에, 글자 `축`을 Extra 폰트 두 개에 더한다. **서버의 기획 데이터를 새 클라이언트보다 먼저 배포한다.** 값이 없으면 게임을 시작하지 않는다.
 
 ## 3. 실행 흐름
 

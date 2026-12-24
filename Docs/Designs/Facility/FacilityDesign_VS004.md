@@ -83,7 +83,7 @@ public IReadOnlyList<HexCoord> GetBestTiles(FacilityKind kind);
 
 1. 놓을 수 있는 타일을 조회한다(`NationFacilities.GetPlaceableTiles`). 하나 이하면 그대로 돌려준다.
 2. 타일마다 자리의 손해를 구한다. 다른 일반 시설의 배율이 후보 평균보다 그 자리에서 얼마나 높은지 보고, 가장 큰 값 하나만 쓴다.
-3. 특수 시설이면 영향력 범위 안의 국경 수가 가장 많은 타일만 남기고, 그중 손해가 가장 작은 타일을 돌려준다. 다른 국가나 반란군과 닿은 국경은 두 번 센다.
+3. 자동 옵션을 여는 시설이면 내 땅이 아닌 이웃이 가장 적은 타일을, 영향력 시설이면 영향력 범위 안의 국경 수가 가장 많은 타일만 남기고, 그중 손해가 가장 작은 타일을 돌려준다. 다른 국가나 반란군과 닿은 국경은 두 번 센다.
 4. 일반 시설이면 받는 배율과 이웃에 주는 보너스(`NationFacilities.GetBonusToNeighbors`)를 더하고 손해에 가중치를 곱해 뺀 점수가 가장 높은 타일을 남긴다.
 5. 남은 타일 중 지금 효과가 가장 큰 타일을 돌려준다(`NationFacilities.CalculateOutput`).
 
@@ -183,6 +183,8 @@ private void OnAutoPlaceClicked();
 `Bind`: 자동 배치 버튼의 클릭도 연결한다.
 
 #### `AutoPlaceToggle` 생성
+
+네 자동 옵션의 토글은 [특수 시설 설계](SpecialFacilityDesign.md)의 `AutomationToggle` 하나로 합쳤다. 아래는 처음 구현한 형태다.
 
 ```csharp
 namespace Hexpanse.Game.Facilities
