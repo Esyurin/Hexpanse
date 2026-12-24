@@ -30,6 +30,14 @@ namespace Hexpanse.Game.Auth
         private bool _isSignUpMode;
         private bool _isSubmitting;
 
+        /// <summary>화면을 켠다. 이메일을 알면 채워 둔다 (Auth FR-018).</summary>
+        /// <param name="email">채울 이메일. 비워 두려면 빈 글자</param>
+        public void Show(string email)
+        {
+            _emailInput.text = email;
+            gameObject.SetActive(true);
+        }
+
         private static char FilterCharacter(string text, int characterIndex, char addedCharacter)
         {
             return CredentialRules.IsAllowedCharacter(addedCharacter) ? addedCharacter : '\0';
@@ -156,7 +164,8 @@ namespace Hexpanse.Game.Auth
             _passwordInput.onSubmit.AddListener(_ => Submit());
 
             _messageText.text = AuthServices.TakeExpiryNotice() ? AuthMessages.SessionExpired : string.Empty;
-            _emailInput.ActivateInputField();
+            TMP_InputField firstInput = string.IsNullOrEmpty(_emailInput.text) ? _emailInput : _passwordInput;
+            firstInput.ActivateInputField();
         }
 
         private void Update()

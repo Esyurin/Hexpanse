@@ -43,6 +43,9 @@ namespace Hexpanse.Game.Auth
         /// <summary>게임 씬에 들어갈 수 있는지. 로그인 씬과 게임 씬이 같은 조건을 쓴다.</summary>
         public static bool CanEnterGame => IsLoginSkipped || Session.IsLoggedIn;
 
+        /// <summary>아직 보여 주지 않은 만료 안내가 있는지.</summary>
+        public static bool HasExpiryNotice => s_hasExpiryNotice;
+
         /// <summary>다음 로그인 화면에 세션 만료 안내를 남긴다.</summary>
         public static void LeaveExpiryNotice()
         {

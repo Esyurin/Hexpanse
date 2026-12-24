@@ -83,3 +83,4 @@ classDiagram
 | VS-003 서버가 깨어날 때까지 기다리기 | `AuthDesign_VS003.md` | 구현 완료 |
 | VS-004 자동 로그인과 로그아웃 | `AuthDesign_VS004.md` | 구현 완료 |
 | VS-005 만료된 토큰을 갱신하고 이어 가기 | `AuthDesign_VS005.md` | 구현 완료 |
+| 타이틀 화면과 이메일 기억 | `TitleScreenDesign.md` | 구현 완료 |
