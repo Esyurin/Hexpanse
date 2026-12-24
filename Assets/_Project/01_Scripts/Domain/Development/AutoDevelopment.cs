@@ -6,24 +6,28 @@ using Hexpanse.Domain.Map;
 namespace Hexpanse.Domain.Development
 {
     /// <summary>
-    /// 자동 강화 설정과 대상 선택. 비용 판정과 개발은 ResourceDevelopment에 맡긴다.
+    /// 자동 자원 강화 설정과 대상 선택. 비용 판정과 개발은 ResourceDevelopment에 맡긴다.
     /// </summary>
     public sealed class AutoDevelopment
     {
         private readonly HexWorld _world;
         private readonly ResourceDevelopment _development;
         private readonly FacilityPlacement _placement;
+        private readonly Func<bool> _isUnlocked;
 
         // 돈은 매 프레임 바뀌므로 대상은 타일이 바뀌었을 때만 다시 찾는다.
         private HexCoord? _target;
         private bool _isTargetStale = true;
         private bool _isDeveloping;
 
-        public AutoDevelopment(HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityPlacement placement, bool isEnabled)
+        /// <param name="isUnlocked">자동 자원 강화를 쓸 수 있는지 알려 주는 함수. 쓸 수 없으면 설정이 켜져 있어도 개발하지 않는다.</param>
+        public AutoDevelopment(
+            HexWorld world, NationEconomy economy, ResourceDevelopment development, FacilityPlacement placement, Func<bool> isUnlocked, bool isEnabled)
         {
             _world = world;
             _development = development;
             _placement = placement;
+            _isUnlocked = isUnlocked;
             IsEnabled = isEnabled;
 
             // 도메인 객체는 함께 만들고 함께 버리므로 구독을 해제하지 않는다.
@@ -33,7 +37,7 @@ namespace Hexpanse.Domain.Development
             development.TileDeveloped += OnTileChanged;
         }
 
-        /// <summary>자동 강화 설정이 바뀌었음을 알린다.</summary>
+        /// <summary>자동 자원 강화 설정이 바뀌었음을 알린다.</summary>
         public event Action EnabledChanged;
 
         /// <summary>돈이 모이면 클릭 없이 자원 타일을 개발하는지 여부.</summary>
@@ -64,7 +68,7 @@ namespace Hexpanse.Domain.Development
             _isDeveloping = true;
 
             // 놓을 시설을 고르는 동안에는 그 시설을 살 돈을 쓰지 않는다. 단계마다 최고 단계에 가까워지므로 끝난다.
-            while (IsEnabled && !_placement.SelectedKind.HasValue && FindTarget() is HexCoord target && _development.TryDevelop(target))
+            while (IsEnabled && _isUnlocked() && !_placement.SelectedKind.HasValue && FindTarget() is HexCoord target && _development.TryDevelop(target))
             {
             }
 

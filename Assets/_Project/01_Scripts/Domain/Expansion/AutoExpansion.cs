@@ -14,13 +14,17 @@ namespace Hexpanse.Domain.Expansion
         private readonly HexWorld _world;
         private readonly TerritoryExpansion _expansion;
         private readonly Func<int, int> _pickIndex;
+        private readonly Func<bool> _isUnlocked;
 
         /// <param name="pickIndex">후보 수를 받아 0 이상 후보 수 미만의 번호를 돌려주는 함수.</param>
-        public AutoExpansion(HexWorld world, NationEconomy economy, TerritoryExpansion expansion, Func<int, int> pickIndex, bool isEnabled)
+        /// <param name="isUnlocked">자동 확장을 쓸 수 있는지 알려 주는 함수. 쓸 수 없으면 설정이 켜져 있어도 확장하지 않는다.</param>
+        public AutoExpansion(
+            HexWorld world, NationEconomy economy, TerritoryExpansion expansion, Func<int, int> pickIndex, Func<bool> isUnlocked, bool isEnabled)
         {
             _world = world;
             _expansion = expansion;
             _pickIndex = pickIndex;
+            _isUnlocked = isUnlocked;
             IsEnabled = isEnabled;
 
             // 획득 알림은 링이 추가되기 전에 오므로 인구 알림에만 반응한다 (AutoExpand ADR-001).
@@ -76,7 +80,7 @@ namespace Hexpanse.Domain.Expansion
         public void ExpandWhileReady()
         {
             // 얻을 때마다 기준이 올라가므로 끝난다.
-            while (IsEnabled && TryPickTarget(out HexCoord target))
+            while (IsEnabled && _isUnlocked() && TryPickTarget(out HexCoord target))
             {
                 _expansion.TryExpand(target);
             }

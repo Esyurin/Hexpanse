@@ -26,12 +26,14 @@ namespace Hexpanse.Tests.EditMode.Expansion
         private AutoExpansion _autoExpansion;
         private Func<int, int> _pickIndex;
         private bool _isEnabledAtStart;
+        private bool _isUnlocked;
 
         [SetUp]
         public void SetUp()
         {
             _pickIndex = _ => 0;
             _isEnabledAtStart = false;
+            _isUnlocked = true;
         }
 
         private void Start(MapConfig map, double population, double money = 0d, params HexCoord[] owned)
@@ -49,7 +51,7 @@ namespace Hexpanse.Tests.EditMode.Expansion
             {
                 _candidateCounts.Add(candidateCount);
                 return _pickIndex(candidateCount);
-            }, _isEnabledAtStart);
+            }, () => _isUnlocked, _isEnabledAtStart);
         }
 
         // 수도와 농장 (1, 0)만 있는 켜진 게임.
@@ -118,6 +120,22 @@ namespace Hexpanse.Tests.EditMode.Expansion
         }
 
         // S-03 / AC-002
+        [Test]
+        public void ExpandWhileReady_WhenLocked_WaitsUntilUnlocked()
+        {
+            _isUnlocked = false;
+            _isEnabledAtStart = true;
+            Start(TestFacilityConfigs.BlankMap(), 1000d);
+
+            _autoExpansion.ExpandWhileReady();
+            Assert.That(_world.OwnedTiles.Count, Is.EqualTo(1));
+            Assert.That(_autoExpansion.IsEnabled, Is.True);
+
+            _isUnlocked = true;
+            _autoExpansion.ExpandWhileReady();
+            Assert.That(_world.OwnedTiles.Count, Is.GreaterThan(1));
+        }
+
         [Test]
         public void Expand_WithResourceCandidates_PicksOnlyResources()
         {

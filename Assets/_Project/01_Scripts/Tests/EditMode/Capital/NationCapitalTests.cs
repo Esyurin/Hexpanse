@@ -199,8 +199,8 @@ namespace Hexpanse.Tests.EditMode.Capital
 
         [TestCase(1, FacilityKind.Farm)]
         [TestCase(2, FacilityKind.Farm, FacilityKind.Lumberyard, FacilityKind.Temple)]
-        [TestCase(3, FacilityKind.Farm, FacilityKind.Lumberyard, FacilityKind.Temple, FacilityKind.Quarry, FacilityKind.Market)]
-        [TestCase(4, FacilityKind.Farm, FacilityKind.Lumberyard, FacilityKind.Temple, FacilityKind.Quarry, FacilityKind.Market, FacilityKind.Mine)]
+        [TestCase(3, FacilityKind.Farm, FacilityKind.Lumberyard, FacilityKind.Temple, FacilityKind.Quarry, FacilityKind.Market, FacilityKind.Outpost)]
+        [TestCase(4, FacilityKind.Farm, FacilityKind.Lumberyard, FacilityKind.Temple, FacilityKind.Quarry, FacilityKind.Market, FacilityKind.Mine, FacilityKind.Outpost, FacilityKind.SurveyOffice)]
         public void CanPurchase_FollowsCapitalLevel(int level, params FacilityKind[] expected)
         {
             Start(100000d, level);

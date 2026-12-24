@@ -14,6 +14,7 @@ namespace Hexpanse.Game.Facilities
         /// <summary>태풍으로 멈춘 시설의 설명.</summary>
         public const string SuspendedText = "태풍으로 멈춤\n클릭하면 바로 복구";
 
+        private const string SingleFacilityRule = "한 개만 건설 가능";
         private const double PercentScale = 100d;
 
         /// <summary>놓인 시설이 지금 내는 효과와 보너스 조건.</summary>
@@ -47,7 +48,9 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind.Ranch => FormatNeighborRule("농장", stats),
                 FacilityKind.Smithy => FormatNeighborRule("광산", stats),
                 FacilityKind.Library => FormatNeighborRule("신전", stats),
-                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid => $"{FormatInfluenceRange(stats)}\n한 개만 건설 가능",
+                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid or FacilityKind.Sphinx =>
+                    $"{FormatInfluenceRange(stats)}\n{SingleFacilityRule}",
+                FacilityKind.Outpost or FacilityKind.SurveyOffice or FacilityKind.Workshop or FacilityKind.ConstructionOffice => SingleFacilityRule,
                 _ => string.Empty,
             };
         }

@@ -25,6 +25,7 @@ namespace Hexpanse.Game.PlayerData
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
         private AutoDevelopment _autoDevelopment;
+        private AutoConstruction _autoConstruction;
         private PlayerDataSaver _saver;
 
         private void OnAmountChanged(double amount)
@@ -60,7 +61,7 @@ namespace Hexpanse.Game.PlayerData
 
         public void Bind(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
-            FacilityPlacement placement, AutoExpansion autoExpansion, AutoDevelopment autoDevelopment, PlayerDataSaver saver)
+            FacilityPlacement placement, AutoExpansion autoExpansion, AutoDevelopment autoDevelopment, AutoConstruction autoConstruction, PlayerDataSaver saver)
         {
             _world = world;
             _economy = economy;
@@ -70,6 +71,7 @@ namespace Hexpanse.Game.PlayerData
             _placement = placement;
             _autoExpansion = autoExpansion;
             _autoDevelopment = autoDevelopment;
+            _autoConstruction = autoConstruction;
             _saver = saver;
             _economy.PopulationChanged += OnAmountChanged;
             _economy.MoneyChanged += OnAmountChanged;
@@ -83,6 +85,7 @@ namespace Hexpanse.Game.PlayerData
             _placement.AutoPlaceChanged += OnSettingChanged;
             _autoExpansion.EnabledChanged += OnSettingChanged;
             _autoDevelopment.EnabledChanged += OnSettingChanged;
+            _autoConstruction.EnabledChanged += OnSettingChanged;
             _saver.FailureChanged += ShowFailure;
         }
 
@@ -131,6 +134,7 @@ namespace Hexpanse.Game.PlayerData
             _placement.AutoPlaceChanged -= OnSettingChanged;
             _autoExpansion.EnabledChanged -= OnSettingChanged;
             _autoDevelopment.EnabledChanged -= OnSettingChanged;
+            _autoConstruction.EnabledChanged -= OnSettingChanged;
             _saver.FailureChanged -= ShowFailure;
             _saver.Stop();
         }

@@ -62,6 +62,11 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(FacilityKind.Fortress)]
         [TestCase(FacilityKind.Lighthouse)]
         [TestCase(FacilityKind.Pyramid)]
+        [TestCase(FacilityKind.Sphinx)]
+        [TestCase(FacilityKind.Outpost)]
+        [TestCase(FacilityKind.SurveyOffice)]
+        [TestCase(FacilityKind.Workshop)]
+        [TestCase(FacilityKind.ConstructionOffice)]
         public void TryPlace_SecondSpecialFacility_ReturnsFalse(FacilityKind kind)
         {
             Assert.That(_facilities.CanPurchase(kind), Is.True);
@@ -83,6 +88,27 @@ namespace Hexpanse.Tests.EditMode.Facilities
 
             Assert.That(GetBonus(1), Is.Zero);
             Assert.That(_facilities.TryPlace(FacilityKind.Fortress, new HexCoord(3, 0)), Is.True);
+        }
+
+        [Test]
+        public void HasFacility_FollowsPlacingSellingAndLosing()
+        {
+            Assert.That(_facilities.HasFacility(FacilityKind.Outpost), Is.False);
+
+            Assert.That(_facilities.TryPlace(FacilityKind.Outpost, s_east), Is.True);
+            Assert.That(_facilities.HasFacility(FacilityKind.Outpost), Is.True);
+            Assert.That(_facilities.HasFacility(FacilityKind.Workshop), Is.False);
+
+            Assert.That(_facilities.TrySell(s_east), Is.True);
+            Assert.That(_facilities.HasFacility(FacilityKind.Outpost), Is.False);
+        }
+
+        [Test]
+        public void GetInfluenceBonus_WithAutomationFacility_IsZero()
+        {
+            Assert.That(_facilities.TryPlace(FacilityKind.Outpost, s_east), Is.True);
+
+            Assert.That(GetBonus(1), Is.Zero);
         }
 
         [Test]

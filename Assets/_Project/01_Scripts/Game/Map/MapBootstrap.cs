@@ -53,13 +53,11 @@ namespace Hexpanse.Game.Map
         [SerializeField] private FacilityPlacementPanel _placementPanel;
         [SerializeField] private FacilitySellPanel _sellPanel;
         [SerializeField] private ReinforcePanel _reinforcePanel;
-        [SerializeField] private AutoPlaceToggle _autoPlaceToggle;
+        [SerializeField] private List<AutomationToggle> _automationToggles;
         [SerializeField] private FacilityPreviewView _facilityPreview;
         [SerializeField] private FacilityTooltipView _facilityTooltip;
         [SerializeField] private PopulationClickView _populationClick;
         [SerializeField] private TileEventsView _tileEventsView;
-        [SerializeField] private AutoExpandToggle _autoExpandToggle;
-        [SerializeField] private AutoDevelopToggle _autoDevelopToggle;
         [SerializeField] private AchievementsPanel _achievementsPanel;
         [SerializeField] private AchievementNotice _achievementNotice;
         [SerializeField] private GameSpeedButton _speedButton;
@@ -176,6 +174,19 @@ namespace Hexpanse.Game.Map
                 new MaterialAmountSettings(MaterialKind.Wood, 300d), new MaterialAmountSettings(MaterialKind.Tools, 60d)),
             new FacilitySettings(FacilityKind.Pyramid, 150000d, 1d, 0.5d, 0d, 10, 0d, 0d,
                 new MaterialAmountSettings(MaterialKind.Stone, 600d), new MaterialAmountSettings(MaterialKind.Knowledge, 100d)),
+            new FacilitySettings(FacilityKind.Sphinx, 20000d, 1d, 1d, 2d, 7, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 300d), new MaterialAmountSettings(MaterialKind.Stone, 200d),
+                new MaterialAmountSettings(MaterialKind.Iron, 100d)),
+            new FacilitySettings(FacilityKind.Outpost, 1000d, 1d, 0d, 0d, 3, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 40d), new MaterialAmountSettings(MaterialKind.Stone, 20d)),
+            new FacilitySettings(FacilityKind.SurveyOffice, 2000d, 1d, 0d, 0d, 4, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 60d), new MaterialAmountSettings(MaterialKind.Wood, 60d),
+                new MaterialAmountSettings(MaterialKind.Stone, 60d)),
+            new FacilitySettings(FacilityKind.Workshop, 4000d, 1d, 0d, 0d, 5, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 100d), new MaterialAmountSettings(MaterialKind.Iron, 40d)),
+            new FacilitySettings(FacilityKind.ConstructionOffice, 8000d, 1d, 0d, 0d, 6, 0d, 0d,
+                new MaterialAmountSettings(MaterialKind.Wheat, 150d), new MaterialAmountSettings(MaterialKind.Wood, 150d),
+                new MaterialAmountSettings(MaterialKind.Iron, 80d)),
         };
         [SerializeField, Header("Tile Events")] private double _eventIntervalSeconds = 60d;
         [SerializeField] private double _eventDurationSeconds = 30d;
@@ -200,6 +211,7 @@ namespace Hexpanse.Game.Map
         [SerializeField] private bool _savedAutoPlace;
         [SerializeField] private bool _savedAutoExpand;
         [SerializeField] private bool _savedAutoDevelop;
+        [SerializeField] private bool _savedAutoConstruct;
         [SerializeField, Min(0)] private int _savedOfflineSeconds;
 
         private GameDesignData _designData;
@@ -213,6 +225,7 @@ namespace Hexpanse.Game.Map
         private FacilityPlacement _placement;
         private AutoExpansion _autoExpansion;
         private AutoDevelopment _autoDevelopment;
+        private AutoConstruction _autoConstruction;
         private RivalNations _rivals;
         private TerritoryInfluence _influence;
         private TerritoryDefense _defense;
@@ -280,7 +293,7 @@ namespace Hexpanse.Game.Map
                 return new PlayerSaveData(
                     _seed, _startRadius, new[] { HexCoord.Zero }, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                     developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
-                    Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
+                    Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop, _savedAutoConstruct);
             }
 
             var ownedTiles = new List<HexCoord>(_savedOwned.Count);
@@ -292,7 +305,7 @@ namespace Hexpanse.Game.Map
             return new PlayerSaveData(
                 _seed, _savedRadius, ownedTiles, _savedPopulation, _savedMoney, savedMaterials, capitalLevel,
                 developedTiles, placedFacilities, Array.Empty<TileInfluence>(), Array.Empty<RivalTerritory>(), Array.Empty<HexCoord>(), default,
-                Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop);
+                Array.Empty<AchievementRecord>(), _savedAutoPlace, _savedAutoExpand, _savedAutoDevelop, _savedAutoConstruct);
         }
 
         private bool TryRestore(PlayerSaveData saveData)
@@ -308,10 +321,16 @@ namespace Hexpanse.Game.Map
                 _facilities = new NationFacilities(world, _economy, _development, _capital, _designData.Facilities, saveData.PlacedFacilities);
                 _placement = new FacilityPlacement(
                     _facilities, new FacilitySiteSelector(world, _development, _facilities), count => UnityEngine.Random.Range(0, count),
-                    saveData.IsAutoPlaceEnabled);
+                    () => _facilities.HasFacility(FacilityKind.SurveyOffice), saveData.IsAutoPlaceEnabled);
                 _expansion = new TerritoryExpansion(world, _economy, _designData.Expansion);
-                _autoExpansion = new AutoExpansion(world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), saveData.IsAutoExpandEnabled);
-                _autoDevelopment = new AutoDevelopment(world, _economy, _development, _placement, saveData.IsAutoDevelopEnabled);
+                _autoExpansion = new AutoExpansion(
+                    world, _economy, _expansion, count => UnityEngine.Random.Range(0, count), () => _facilities.HasFacility(FacilityKind.Outpost),
+                    saveData.IsAutoExpandEnabled);
+                _autoDevelopment = new AutoDevelopment(
+                    world, _economy, _development, _placement, () => _facilities.HasFacility(FacilityKind.Workshop), saveData.IsAutoDevelopEnabled);
+                _autoConstruction = new AutoConstruction(
+                    world, _economy, _capital, _facilities, _placement, () => _facilities.HasFacility(FacilityKind.ConstructionOffice),
+                    saveData.IsAutoConstructEnabled);
                 _rivals = new RivalNations(world, _designData.Rivals, saveData.Rivals, count => UnityEngine.Random.Range(0, count));
                 world.AddRebelTiles(saveData.RebelTiles);
                 _influence = new TerritoryInfluence(world, _designData.Influence, _facilities, _capital, saveData.InfluencedTiles);
@@ -416,10 +435,18 @@ namespace Hexpanse.Game.Map
             _autoSave.RequestImmediateSave();
         }
 
-        // 자동 확장은 짧은 간격으로 이어지므로 따라가지 않는다. 직접 확장하거나 시설을 놓았을 때만 옮긴다.
+        // 자동 확장과 자동 건설은 짧은 간격으로 이어지므로 따라가지 않는다. 직접 확장하거나 시설을 놓았을 때만 옮긴다.
         private void FocusOnTile(HexCoord coord)
         {
             _cameraRig.FocusOn(_mapView.GetTileView(coord).transform.position);
+        }
+
+        private void OnFacilityPlaced(HexCoord coord)
+        {
+            if (!_autoConstruction.IsBuilding)
+            {
+                FocusOnTile(coord);
+            }
         }
 
         // 이동·줌 한계만 넓히고 카메라 위치와 줌은 유지한다 (FR-017).
@@ -446,6 +473,32 @@ namespace Hexpanse.Game.Map
             {
                 _offlineIncomePopup.Show(income, _designData.OfflineIncome.MaxHours);
             }
+        }
+
+        private void BindAutomationToggle(AutomationToggle toggle)
+        {
+            switch (toggle.RequiredKind)
+            {
+                case FacilityKind.Outpost:
+                    toggle.Bind(_facilities, () => _autoExpansion.IsEnabled, _autoExpansion.SetEnabled);
+                    break;
+                case FacilityKind.SurveyOffice:
+                    toggle.Bind(_facilities, () => _placement.IsAutoPlaceEnabled, _placement.SetAutoPlaceEnabled);
+                    break;
+                case FacilityKind.Workshop:
+                    toggle.Bind(_facilities, () => _autoDevelopment.IsEnabled, isOn => ChangeAfterElapsed(() => _autoDevelopment.SetEnabled(isOn)));
+                    break;
+                case FacilityKind.ConstructionOffice:
+                    toggle.Bind(_facilities, () => _autoConstruction.IsEnabled, isOn => ChangeAfterElapsed(() => _autoConstruction.SetEnabled(isOn)));
+                    break;
+            }
+        }
+
+        // 켜자마자 돈을 쓰고 수입이 바뀔 수 있으므로 그때까지의 시간을 이전 수입으로 반영한다.
+        private void ChangeAfterElapsed(Action change)
+        {
+            _economyTicker.ApplyElapsed();
+            change();
         }
 
         private void BeginGame(int offlineSeconds)
@@ -482,9 +535,11 @@ namespace Hexpanse.Game.Map
             _placementPanel.Bind(_placement, _economyTicker);
             _sellPanel.Bind(_facilities, _placement, _economyTicker);
             _reinforcePanel.Bind(_influence, _defense, _placement, _economyTicker);
-            _autoPlaceToggle.Bind(_placement);
-            _autoExpandToggle.Bind(_autoExpansion);
-            _autoDevelopToggle.Bind(_autoDevelopment, _economyTicker);
+            foreach (AutomationToggle toggle in _automationToggles)
+            {
+                BindAutomationToggle(toggle);
+            }
+
             _facilityPreview.Bind(_facilities, _placement);
             _facilityTooltip.Bind(_world, _capital, _festival, _facilities, _placement, _influence, _defense);
             _populationClick.Bind(_world);
@@ -492,7 +547,7 @@ namespace Hexpanse.Game.Map
             _achievementsPanel.Bind(_achievements);
             _achievementNotice.Bind(_achievements);
             _world.RingAdded += OnRingAdded;
-            _facilities.FacilityPlaced += FocusOnTile;
+            _facilities.FacilityPlaced += OnFacilityPlaced;
             _festival.Started += _autoSave.RequestImmediateSave;
             _defense.Defended += OnDefended;
             _pointerInput.TileClicked += OnTileClicked;
@@ -503,8 +558,8 @@ namespace Hexpanse.Game.Map
                     AuthServices.Session, new RealtimeClock(),
                     () => PlayerSaveData.Capture(
                         _world, _economy, _development, _capital, _facilities, _influence, _rivals, _festival, _achievements, _placement, _autoExpansion,
-                        _autoDevelopment));
-                _autoSave.Bind(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion, _autoDevelopment, saver);
+                        _autoDevelopment, _autoConstruction));
+                _autoSave.Bind(_world, _economy, _development, _capital, _facilities, _placement, _autoExpansion, _autoDevelopment, _autoConstruction, saver);
             }
 
             _pointerInput.enabled = true;
@@ -516,6 +571,7 @@ namespace Hexpanse.Game.Map
             // 화면과 저장이 획득과 개발 알림을 받을 수 있게 된 뒤에 요청한다 (AutoExpand ADR-001).
             _autoExpansion.ExpandWhileReady();
             _autoDevelopment.DevelopWhileReady();
+            _autoConstruction.BuildWhileReady();
         }
 
         private async UniTaskVoid LoadAndBeginAsync(CancellationToken cancellationToken)
@@ -599,7 +655,7 @@ namespace Hexpanse.Game.Map
             if (_world != null)
             {
                 _world.RingAdded -= OnRingAdded;
-                _facilities.FacilityPlaced -= FocusOnTile;
+                _facilities.FacilityPlaced -= OnFacilityPlaced;
                 _festival.Started -= _autoSave.RequestImmediateSave;
                 _defense.Defended -= OnDefended;
             }

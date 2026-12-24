@@ -166,7 +166,7 @@ namespace Hexpanse.Network
             saveData = new PlayerSaveData(
                 data.Map.Seed, data.Map.Radius, ownedTiles, data.Population, data.Money, ReadMaterials(data), data.CapitalLevel, developedTiles, placedFacilities,
                 influencedTiles, rivals, rebelTiles, ReadFestival(data.Festival), ReadAchievements(data.Achievements),
-                data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop);
+                data.Settings.AutoPlace, data.Settings.AutoExpand, data.Settings.AutoDevelop, data.Settings.AutoConstruct);
             offlineSeconds = response.OfflineSeconds;
             return true;
         }
@@ -222,6 +222,7 @@ namespace Hexpanse.Network
                     AutoExpand = saveData.IsAutoExpandEnabled,
                     AutoPlace = saveData.IsAutoPlaceEnabled,
                     AutoDevelop = saveData.IsAutoDevelopEnabled,
+                    AutoConstruct = saveData.IsAutoConstructEnabled,
                 },
             });
         }

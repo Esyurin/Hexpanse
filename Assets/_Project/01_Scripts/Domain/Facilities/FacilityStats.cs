@@ -109,10 +109,10 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>자원 말고 내는 효과의 종류.</summary>
         public FacilityEffectKind EffectKind => GetEffectKind(Kind);
 
-        /// <summary>영향력을 올리는 특수 시설인지. 종류마다 하나만 지을 수 있고 태풍에 멈추지 않는다.</summary>
-        public bool IsSpecial => EffectKind == FacilityEffectKind.Influence;
+        /// <summary>영향력을 올리거나 자동 옵션을 여는 특수 시설인지. 종류마다 하나만 지을 수 있고 태풍에 멈추지 않는다.</summary>
+        public bool IsSpecial => EffectKind is FacilityEffectKind.Influence or FacilityEffectKind.Automation;
 
-        /// <summary>특수 시설이 영향력을 올리는 칸 수. 0이면 내 영토 전체다.</summary>
+        /// <summary>영향력 시설이 영향력을 올리는 칸 수. 0이면 내 영토 전체다.</summary>
         public int InfluenceRange => (int)AdjacencyBonus;
 
         /// <summary>지형 보너스를 받는 지형. 없으면 null이다.</summary>
@@ -131,7 +131,8 @@ namespace Hexpanse.Domain.Facilities
                 FacilityKind.Temple => FacilityEffectKind.Click,
                 FacilityKind.Market or FacilityKind.Smithy => FacilityEffectKind.IncomeRate,
                 FacilityKind.Mine => FacilityEffectKind.ResourceIncome,
-                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid => FacilityEffectKind.Influence,
+                FacilityKind.Fortress or FacilityKind.Lighthouse or FacilityKind.Pyramid or FacilityKind.Sphinx => FacilityEffectKind.Influence,
+                FacilityKind.Outpost or FacilityKind.SurveyOffice or FacilityKind.Workshop or FacilityKind.ConstructionOffice => FacilityEffectKind.Automation,
                 _ => FacilityEffectKind.None,
             };
         }

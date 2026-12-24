@@ -24,6 +24,13 @@ namespace Hexpanse.Tests.EditMode.Development
         private ResourceDevelopment _development;
         private FacilityPlacement _placement;
         private AutoDevelopment _autoDevelopment;
+        private bool _isUnlocked;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _isUnlocked = true;
+        }
 
         // 인구가 0이라 돈은 개발한 타일에서만 나온다.
         private void Start(double money, bool isEnabled, params HexCoord[] claimed)
@@ -44,8 +51,8 @@ namespace Hexpanse.Tests.EditMode.Development
             _development = new ResourceDevelopment(_world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             var facilities = new NationFacilities(
                 _world, _economy, _development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _placement = new FacilityPlacement(facilities, new FacilitySiteSelector(_world, _development, facilities), _ => 0, false);
-            _autoDevelopment = new AutoDevelopment(_world, _economy, _development, _placement, isEnabled);
+            _placement = new FacilityPlacement(facilities, new FacilitySiteSelector(_world, _development, facilities), _ => 0, () => true, false);
+            _autoDevelopment = new AutoDevelopment(_world, _economy, _development, _placement, () => _isUnlocked, isEnabled);
             _development.TileDeveloped += _developed.Add;
         }
 
@@ -58,6 +65,20 @@ namespace Hexpanse.Tests.EditMode.Development
 
             Assert.That(_developed, Is.Empty);
             Assert.That(_economy.Money, Is.EqualTo(1000d));
+        }
+
+        [Test]
+        public void MoneyChanged_WhenLocked_WaitsUntilUnlocked()
+        {
+            _isUnlocked = false;
+            Start(0d, true, s_wood);
+
+            _economy.Earn(80d);
+            Assert.That(_developed, Is.Empty);
+
+            _isUnlocked = true;
+            _economy.Earn(1d);
+            Assert.That(_developed, Is.EqualTo(new[] { s_wood }));
         }
 
         [TestCase(79.9d, 0, 79.9d)]

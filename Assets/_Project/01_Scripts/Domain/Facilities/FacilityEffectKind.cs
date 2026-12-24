@@ -20,5 +20,8 @@
 
         /// <summary>범위 안의 내 타일마다 더하는 영향력.</summary>
         Influence,
+
+        /// <summary>자동 옵션 하나를 쓸 수 있게 한다.</summary>
+        Automation,
     }
 }

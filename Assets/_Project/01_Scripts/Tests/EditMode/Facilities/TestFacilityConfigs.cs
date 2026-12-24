@@ -39,6 +39,11 @@ namespace Hexpanse.Tests.EditMode.Facilities
                 CreateSpecial(FacilityKind.Fortress, 12000d, 2d, 1d, 6, new MaterialAmount(MaterialKind.Wood, 150d), new MaterialAmount(MaterialKind.Stone, 150d), new MaterialAmount(MaterialKind.Iron, 80d)),
                 CreateSpecial(FacilityKind.Lighthouse, 40000d, 1d, 3d, 8, new MaterialAmount(MaterialKind.Wood, 300d), new MaterialAmount(MaterialKind.Tools, 60d)),
                 CreateSpecial(FacilityKind.Pyramid, 150000d, 0.5d, 0d, 10, new MaterialAmount(MaterialKind.Stone, 600d), new MaterialAmount(MaterialKind.Knowledge, 100d)),
+                CreateSpecial(FacilityKind.Sphinx, 20000d, 1d, 2d, 7, new MaterialAmount(MaterialKind.Wheat, 300d), new MaterialAmount(MaterialKind.Stone, 200d), new MaterialAmount(MaterialKind.Iron, 100d)),
+                CreateSpecial(FacilityKind.Outpost, 1000d, 0d, 0d, 3, new MaterialAmount(MaterialKind.Wheat, 40d), new MaterialAmount(MaterialKind.Stone, 20d)),
+                CreateSpecial(FacilityKind.SurveyOffice, 2000d, 0d, 0d, 4, new MaterialAmount(MaterialKind.Wheat, 60d), new MaterialAmount(MaterialKind.Wood, 60d), new MaterialAmount(MaterialKind.Stone, 60d)),
+                CreateSpecial(FacilityKind.Workshop, 4000d, 0d, 0d, 5, new MaterialAmount(MaterialKind.Wheat, 100d), new MaterialAmount(MaterialKind.Iron, 40d)),
+                CreateSpecial(FacilityKind.ConstructionOffice, 8000d, 0d, 0d, 6, new MaterialAmount(MaterialKind.Wheat, 150d), new MaterialAmount(MaterialKind.Wood, 150d), new MaterialAmount(MaterialKind.Iron, 80d)),
             };
         }
 
