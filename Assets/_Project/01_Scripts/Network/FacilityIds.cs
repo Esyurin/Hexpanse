@@ -24,6 +24,11 @@ namespace Hexpanse.Network
             [FacilityKind.Fortress] = "fortress",
             [FacilityKind.Lighthouse] = "lighthouse",
             [FacilityKind.Pyramid] = "pyramid",
+            [FacilityKind.Sphinx] = "sphinx",
+            [FacilityKind.Outpost] = "outpost",
+            [FacilityKind.SurveyOffice] = "survey_office",
+            [FacilityKind.Workshop] = "workshop",
+            [FacilityKind.ConstructionOffice] = "construction_office",
         };
 
         private static readonly Dictionary<string, FacilityKind> s_kindById = s_idByKind.ToDictionary(pair => pair.Value, pair => pair.Key);

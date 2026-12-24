@@ -96,7 +96,12 @@
                     { ""id"": ""library"", ""base_cost"": 7500, ""cost_rate"": 1.5, ""effect_value"": 5, ""adj_value"": 0.25, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 1, ""terrain_bonus"": 0 },
                     { ""id"": ""fortress"", ""base_cost"": 12000, ""cost_rate"": 1, ""effect_value"": 2, ""adj_value"": 1, ""unlock_level"": 6, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
                     { ""id"": ""lighthouse"", ""base_cost"": 40000, ""cost_rate"": 1, ""effect_value"": 1, ""adj_value"": 3, ""unlock_level"": 8, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
-                    { ""id"": ""pyramid"", ""base_cost"": 150000, ""cost_rate"": 1, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 10, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 }
+                    { ""id"": ""pyramid"", ""base_cost"": 150000, ""cost_rate"": 1, ""effect_value"": 0.5, ""adj_value"": 0, ""unlock_level"": 10, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""sphinx"", ""base_cost"": 20000, ""cost_rate"": 1, ""effect_value"": 1, ""adj_value"": 2, ""unlock_level"": 7, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""outpost"", ""base_cost"": 1000, ""cost_rate"": 1, ""effect_value"": 0, ""adj_value"": 0, ""unlock_level"": 3, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""survey_office"", ""base_cost"": 2000, ""cost_rate"": 1, ""effect_value"": 0, ""adj_value"": 0, ""unlock_level"": 4, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""workshop"", ""base_cost"": 4000, ""cost_rate"": 1, ""effect_value"": 0, ""adj_value"": 0, ""unlock_level"": 5, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 },
+                    { ""id"": ""construction_office"", ""base_cost"": 8000, ""cost_rate"": 1, ""effect_value"": 0, ""adj_value"": 0, ""unlock_level"": 6, ""wheat_cost"": 0, ""material_output"": 0, ""terrain_bonus"": 0 }
                 ],
                 ""facility_costs"": [
                     { ""facility_id"": ""temple"", ""material"": ""wood"", ""amount"": 30 },
@@ -120,7 +125,20 @@
                     { ""facility_id"": ""lighthouse"", ""material"": ""wood"", ""amount"": 300 },
                     { ""facility_id"": ""lighthouse"", ""material"": ""tools"", ""amount"": 60 },
                     { ""facility_id"": ""pyramid"", ""material"": ""stone"", ""amount"": 600 },
-                    { ""facility_id"": ""pyramid"", ""material"": ""knowledge"", ""amount"": 100 }
+                    { ""facility_id"": ""pyramid"", ""material"": ""knowledge"", ""amount"": 100 },
+                    { ""facility_id"": ""sphinx"", ""material"": ""wheat"", ""amount"": 300 },
+                    { ""facility_id"": ""sphinx"", ""material"": ""stone"", ""amount"": 200 },
+                    { ""facility_id"": ""sphinx"", ""material"": ""iron"", ""amount"": 100 },
+                    { ""facility_id"": ""outpost"", ""material"": ""wheat"", ""amount"": 40 },
+                    { ""facility_id"": ""outpost"", ""material"": ""stone"", ""amount"": 20 },
+                    { ""facility_id"": ""survey_office"", ""material"": ""wheat"", ""amount"": 60 },
+                    { ""facility_id"": ""survey_office"", ""material"": ""wood"", ""amount"": 60 },
+                    { ""facility_id"": ""survey_office"", ""material"": ""stone"", ""amount"": 60 },
+                    { ""facility_id"": ""workshop"", ""material"": ""wheat"", ""amount"": 100 },
+                    { ""facility_id"": ""workshop"", ""material"": ""iron"", ""amount"": 40 },
+                    { ""facility_id"": ""construction_office"", ""material"": ""wheat"", ""amount"": 150 },
+                    { ""facility_id"": ""construction_office"", ""material"": ""wood"", ""amount"": 150 },
+                    { ""facility_id"": ""construction_office"", ""material"": ""iron"", ""amount"": 80 }
                 ],
                 ""resource_levels"": [
                     { ""tier"": 1, ""level"": 1, ""cost"": 80, ""income"": 1 },

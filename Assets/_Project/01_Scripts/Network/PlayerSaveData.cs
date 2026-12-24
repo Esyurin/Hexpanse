@@ -22,7 +22,8 @@ namespace Hexpanse.Network
             IReadOnlyList<MaterialAmount> materials, int? capitalLevel,
             IReadOnlyList<DevelopedTile> developedTiles, IReadOnlyList<PlacedFacility> placedFacilities, IReadOnlyList<TileInfluence> influencedTiles,
             IReadOnlyList<RivalTerritory> rivals, IReadOnlyList<HexCoord> rebelTiles, FestivalRecord festival,
-            IReadOnlyList<AchievementRecord> achievements, bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled)
+            IReadOnlyList<AchievementRecord> achievements, bool isAutoPlaceEnabled, bool isAutoExpandEnabled, bool isAutoDevelopEnabled,
+            bool isAutoConstructEnabled)
         {
             Seed = seed;
             Radius = radius;
@@ -41,6 +42,7 @@ namespace Hexpanse.Network
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
             IsAutoExpandEnabled = isAutoExpandEnabled;
             IsAutoDevelopEnabled = isAutoDevelopEnabled;
+            IsAutoConstructEnabled = isAutoConstructEnabled;
         }
 
         public int Seed { get; }
@@ -76,8 +78,11 @@ namespace Hexpanse.Network
         public bool IsAutoPlaceEnabled { get; }
         public bool IsAutoExpandEnabled { get; }
 
-        /// <summary>자동 강화가 없던 때의 저장 데이터면 꺼져 있다.</summary>
+        /// <summary>자동 자원 강화가 없던 때의 저장 데이터면 꺼져 있다.</summary>
         public bool IsAutoDevelopEnabled { get; }
+
+        /// <summary>자동 시설 건설이 없던 때의 저장 데이터면 꺼져 있다.</summary>
+        public bool IsAutoConstructEnabled { get; }
 
         public double GetMaterial(MaterialKind kind)
         {
@@ -88,7 +93,7 @@ namespace Hexpanse.Network
         public static PlayerSaveData Capture(
             HexWorld world, NationEconomy economy, ResourceDevelopment development, NationCapital capital, NationFacilities facilities,
             TerritoryInfluence influence, RivalNations rivals, NationFestival festival, NationAchievements achievements,
-            FacilityPlacement placement, AutoExpansion autoExpansion, AutoDevelopment autoDevelopment)
+            FacilityPlacement placement, AutoExpansion autoExpansion, AutoDevelopment autoDevelopment, AutoConstruction autoConstruction)
         {
             var influencedTiles = new List<TileInfluence>();
             influence.CopyTo(influencedTiles);
@@ -97,7 +102,7 @@ namespace Hexpanse.Network
                 economy.Materials.GetAmounts(), capital.Level,
                 development.GetDevelopedTiles(), facilities.GetPlacedFacilities(), influencedTiles, rivals.GetTerritories(),
                 world.GetRivalTiles(HexWorld.Rebels).ToArray(), festival.GetRecord(), achievements.GetRecords(),
-                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled, autoDevelopment.IsEnabled);
+                placement.IsAutoPlaceEnabled, autoExpansion.IsEnabled, autoDevelopment.IsEnabled, autoConstruction.IsEnabled);
         }
     }
 }

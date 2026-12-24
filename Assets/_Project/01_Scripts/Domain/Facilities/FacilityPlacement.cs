@@ -12,13 +12,17 @@ namespace Hexpanse.Domain.Facilities
         private readonly NationFacilities _facilities;
         private readonly FacilitySiteSelector _siteSelector;
         private readonly Func<int, int> _pickIndex;
+        private readonly Func<bool> _isAutoPlaceUnlocked;
 
         /// <param name="pickIndex">후보 수를 받아 0 이상 후보 수 미만의 번호를 돌려주는 함수.</param>
-        public FacilityPlacement(NationFacilities facilities, FacilitySiteSelector siteSelector, Func<int, int> pickIndex, bool isAutoPlaceEnabled)
+        /// <param name="isAutoPlaceUnlocked">자동 배치를 쓸 수 있는지 알려 주는 함수. 쓸 수 없으면 설정이 켜져 있어도 자리를 직접 고른다.</param>
+        public FacilityPlacement(
+            NationFacilities facilities, FacilitySiteSelector siteSelector, Func<int, int> pickIndex, Func<bool> isAutoPlaceUnlocked, bool isAutoPlaceEnabled)
         {
             _facilities = facilities;
             _siteSelector = siteSelector;
             _pickIndex = pickIndex;
+            _isAutoPlaceUnlocked = isAutoPlaceUnlocked;
             IsAutoPlaceEnabled = isAutoPlaceEnabled;
         }
 
@@ -42,7 +46,7 @@ namespace Hexpanse.Domain.Facilities
                 return false;
             }
 
-            if (IsAutoPlaceEnabled)
+            if (IsAutoPlaceEnabled && _isAutoPlaceUnlocked())
             {
                 PlaceAutomatically(kind);
             }
@@ -69,7 +73,13 @@ namespace Hexpanse.Domain.Facilities
         /// <summary>고른 시설을 가장 좋은 자리에 놓는다.</summary>
         public bool TryPlaceAutomatically()
         {
-            if (SelectedKind is not FacilityKind kind || !_facilities.CanPurchase(kind))
+            return SelectedKind is FacilityKind kind && TryPlaceAutomatically(kind);
+        }
+
+        /// <summary>자동 배치 설정과 상관없이 그 시설을 가장 좋은 자리에 놓는다.</summary>
+        public bool TryPlaceAutomatically(FacilityKind kind)
+        {
+            if (!_facilities.CanPurchase(kind))
             {
                 return false;
             }

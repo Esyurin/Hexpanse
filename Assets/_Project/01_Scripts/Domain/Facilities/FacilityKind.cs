@@ -15,5 +15,10 @@
         Fortress,
         Lighthouse,
         Pyramid,
+        Sphinx,
+        Outpost,
+        SurveyOffice,
+        Workshop,
+        ConstructionOffice,
     }
 }

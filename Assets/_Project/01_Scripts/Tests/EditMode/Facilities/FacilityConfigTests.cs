@@ -33,7 +33,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.Throws<ArgumentException>(() => new FacilityConfig(stats.Append(stats[0]), 0.5d));
         }
 
-        [TestCase((FacilityKind)13, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
+        [TestCase((FacilityKind)99, 100d, 1.5d, 1d, 0d, 1, 0d, 0d, "kind")]
         [TestCase(FacilityKind.Farm, 0d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
         [TestCase(FacilityKind.Farm, -1d, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
         [TestCase(FacilityKind.Farm, double.NaN, 1.5d, 1d, 0d, 1, 0d, 0d, "baseCost")]
@@ -99,7 +99,7 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(1, FacilityKind.Farm)]
         [TestCase(3, FacilityKind.Market, FacilityKind.Farm)]
         [TestCase(4, FacilityKind.Farm, FacilityKind.Mine, FacilityKind.Temple)]
-        [TestCase(1, (FacilityKind)13)]
+        [TestCase(1, (FacilityKind)99)]
         public void GetRequiredCapitalLevel_ReturnsHighestUnlockLevel(int expected, params FacilityKind[] kinds)
         {
             var placedFacilities = kinds.Select((kind, index) => new PlacedFacility(new HexCoord(index + 1, 0), kind));
@@ -108,7 +108,8 @@ namespace Hexpanse.Tests.EditMode.Facilities
         }
 
         [TestCase(2, FacilityKind.Lumberyard, FacilityKind.Temple)]
-        [TestCase(4, FacilityKind.Mine)]
+        [TestCase(3, FacilityKind.Quarry, FacilityKind.Market, FacilityKind.Outpost)]
+        [TestCase(4, FacilityKind.Mine, FacilityKind.SurveyOffice)]
         [TestCase(8, FacilityKind.Library, FacilityKind.Lighthouse)]
         [TestCase(10, FacilityKind.Pyramid)]
         [TestCase(9)]

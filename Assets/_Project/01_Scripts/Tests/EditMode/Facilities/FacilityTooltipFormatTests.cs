@@ -26,6 +26,11 @@ namespace Hexpanse.Tests.EditMode.Facilities
         [TestCase(FacilityKind.Library, 5d, 1d, "인구 +5/초\n지식 +1/초\n이웃한 신전마다 효과 +25%")]
         [TestCase(FacilityKind.Fortress, 2d, 0d, "영향력 +2\n1칸 안의 내 타일에 적용\n한 개만 건설 가능")]
         [TestCase(FacilityKind.Pyramid, 0.5d, 0d, "영향력 +0.5\n모든 내 타일에 적용\n한 개만 건설 가능")]
+        [TestCase(FacilityKind.Sphinx, 1d, 0d, "영향력 +1\n2칸 안의 내 타일에 적용\n한 개만 건설 가능")]
+        [TestCase(FacilityKind.Outpost, 0d, 0d, "자동 확장 사용 가능\n한 개만 건설 가능")]
+        [TestCase(FacilityKind.SurveyOffice, 0d, 0d, "자동 배치 사용 가능\n한 개만 건설 가능")]
+        [TestCase(FacilityKind.Workshop, 0d, 0d, "자동 자원 강화 사용 가능\n한 개만 건설 가능")]
+        [TestCase(FacilityKind.ConstructionOffice, 0d, 0d, "자동 시설 건설 사용 가능\n한 개만 건설 가능")]
         public void FormatPlaced_ShowsCurrentOutputAndNeighborRule(FacilityKind kind, double output, double materialOutput, string expected)
         {
             Assert.That(FacilityTooltipFormat.FormatPlaced(GetStats(kind), output, materialOutput), Is.EqualTo(expected));

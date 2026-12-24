@@ -24,6 +24,11 @@ namespace Hexpanse.Game.Facilities
                 FacilityKind.Fortress => "요새",
                 FacilityKind.Lighthouse => "등대",
                 FacilityKind.Pyramid => "피라미드",
+                FacilityKind.Sphinx => "스핑크스",
+                FacilityKind.Outpost => "개척소",
+                FacilityKind.SurveyOffice => "측량소",
+                FacilityKind.Workshop => "작업장",
+                FacilityKind.ConstructionOffice => "건설청",
                 _ => string.Empty,
             };
         }

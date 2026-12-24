@@ -37,13 +37,19 @@ namespace Hexpanse.Domain.Facilities
 
             double[] losses = CalculateReservationLosses(kind, tiles);
 
-            // 특수 시설은 하나뿐이라 영향력이 먼저고, 자리의 손해는 비길 때만 본다.
-            if (_facilities.GetStats(kind).IsSpecial)
+            FacilityStats stats = _facilities.GetStats(kind);
+            if (stats.IsSpecial)
             {
-                int range = _facilities.GetStats(kind).InfluenceRange;
-                IReadOnlyList<HexCoord> strongest = KeepHighest(tiles, coord => CountPressedNeighbors(coord, range));
                 Dictionary<HexCoord, double> lossByCoord = tiles.Zip(losses, (coord, loss) => (coord, loss)).ToDictionary(pair => pair.coord, pair => pair.loss);
-                return KeepHighest(strongest, coord => -lossByCoord[coord]);
+
+                // 자동 옵션을 여는 시설은 빼앗기면 옵션이 멈추므로 국경에서 먼 자리에 놓는다.
+                if (stats.EffectKind == FacilityEffectKind.Automation)
+                {
+                    return KeepHighest(KeepHighest(tiles, coord => -CountPressedNeighbors(coord)), coord => -lossByCoord[coord]);
+                }
+
+                // 영향력 시설은 하나뿐이라 영향력이 먼저고, 자리의 손해는 비길 때만 본다.
+                return KeepHighest(KeepHighest(tiles, coord => SumPressedNeighbors(coord, stats.InfluenceRange)), coord => -lossByCoord[coord]);
             }
 
             double[] rates = CalculateRates(kind, tiles);
@@ -114,14 +120,16 @@ namespace Hexpanse.Domain.Facilities
             return income == 0d && _development.TryGetNextLevel(coord, out ResourceLevel firstLevel) ? firstLevel.Income : income;
         }
 
-        // 영향력은 국경에서만 쓰인다. 다른 국가와 닿은 곳은 빼앗기도 하고 지키기도 하므로 두 번 센다.
-        private int CountPressedNeighbors(HexCoord center, int range)
+        // 영향력은 국경에서만 쓰인다.
+        private int SumPressedNeighbors(HexCoord center, int range)
         {
-            return _world.OwnedTiles
-                .Where(coord => range == 0 || coord.DistanceTo(center) <= range)
-                .SelectMany(coord => coord.Neighbors())
-                .Where(neighbor => !_world.IsOwned(neighbor))
-                .Sum(neighbor => _world.GetRival(neighbor).HasValue ? 2 : 1);
+            return _world.OwnedTiles.Where(coord => range == 0 || coord.DistanceTo(center) <= range).Sum(CountPressedNeighbors);
+        }
+
+        // 내 땅이 아닌 이웃의 수. 다른 국가와 닿은 곳은 빼앗기도 하고 지키기도 하므로 두 번 센다.
+        private int CountPressedNeighbors(HexCoord coord)
+        {
+            return coord.Neighbors().Where(neighbor => !_world.IsOwned(neighbor)).Sum(neighbor => _world.GetRival(neighbor).HasValue ? 2 : 1);
         }
     }
 }

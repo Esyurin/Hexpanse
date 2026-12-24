@@ -25,7 +25,14 @@ namespace Hexpanse.Tests.EditMode.Facilities
         private int _autoPlaceChangedCount;
         private int _pickedIndex;
         private int _pickCallCount;
+        private bool _isAutoPlaceUnlocked;
         private int _candidateCount;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _isAutoPlaceUnlocked = true;
+        }
 
         private int PickIndex(int candidateCount)
         {
@@ -45,13 +52,29 @@ namespace Hexpanse.Tests.EditMode.Facilities
             _economy = new NationEconomy(world, new EconomyConfig(1d, 0.02d), 0d, money, TestMaterials.Plenty());
             var development = new ResourceDevelopment(world, _economy, TestDevelopmentConfigs.Default(), Array.Empty<DevelopedTile>());
             _facilities = new NationFacilities(world, _economy, development, TestCapitals.CreateFullyUnlocked(_economy), TestFacilityConfigs.Default(), Array.Empty<PlacedFacility>());
-            _placement = new FacilityPlacement(_facilities, new FacilitySiteSelector(world, development, _facilities), PickIndex, false);
+            _placement = new FacilityPlacement(_facilities, new FacilitySiteSelector(world, development, _facilities), PickIndex, () => _isAutoPlaceUnlocked, false);
             _changedCount = 0;
             _autoPlaceChangedCount = 0;
             _pickCallCount = 0;
             _candidateCount = 0;
             _placement.AutoPlaceChanged += () => _autoPlaceChangedCount++;
             _placement.Changed += () => _changedCount++;
+        }
+
+        // 배치 안내의 버튼은 자동 배치 옵션과 상관없이 쓸 수 있다.
+        [Test]
+        public void TryPurchase_WhenAutoPlaceLocked_KeepsManualPlacement()
+        {
+            _isAutoPlaceUnlocked = false;
+            Start(1000d, s_blank);
+            _placement.SetAutoPlaceEnabled(true);
+
+            Assert.That(_placement.TryPurchase(FacilityKind.Farm), Is.True);
+            Assert.That(_placement.SelectedKind, Is.EqualTo(FacilityKind.Farm));
+            Assert.That(_facilities.GetPlacedFacilities(), Is.Empty);
+
+            Assert.That(_placement.TryPlaceAutomatically(), Is.True);
+            Assert.That(_facilities.GetPlacedFacilities().Single().Kind, Is.EqualTo(FacilityKind.Farm));
         }
 
         [Test]

@@ -63,8 +63,9 @@ namespace Hexpanse.Domain.Capital
                 return false;
             }
 
-            _economy.TrySpend(NextCost);
+            // 돈이 바뀌는 알림에서 자동 건설이 자원을 쓸 수 있으므로 자원을 먼저 쓴다.
             _economy.Materials.TrySpend(GetNextMaterialCosts());
+            _economy.TrySpend(NextCost);
             Level++;
             _economy.SetClickRate(PopulationRate);
             LevelChanged?.Invoke(Level);

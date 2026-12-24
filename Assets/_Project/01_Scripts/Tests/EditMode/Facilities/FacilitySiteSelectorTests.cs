@@ -179,6 +179,18 @@ namespace Hexpanse.Tests.EditMode.Facilities
             Assert.That(tiles.All(coord => coord.DistanceTo(capital) <= 3), Is.True);
         }
 
+        // 빼앗기면 자동 옵션이 멈추므로 안쪽에 놓되, 신전에 좋은 수도 옆은 비워 둔다.
+        [Test]
+        public void GetBestTiles_AutomationFacility_StaysInsideAndLeavesTempleSites()
+        {
+            Start(FlatMap(), Disc(3));
+
+            IReadOnlyList<HexCoord> tiles = _selector.GetBestTiles(FacilityKind.Outpost);
+
+            Assert.That(tiles, Is.Not.Empty);
+            Assert.That(tiles.All(coord => coord.DistanceTo(HexCoord.Zero) == 2), Is.True);
+        }
+
         // 피라미드는 어디에 지어도 효과가 같으므로 아까운 자리만 피한다.
         [Test]
         public void GetBestTiles_Pyramid_LeavesTempleSites()

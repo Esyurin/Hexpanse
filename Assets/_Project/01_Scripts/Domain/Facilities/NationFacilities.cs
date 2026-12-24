@@ -122,6 +122,12 @@ namespace Hexpanse.Domain.Facilities
             return _config.GetStats(kind).IsSpecial && GetCount(kind) > 0;
         }
 
+        /// <summary>그 종류를 하나라도 놓았는지 알린다.</summary>
+        public bool HasFacility(FacilityKind kind)
+        {
+            return _kindByCoord.ContainsValue(kind);
+        }
+
         /// <summary>특수 시설이 그 타일에 더하는 영향력. 여러 시설의 범위에 들면 모두 더한다.</summary>
         public double GetInfluenceBonus(HexCoord coord)
         {
@@ -129,7 +135,7 @@ namespace Hexpanse.Domain.Facilities
             foreach (KeyValuePair<HexCoord, FacilityKind> facility in _kindByCoord)
             {
                 FacilityStats stats = _config.GetStats(facility.Value);
-                if (stats.IsSpecial && (stats.InfluenceRange == 0 || facility.Key.DistanceTo(coord) <= stats.InfluenceRange))
+                if (stats.EffectKind == FacilityEffectKind.Influence && (stats.InfluenceRange == 0 || facility.Key.DistanceTo(coord) <= stats.InfluenceRange))
                 {
                     bonus += stats.Effect;
                 }
@@ -218,10 +224,11 @@ namespace Hexpanse.Domain.Facilities
                 return false;
             }
 
-            // 보유 수가 늘면 비용이 달라지므로 놓기 전에 쓴다.
-            _economy.TrySpend(GetNextCost(kind));
+            // 보유 수가 늘면 비용이 달라지므로 놓기 전에 구한다. 돈이 바뀌는 알림에서 자동 건설이 끼어들 수 있어 돈은 자리와 자원을 정한 뒤에 쓴다.
+            double cost = GetNextCost(kind);
             _economy.Materials.TrySpend(GetNextMaterialCosts(kind));
             _kindByCoord.Add(coord, kind);
+            _economy.TrySpend(cost);
             _economy.SetFacilityEffects(CalculateEffects());
             FacilityPlaced?.Invoke(coord);
             return true;
